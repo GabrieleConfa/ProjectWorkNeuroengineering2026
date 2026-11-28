@@ -20,7 +20,7 @@ function stats_part2_insertion_mc(seeds, tag, only)
 %   for the study: ip.maxSteps = 2000 (20 mm of lead path instead of 80 mm): a lead that has not reached a
 %   wall by then is caught in a loop between two fascicles and is rejected anyway.
 %
-% Outputs (results/stats/part2/mc/, git-ignored), one set of CSV files per patient, suffix <tag>_s<seed>, written as
+% Outputs (results/stats/part2/mc/), one set of CSV files per patient, suffix <tag>_s<seed>, written as
 % soon as that patient is done (done_<tag>_s<seed>.txt marks it; done patients are skipped on a re-run). The Python
 % analysis merges all files.
 %   patients_<tag>.csv   one row per patient and fascicle: area, centre, distance from the nerve centre

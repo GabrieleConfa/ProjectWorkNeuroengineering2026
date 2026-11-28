@@ -20,7 +20,7 @@
 %   the fibre profiles in Python: scripts/stats/stats_part1_analyse.py, which also builds the Excel
 %   workbook and the figures from the CSV files written here.
 %
-% Outputs (results/stats/part1/, git-ignored)
+% Outputs (results/stats/part1/)
 %   contacts_fem.csv          one row per contact: position, R, checks, field exposure
 %   mutual_resistance_kOhm.csv  48 x 48 matrix (row = injecting contact, column = observed contact)
 %

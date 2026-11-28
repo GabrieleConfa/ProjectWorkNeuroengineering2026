@@ -20,7 +20,7 @@ function stats_part2_fem(which)
 %   Everything else as in production (config/pw6_3d_params.m). The meshes are saved in results/mesh/ under
 %   their own keys (the production mesh is not touched); nothing is written to results/main3d or data/.
 %
-% Outputs (results/stats/part2/fem/, git-ignored): <config>_contacts.csv (one row per shank contact),
+% Outputs (results/stats/part2/fem/): <config>_contacts.csv (one row per shank contact),
 %   <config>_af.mat (AF max per fibre line and contact, fibre fascicles and positions)
 % Time: per configuration ~5 min of geometry and mesh + 32 pcg solves (~30 s each) + fibre sampling.
 

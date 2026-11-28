@@ -1,0 +1,33 @@
+id,location,R_kOhm,station,config,seed,r50_mm
+1,"epineurium 100%",19.8057885906943,-4,S1_lowpierce,1,0.6
+2,"epineurium 100%",18.0425554134132,-4,S1_lowpierce,1,0.6
+3,"epineurium 100%",15.0041761471618,-4,S1_lowpierce,1,0.6
+4,"epineurium 100%",13.6323850964877,-4,S1_lowpierce,1,0.6
+7,"epineurium 100%",20.6504478167472,-3,S1_lowpierce,1,0.6
+8,"epineurium 46%, F3 32%, F8 22%",10.5602920329514,-3,S1_lowpierce,1,0.6
+9,"epineurium 100%",15.9814522842241,-3,S1_lowpierce,1,0.6
+10,"epineurium 59%, F1 41%",11.1448144600549,-3,S1_lowpierce,1,0.6
+13,"epineurium 100%",16.6587844451788,-2,S1_lowpierce,1,0.6
+14,"epineurium 90%, F8 10%",12.9671332744351,-2,S1_lowpierce,1,0.6
+15,"epineurium 96%, F1 4%",14.0588686408099,-2,S1_lowpierce,1,0.6
+16,"F1 100%",10.8705112211908,-2,S1_lowpierce,1,0.6
+19,"F4 100%",11.3264482061243,-1,S1_lowpierce,1,0.6
+20,"epineurium 100%",15.7452407615545,-1,S1_lowpierce,1,0.6
+21,"epineurium 100%",18.2292688429686,-1,S1_lowpierce,1,0.6
+22,"epineurium 100%",17.5573666785722,-1,S1_lowpierce,1,0.6
+25,"epineurium 100%",15.8738094452309,1,S1_lowpierce,1,0.6
+26,"epineurium 100%",18.5989980219614,1,S1_lowpierce,1,0.6
+27,"epineurium 100%",17.608742968907,1,S1_lowpierce,1,0.6
+28,"epineurium 71%, F2 24%, F5 5%",11.0023264245303,1,S1_lowpierce,1,0.6
+31,"epineurium 100%",17.4055610043385,2,S1_lowpierce,1,0.6
+32,"epineurium 100%",15.4214502377173,2,S1_lowpierce,1,0.6
+33,"epineurium 100%",16.0681834434915,2,S1_lowpierce,1,0.6
+34,"epineurium 19%, F1 81%",11.8359747129902,2,S1_lowpierce,1,0.6
+37,"epineurium 45%, F3 23%, F8 31%",10.5089591647291,3,S1_lowpierce,1,0.6
+38,"epineurium 100%",16.0725152176253,3,S1_lowpierce,1,0.6
+39,"epineurium 46%, F1 54%",10.8388064030613,3,S1_lowpierce,1,0.6
+40,"F1 100%",9.48269156838587,3,S1_lowpierce,1,0.6
+43,"epineurium 52%, F2 30%, F5 17%",10.0653346193078,4,S1_lowpierce,1,0.6
+44,"epineurium 100%",16.162937955988,4,S1_lowpierce,1,0.6
+45,"epineurium 31%, F1 69%",10.5155431158278,4,S1_lowpierce,1,0.6
+46,"F1 100%",9.24402470080953,4,S1_lowpierce,1,0.6

@@ -1,4 +1,4 @@
-"""Statistical study: prepare the LaTeX report folder (results/stats/report/latex/, git-ignored).
+"""Statistical study: prepare the LaTeX report folder (results/stats/report/latex/).
 
 What it does
     1. copies every figure of parts 1-4 into latex/figures/ as p<part>_<name>.png (the names report.tex uses);

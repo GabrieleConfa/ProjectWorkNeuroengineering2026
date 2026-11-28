@@ -1,0 +1,33 @@
+id,location,R_kOhm,station,config,seed,r50_mm
+1,"epineurium 90%, F3 10%",13.8413736981461,-4,S1_highpierce,1,0.25
+2,"epineurium 100%",17.4161203137863,-4,S1_highpierce,1,0.25
+3,"epineurium 100%",14.8496085630001,-4,S1_highpierce,1,0.25
+4,"epineurium 32%, F1 68%",11.7406951366212,-4,S1_highpierce,1,0.25
+7,"F3 100%",11.4265274162548,-3,S1_highpierce,1,0.25
+8,"epineurium 100%",15.8624919901199,-3,S1_highpierce,1,0.25
+9,"epineurium 27%, F1 73%",10.3705529384492,-3,S1_highpierce,1,0.25
+10,"F1 100%",9.46910313424214,-3,S1_highpierce,1,0.25
+13,"epineurium 100%",17.3238098297632,-2,S1_highpierce,1,0.25
+14,"epineurium 100%",15.5355404602884,-2,S1_highpierce,1,0.25
+15,"epineurium 54%, F1 46%",11.83740483761,-2,S1_highpierce,1,0.25
+16,"F1 100%",11.5595431992477,-2,S1_highpierce,1,0.25
+19,"F4 100%",11.3622150940967,-1,S1_highpierce,1,0.25
+20,"epineurium 100%",15.7592473969131,-1,S1_highpierce,1,0.25
+21,"epineurium 100%",18.2474847989094,-1,S1_highpierce,1,0.25
+22,"epineurium 100%",17.6014523771539,-1,S1_highpierce,1,0.25
+25,"epineurium 100%",16.3957834582488,1,S1_highpierce,1,0.25
+26,"epineurium 100%",17.0076563357956,1,S1_highpierce,1,0.25
+27,"epineurium 100%",16.8414000885603,1,S1_highpierce,1,0.25
+28,"F2 100%",10.8532301464449,1,S1_highpierce,1,0.25
+31,"epineurium 28%, F8 72%",12.4137452022184,2,S1_highpierce,1,0.25
+32,"epineurium 100%",16.1303186714609,2,S1_highpierce,1,0.25
+33,"epineurium 100%",18.7522939882812,2,S1_highpierce,1,0.25
+34,"epineurium 81%, F1 19%",11.9218357806098,2,S1_highpierce,1,0.25
+37,"F3 100%",11.189665738015,3,S1_highpierce,1,0.25
+38,"epineurium 100%",16.0551705126004,3,S1_highpierce,1,0.25
+39,"epineurium 38%, F1 62%",10.6201274546076,3,S1_highpierce,1,0.25
+40,"F1 100%",9.46605732678104,3,S1_highpierce,1,0.25
+43,"F2 100%",10.2726285324357,4,S1_highpierce,1,0.25
+44,"epineurium 100%",16.8410021531135,4,S1_highpierce,1,0.25
+45,"epineurium 31%, F1 69%",10.4725820322035,4,S1_highpierce,1,0.25
+46,"F1 100%",9.25275731494402,4,S1_highpierce,1,0.25

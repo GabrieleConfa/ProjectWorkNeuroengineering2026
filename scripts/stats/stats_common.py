@@ -1,6 +1,6 @@
 """Shared helpers of the statistical study (scripts/stats/): paths, data loading, figure style, Excel output.
 
-The study has four parts (results in results/stats/, git-ignored):
+The study has four parts (results in results/stats/):
     part 1  every quantity the solved 3D model gives per contact (stats_part1_*)
     part 2  toy experiments: other generated patients and other pierce probabilities (stats_part2_*)
     part 3  activation study with the MRG fibre model in NEURON (stats_part3_*)

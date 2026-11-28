@@ -1,0 +1,4 @@
+patient_seed,setting,rep,reason
+4,low,1,No valid lead insertion at station +3 after 3000 random draws: the section is probably too crowded near the nerve wall for a lead that touches both walls. Try another patient or relax the constraints.
+4,low,2,No valid lead insertion at station +3 after 3000 random draws: the section is probably too crowded near the nerve wall for a lead that touches both walls. Try another patient or relax the constraints.
+4,low,3,No valid lead insertion at station +3 after 3000 random draws: the section is probably too crowded near the nerve wall for a lead that touches both walls. Try another patient or relax the constraints.

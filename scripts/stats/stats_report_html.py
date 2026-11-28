@@ -1,8 +1,8 @@
 """Statistical study: turn the report (results/stats/report/report.md) into one self-contained HTML file.
 
-The Markdown report is written by hand from the spreadsheets of parts 1-3. This script converts it with
+The Markdown report is written by hand from the spreadsheets of parts 1-4. This script converts it with
 python-markdown (tables, header ids) and embeds every figure it references as a base64 data URI, so
-report.html can be opened, mailed or archived alone. Both files are git-ignored (results/).
+report.html can be opened, mailed or archived alone. Both files are versioned with the results.
 Run: python scripts/stats/stats_report_html.py
 """
 from __future__ import annotations

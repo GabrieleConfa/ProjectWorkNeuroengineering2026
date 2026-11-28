@@ -23,6 +23,13 @@ results/viewer/*/*
 !results/main3d/
 results/main3d/*
 !results/main3d/*.png
+# and the statistical study (scripts/stats/; versioned at the user's request, 2026-11-28): workbooks,
+# figures, raw CSV data and the report, but not the regenerable bulk (exact pattern profiles, 22 MB;
+# run logs; the Overleaf zip, a copy of report/latex/)
+!results/stats/
+results/stats/logs/
+results/stats/part4/pattern_profiles_exact.h5
+results/stats/report/report_latex.zip
 
 # MATLAB
 *.asv

@@ -1,0 +1,919 @@
+% Statistical study of the median-nerve stimulation model -- LaTeX version of results/stats/report/report.md
+% Compile with pdfLaTeX (e.g. Overleaf: upload this folder with figures/).
+% Figures: figures/p<part>_<name>.png, copied from results/stats/part<k>/ by scripts/stats/stats_report_latex.py
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{siunitx}
+\usepackage{placeins}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+\sisetup{detect-all, range-phrase=--, range-units=single, per-mode=symbol}
+\graphicspath{{figures/}}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\AF}{\mathrm{AF}}
+\newcommand{\file}[1]{\texttt{\detokenize{#1}}}
+
+\title{Statistical study of the median-nerve stimulation model\\[0.3em]
+\large Impedance, activation, patient variability, pierce probability and multi-contact patterns}
+\author{Neuroengineering project work, A.Y.\ 2026/2027}
+\date{28 November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The finished 3D finite-element model of the median nerve with the 48-contact intraneural/cuff electrode
+(patient UA01) was used for a statistical study in four parts.
+(1) Every quantity the model gives per contact was extracted: access resistance, mutual resistances,
+activating function, field exposure and charge limits.
+(2) Toy experiments on ten generated patients and five settings of the probability that the lead pierces a
+fascicle measure how much the anatomy and the insertion change where the pads end up, and what that does
+to the electrical results.
+(3) An activation study with the MRG fibre model in NEURON (\num{19296} fibre--contact thresholds) gives the
+recruitment of every fascicle by every contact, checked against a human benchmark and against the tissue
+and electrode charge limits.
+(4) Because every contact can be driven freely, bounded only by the safe charge per contact,
+multi-contact patterns were designed with a linear program and checked in NEURON, then re-checked with an
+exact FEM solve of each pattern.
+Every number comes with how it was obtained and with its numerical, statistical and model-input error
+(Section~\ref{sec:errors}).
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================================================
+\section{Summary of the results}
+\label{sec:summary}
+
+\begin{itemize}
+\item \textbf{Impedance.} The access resistance depends almost only on the tissue around the pad: shank pad
+inside a fascicle \SI{11.0 \pm 1.3}{\kilo\ohm}, shank pad in the epineurium \SI{16.5 \pm 1.0}{\kilo\ohm}, cuff pad
+\SI{32.6 \pm 3.8}{\kilo\ohm} (Kruskal--Wallis $p = 8\times10^{-10}$). Across all 192 shank contacts of the six FEM
+configurations, a threshold of \SI{14.5}{\kilo\ohm} tells ``inside a fascicle'' from ``in the epineurium'' in
+\SI{99.0}{\percent} of the cases.
+\item \textbf{Activation, single contacts.} With \SI{10}{\micro\metre} fibres and a \SI{50}{\micro\second}
+pulse, each contact recruits \SI{10}{\percent} of its own target fascicle with \SIrange{0.56}{2.4}{\nano\coulomb}
+(median \SI{1.52}{\nano\coulomb}, 95\% CI \SIrange{1.42}{1.76}{\nano\coulomb}). That is 3.5--4 times below the human
+benchmark of \SI{5.39 \pm 0.98}{\nano\coulomb}, so absolute thresholds are optimistic. Nine of the ten fascicles can
+be recruited completely by one contact while every other fascicle stays below \SI{10}{\percent}. \textbf{F9 cannot be
+recruited selectively by any single contact.}
+\item \textbf{Activating function.} The activating-function ranking picks the same target fascicle as NEURON for
+48/48 contacts, but the threshold scales as $\AF^{-0.569}$ (95\% CI $-0.576$ to $-0.561$), not $\AF^{-1}$.
+\item \textbf{Safety.} \SI{90}{\percent} recruitment of the target needs at most \SI{5.9}{\nano\coulomb} per phase,
+below the most conservative platinum limit (\SI{8}{\nano\coulomb} on a $0.2\times\SI{0.2}{\milli\metre}$ pad) and far
+below the Shannon limit (\SI{150}{\nano\coulomb}).
+\item \textbf{Patients and pierce probability.} A lead that can never pierce a fascicle cannot be placed at all
+(0/30 scenarios, 95\% CI \SIrange{0}{11}{\percent}). More piercing puts more pads inside fascicles (median 13 to 17 of
+32), but the smallest fascicles stay out of reach in every setting. At the production setting the patient explains
+\SI{87}{\percent} (95\% CI \SIrange{61}{94}{\percent}) of the variance of the number of pads inside a fascicle.
+\item \textbf{Multi-contact patterns.} Patterns designed with a linear program, refined with NEURON in the loop and re-checked with exact multi-contact FEM solves improve the robustness of F7 (margin 1.05 to 1.16). Elsewhere they do not beat the best single contact, and no pattern found makes F9 selective: every pad that reaches F9 reaches F3 at the same current.
+\end{itemize}
+
+%=====================================================================================================
+\section{Model and methods}
+\label{sec:methods}
+
+\subsection{Volume conductor and finite-element solution}
+At stimulation frequencies the tissues are treated as purely resistive (quasi-static approximation), so the
+potential $V$ obeys
+\begin{equation}
+\nabla\cdot\left(\boldsymbol{\sigma}\,\nabla V\right) = 0 \qquad\text{in } \Omega,
+\label{eq:laplace}
+\end{equation}
+with $\boldsymbol{\sigma} = \mathrm{diag}(\sigma_T,\sigma_T,\sigma_L)$ (fibres along $z$): endoneurium
+$\sigma_L = \SI{0.571}{\siemens\per\metre}$, $\sigma_T = \SI{0.0826}{\siemens\per\metre}$, epineurium
+\SI{0.0826}{\siemens\per\metre} (Zelechowski 2020, Pelot 2019). The lateral surface of the model is grounded
+($V=0$) and the end planes of the \SI{70}{\milli\metre} nerve are insulated (decision D-17). The perineurium is too thin
+to mesh. It is a thin resistive layer whose normal current density depends only on its sheet resistance $\rho t$:
+\begin{equation}
+J_n = \frac{V_\mathrm{in}-V_\mathrm{out}}{\rho\,t} = \frac{\sigma_p}{t}\,\left(V_\mathrm{in}-V_\mathrm{out}\right).
+\label{eq:thinlayer}
+\end{equation}
+The active contact is a highly conductive block (\SI{e3}{\siemens\per\metre}) with a uniform volume source of
+$I_0 = \SI{1}{\micro\ampere}$. Idle contacts are insulating (D-07). Equation~\eqref{eq:laplace} is discretised with linear
+(P1) tetrahedra on a Gmsh mesh (\num{863000} nodes, \num{4.56} million tetrahedra) and solved with preconditioned
+conjugate gradients (incomplete Cholesky). A solution is accepted only if the relative residual is below $10^{-8}$,
+otherwise a direct solve is used. The problem is linear in the current, so one solve per contact suffices.
+
+\paragraph{Checks of each solve.} The current balance
+\begin{equation}
+\varepsilon_I = \frac{\left|\sum_{\text{ground}} I_\mathrm{out} - I_0\right|}{I_0}
+\label{eq:balance}
+\end{equation}
+and the potential spread over the pad, $(V_\mathrm{max}-V_\mathrm{min})/\bar V$, are computed for every contact.
+
+\subsection{Quantities per contact (part 1)}
+\paragraph{Access and mutual resistance.} The access resistance and the mutual resistance matrix are
+\begin{equation}
+R_\mathrm{acc}(c) = \frac{\bar V_c}{I_0}, \qquad R_{ij} = \frac{\bar V_j\ \text{(solve of contact $i$)}}{I_0},
+\label{eq:resistance}
+\end{equation}
+with $\bar V$ the mean potential on the pad nodes. For one linear system the reciprocity theorem gives
+$R_{ij} = R_{ji}$, so the measured asymmetry is an error indicator (Section~\ref{sec:errors}).
+
+\paragraph{Field exposure.} The field $\mathbf{E} = -\nabla V$ is constant in each P1 element. For a level $E^\ast$
+the current at which the peak field in a tissue, or a volume of \SI{e-3}{\cubic\milli\metre}, exceeds $E^\ast$ is
+$I^\ast = E^\ast I_0 / E(I_0)$ (linearity). Reported levels are 100--\SI{3000}{\volt\per\centi\metre}.
+
+\paragraph{Charge limits.} For a pulse of width $\mathrm{PW}$, the charge per phase is $Q = I\,\mathrm{PW}$ and the
+charge density is $D = Q/A$ with the pad area $A = \SI{0.04}{\square\milli\metre}$. Shannon's criterion
+$\log_{10} D = k - \log_{10} Q$ ($D$ in \si{\micro\coulomb\per\square\centi\metre}, $Q$ in \si{\micro\coulomb}) gives
+\begin{equation}
+Q_\mathrm{Shannon} = \sqrt{10^{k} A} = \SI{150}{\nano\coulomb}\quad (k = 1.75),
+\qquad Q_\mathrm{CIC} = \mathrm{CIC}\cdot A = 8,\ 40,\ \SI{120}{\nano\coulomb}
+\label{eq:charge}
+\end{equation}
+for platinum charge-injection capacities of 20, 100 and \SI{300}{\micro\coulomb\per\square\centi\metre} (course slides 08).
+
+\subsection{Activating function and selectivity index}
+For a myelinated fibre along $z$ with nodes of Ranvier every $L = \SI{1.15}{\milli\metre}$ (\SI{10}{\micro\metre} MRG fibre), the
+activating function at node $n$ is
+\begin{equation}
+f_n = \frac{V_{n-1} - 2V_n + V_{n+1}}{L^2}.
+\label{eq:af}
+\end{equation}
+For a cathodic pulse the sign of $V$ is reversed, so $f_n>0$ means depolarisation. Per fibre line the maximum over
+$z$ is kept, and per fascicle the value reached by \SI{10}{\percent} of its lines (90th percentile), $\AF_{10}$. The
+selectivity index of a contact is
+\begin{equation}
+\mathrm{SI} = \frac{\AF_{10}(\text{target})}{\AF_{10}(\text{second fascicle})}.
+\label{eq:si}
+\end{equation}
+The 10th-percentile-of-fibres value is used instead of the peak, because the peak comes from fibres grazing the
+contact edges and ranks contacts wrongly.
+
+\subsection{Fibre model and thresholds (part 3)}
+The potential is sampled every \SI{0.05}{\milli\metre} along 402 straight fibre lines (one per \SI{0.1}{\milli\metre}
+grid point inside the fascicles, \SI{10}{\micro\metre} from the perineurium). It is applied to a \SI{68}{\milli\metre} MRG
+fibre (McIntyre--Richardson--Grill, NEURON~9.1, \SI{37}{\celsius}, $\Delta t = \SI{5}{\micro\second}$), with one node aligned with
+the station of the stimulating contact. A fibre fires when an action potential reaches either detection node
+(\SI{5}{\milli\metre} from the ends). Its threshold is found by doubling a first guess until the fibre fires, then by bisection
+until $(I_\mathrm{hi}-I_\mathrm{lo}) \le 0.02\,I_\mathrm{hi}$. $I_\mathrm{hi}$ is returned (search limit \SI{2}{\milli\ampere}).
+
+\paragraph{Recruitment measures.} With $N_F$ fibre lines in fascicle $F$ and their sorted thresholds
+$I_{(1)}\le\dots\le I_{(N_F)}$, the current that recruits a fraction $x$ is the order statistic
+\begin{equation}
+I_x(F) = I_{(\lceil x N_F\rceil)}, \qquad x\in\{0.1,\,0.5,\,0.9\}\ (\text{th10, th50, th90}).
+\label{eq:order}
+\end{equation}
+The target of a contact is the fascicle with the lowest th10. Its selective window and its maximum selective
+recruitment are
+\begin{equation}
+W = \frac{I_{0.1}(\text{second})}{I_{0.1}(\text{target})}, \qquad
+\rho_\mathrm{sel} = \frac{1}{N_T}\,\#\{\,i\in T : I_i < \min_{F\ne T} I_{0.1}(F)\,\}.
+\label{eq:selective}
+\end{equation}
+
+\paragraph{Fits.} Threshold versus activating function: ordinary least squares in log--log,
+\begin{equation}
+\log_{10} I_\mathrm{th} = \log_{10} a + b\,\log_{10}\AF_\mathrm{max},
+\qquad R^2 = 1 - \frac{\sum (y-\hat y)^2}{\sum (y-\bar y)^2}.
+\label{eq:powerlaw}
+\end{equation}
+Strength--duration: Weiss' law, linear in the pulse width,
+\begin{equation}
+Q_{50} = I_{50}\,\mathrm{PW} = I_\mathrm{rh}\left(\mathrm{PW} + \tau_\mathrm{ch}\right),
+\label{eq:weiss}
+\end{equation}
+fitted by least squares: slope = rheobase $I_\mathrm{rh}$, intercept/slope = chronaxie $\tau_\mathrm{ch}$.
+
+\subsection{Generated patients, insertion Monte Carlo and statistics (part 2)}
+\paragraph{Patients.} The production generator (seeds 1--10, seed 1 = UA01) keeps the literature totals: oval nerve of
+\SI{9.20}{\square\milli\metre}, 10 fascicles, \SI{5.01}{\square\milli\metre} of fascicles, the largest \SI{1.49}{\square\milli\metre}. The other
+sizes and all positions are random, and the outlines are irregular.
+
+\paragraph{Pierce probability.} When the lead tip meets a fascicle of equivalent radius $r$ at contact angle $\gamma$,
+it pierces it with probability
+\begin{equation}
+P_\mathrm{pierce} = \frac{1}{1+(r_{50}/r)^{6}}\,\cos^2\gamma.
+\label{eq:pierce}
+\end{equation}
+Otherwise it slides around or pushes it aside. Only $r_{50}$ is varied: never ($r_{50}\to\infty$), low
+(\SI{0.60}{\milli\metre}), default (\SI{0.38}{\milli\metre}, production), high (\SI{0.25}{\milli\metre}) and always ($r_{50}\to0$). One accepted
+lead per station is the first random insertion that crosses the nerve wall to wall with its four pads inside (at most
+3000 draws per station). There are 3 random streams per patient and setting, so 150 scenarios of 8 stations.
+
+\paragraph{Statistics.} Kruskal--Wallis test across the $g$ settings (ranks $r_{ij}$, no normality assumed):
+\begin{equation}
+H = \frac{12}{N(N+1)}\sum_{i=1}^{g} \frac{R_i^2}{n_i} - 3(N+1), \qquad H \sim \chi^2_{g-1}.
+\label{eq:kw}
+\end{equation}
+Spearman's $\rho$ measures the trend with $r_{50}$, and a $\chi^2$ test of independence compares feasibility across
+settings. The share of variance due to the patient is the one-way intraclass correlation ($k=3$ streams per patient):
+\begin{equation}
+\mathrm{ICC}(1) = \frac{\mathrm{MS}_B - \mathrm{MS}_W}{\mathrm{MS}_B + (k-1)\,\mathrm{MS}_W}.
+\label{eq:icc}
+\end{equation}
+Confidence intervals: percentile bootstrap (\num{10000} resamples, seed 1). The resampled unit is the contact, the
+patient or, for fibre-level fits, the contact as a cluster. Proportions use the Wilson interval
+\begin{equation}
+\frac{\hat p + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat p(1-\hat p)}{n} + \frac{z^2}{4n^2}}}{1+\frac{z^2}{n}},\qquad z = 1.96.
+\label{eq:wilson}
+\end{equation}
+Five extra configurations were solved with the full FEM: patients S2, S3, S4 at the default setting, and UA01's
+anatomy at $r_{50} = 0.60$ and \SI{0.25}{\milli\metre}.
+
+\subsection{Multi-contact patterns (part 4)}
+\label{sec:method-patterns}
+Every contact can carry its own current $w_c$ of either polarity ($w_c<0$ cathodic) with the same
+\SI{50}{\micro\second} pulse. The only bound is the safe charge per contact,
+$|w_c|\,\mathrm{PW} \le Q_\mathrm{max}$. Because Equation~\eqref{eq:laplace} is linear, the pattern potential is
+approximately the superposition
+\begin{equation}
+V(\mathbf{x}) \approx \sum_{c=1}^{48} w_c\, V_c(\mathbf{x}),
+\label{eq:superposition}
+\end{equation}
+and the activating function at node $n$ of fibre $i$ is linear in $\mathbf{w}$:
+$f_{in}(\mathbf{w}) = \sum_c w_c\, D^2[V_c]_{in}$. For each target fascicle $T$ and focus station $z_0$ (nodes
+aligned with $z_0$, focus node $n_0$) the pattern solves the linear program
+\begin{equation}
+\begin{aligned}
+\max_{\mathbf{w}}\quad & \sum_{i\in T} \min\!\left(\frac{f_{i n_0}(\mathbf{w})}{\theta_i},\,1\right)
+ - \varepsilon\sum_c \frac{|w_c|}{I_\mathrm{max}}\\
+\text{s.t.}\quad & f_{jn}(\mathbf{w}) \le m\,\theta_j \qquad \forall j\notin T,\ \forall n,\\
+& |w_c| \le I_\mathrm{max} = Q_\mathrm{max}/\mathrm{PW} = \SI{160}{\micro\ampere}\ (Q_\mathrm{max} = \SI{8}{\nano\coulomb}),
+\end{aligned}
+\label{eq:lp}
+\end{equation}
+with $m = 0.8$ and $\varepsilon = 0.01$. The $\min(\cdot,1)$ and $|\cdot|$ terms are written with auxiliary variables.
+$\theta_i$ is the activating-function value at which fibre $i$ fires, initially the median over the 48 contacts of
+$I_\mathrm{th}\cdot\AF_\mathrm{max}$ from part 3. The best of the 8 focus stations is kept. Because $\theta$ is only
+an approximation (Equation~\eqref{eq:powerlaw} has $b\neq-1$), the design runs with NEURON in the loop. Each pattern
+is checked in NEURON, the $\theta$ of every fibre that fired is replaced by its measured value for that pattern, and
+the program is solved again, for up to three rounds. Finally, because the idle contacts are insulating,
+Equation~\eqref{eq:superposition} is not exact. Each final pattern is therefore re-solved with all its contacts
+conducting at once and checked in NEURON again.
+
+%=====================================================================================================
+\section{Part 1: what the FEM gives for every contact}
+\label{sec:part1}
+
+\begin{table}[htbp]
+\centering
+\caption{Access resistance by location of the contact (UA01, 48 contacts). The confidence intervals of the means
+come from a bootstrap over the 16 contacts of each class.}
+\label{tab:resistance}
+\begin{tabular}{lcccc}
+\toprule
+Location & $n$ & $R$ mean $\pm$ SD [\si{\kilo\ohm}] & 95\% CI of the mean & range [\si{\kilo\ohm}]\\
+\midrule
+shank pad inside a fascicle & 16 & $11.0 \pm 1.3$ & 10.4--11.6 & 9.2--14.1\\
+shank pad in the epineurium & 16 & $16.5 \pm 1.0$ & 16.0--16.9 & 14.9--18.2\\
+cuff pad & 16 & $32.6 \pm 3.8$ & 30.9--34.5 & 26.7--39.0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The three classes do not overlap (Table~\ref{tab:resistance}, Figures~\ref{fig:p1-R} and~\ref{fig:p1-Rclass}). A pad
+inside a fascicle sees the lowest resistance because the endoneurium conducts 7 times better than the epineurium along
+the fibres. A cuff pad injects current only into the half-space in front of it (its back faces the insulating
+silicone), which roughly doubles $R$. The mutual resistance matrix (Figure~\ref{fig:p1-mutual}) is the complete linear
+model of the electrode.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{p1_fig1_access_resistance.png}
+\caption{Access resistance of the 48 contacts of UA01 (\SI{1}{\micro\ampere}, purely resistive model), grouped by station,
+coloured by location (shank pad inside a fascicle, shank pad in the epineurium, cuff pad).}
+\label{fig:p1-R}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\linewidth]{p1_fig2_resistance_by_class.png}
+\caption{Access resistance by location class. The classes are separated, so the measured impedance tells where a pad
+ended up.}
+\label{fig:p1-Rclass}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\linewidth]{p1_fig3_mutual_resistance.png}
+\caption{Mutual resistance matrix $R_{ij}$ (Equation~\eqref{eq:resistance}): potential at contact $j$ per unit current at
+contact $i$. The diagonal is the access resistance.}
+\label{fig:p1-mutual}
+\end{figure}
+\FloatBarrier
+
+\begin{table}[htbp]
+\centering
+\caption{Selectivity index of Equation~\eqref{eq:si} by location class.}
+\label{tab:si}
+\begin{tabular}{lcc}
+\toprule
+Location & median SI & best SI\\
+\midrule
+shank pad inside a fascicle & 7.8 & 21.2 (AS19 $\to$ F4)\\
+cuff pad & 3.1 & 5.9\\
+shank pad in the epineurium & 1.6 & 4.8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Per fascicle, the number of contacts that take it as target is 11, 4, 4, 3, 3, 2, 8, 11, \textbf{0}, 2 for F1--F10:
+F9 is never the target (Table~\ref{tab:si}, Figures~\ref{fig:p1-af}--\ref{fig:p1-cov}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\linewidth]{p1_fig4_AF10_contact_by_fascicle.png}
+\caption{$\AF_{10}$ of every fascicle for every contact (Equation~\eqref{eq:af}, 10th-percentile-of-fibres value).}
+\label{fig:p1-af}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{p1_fig5_selectivity_index.png}
+\caption{Selectivity index of every contact, coloured by target fascicle.}
+\label{fig:p1-si}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{p1_fig6_fascicle_coverage.png}
+\caption{Fascicle coverage according to the activating function: how many contacts take each fascicle as target, and
+the best selectivity index reached.}
+\label{fig:p1-cov}
+\end{figure}
+\FloatBarrier
+
+\begin{table}[htbp]
+\centering
+\caption{Current at which the field reaches \SI{1000}{\volt\per\centi\metre} (median per class), and the charge limits of
+Equation~\eqref{eq:charge} on a \SI{0.04}{\square\milli\metre} pad.}
+\label{tab:field}
+\begin{tabular}{lcc}
+\toprule
+Location & perineurium peak [\si{\micro\ampere}] & \SI{e-3}{\cubic\milli\metre} above [\si{\micro\ampere}]\\
+\midrule
+cuff pad & 85 & 606\\
+shank pad in the epineurium & 144 & 931\\
+shank pad inside a fascicle & 400 & 1431\\
+\bottomrule
+\end{tabular}
+\qquad
+\begin{tabular}{lcc}
+\toprule
+Limit & $Q$ [\si{\nano\coulomb}] & $I$ at \SI{50}{\micro\second}\\
+\midrule
+Shannon $k=1.75$ & 150 & \SI{3.0}{\milli\ampere}\\
+Pt \SI{300}{\micro\coulomb\per\square\centi\metre} & 120 & \SI{2.4}{\milli\ampere}\\
+Pt \SI{100}{\micro\coulomb\per\square\centi\metre} & 40 & \SI{800}{\micro\ampere}\\
+Pt \SI{20}{\micro\coulomb\per\square\centi\metre} & 8 & \SI{160}{\micro\ampere}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The field levels are comparison levels between contacts. The electroporation threshold of nerve tissue is still
+unsourced, so they are not damage limits (Table~\ref{tab:field}, Figure~\ref{fig:p1-field}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{p1_fig7_field_safety.png}
+\caption{Field exposure per contact: current at which the peak perineurial field, or a tissue volume of
+\SI{e-3}{\cubic\milli\metre}, exceeds the reported levels.}
+\label{fig:p1-field}
+\end{figure}
+\FloatBarrier
+
+%=====================================================================================================
+\section{Part 2: generated patients and the pierce probability}
+\label{sec:part2}
+
+\paragraph{A bug found and fixed.} Seeds 2 and 3 of the generator could never be built (``fascicles overlap''). When the
+shape generator could not fit an irregular outline, it fell back to the layout circle without checking it against
+the irregular neighbours placed before. The fix (\file{src/geometry/randomFascicleShapes.m}) returns such a neighbour
+to its circle too. UA01 is bit-identical, all ten seeds pass \file{validatePatient}, and the unit test passes.
+
+\subsection{How different are the generated patients?}
+By construction the totals are identical (Figures~\ref{fig:p2-patients} and~\ref{fig:p2-sizes}). What varies is the
+smallest fascicle (\SIrange{0.05}{0.17}{\square\milli\metre}), the median size (\SIrange{0.28}{0.45}{\square\milli\metre}), the spread of
+the non-largest sizes (coefficient of variation 0.47--1.05) and the positions (mean distance from the centre
+\SIrange{0.97}{1.27}{\milli\metre}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{p2_fig1_generated_patients.png}
+\caption{The ten generated patients (fascicles drawn as circles of equal area; number and colour = size rank, 1 =
+largest).}
+\label{fig:p2-patients}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{p2_fig2_fascicle_sizes.png}
+\caption{Fascicle areas of each patient. The largest (\SI{1.49}{\square\milli\metre}) and the total
+(\SI{5.01}{\square\milli\metre}) are fixed by the generator.}
+\label{fig:p2-sizes}
+\end{figure}
+\FloatBarrier
+
+\subsection{What the pierce probability changes}
+
+\begin{table}[htbp]
+\centering
+\caption{Effect of the pierce setting (median [IQR] over 10 patients $\times$ 3 streams). Feasibility: scenarios with
+a valid lead at all 8 stations, with the Wilson 95\% interval. Last row: Kruskal--Wallis $p$
+(Equation~\eqref{eq:kw}; $\chi^2$ test for feasibility).}
+\label{tab:pierce}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Setting ($r_{50}$) & feasible & attempts/station & pierced (8 leads) & pads in fascicle & fasc.\ with pad & fasc.\ $\le$\SI{0.1}{\milli\metre}\\
+\midrule
+never ($\infty$) & 0/30 (0--11\%) & -- & -- & -- & -- & --\\
+low (\SI{0.60}{\milli\metre}) & 27/30 (74--97\%) & 97 [43--139] & 11 [9--12] & 13 [10.5--14.5] & 3 [3--4] & 8 [7--8.5]\\
+default (\SI{0.38}{\milli\metre}) & 30/30 (89--100\%) & 9.1 [6.5--18.8] & 14 [12--15] & 15 [12--18.5] & 4 [3--4] & 7 [7--8]\\
+high (\SI{0.25}{\milli\metre}) & 30/30 (89--100\%) & 4.8 [2.8--7.6] & 17 [14--18] & 17 [13--20] & 5 [4--5] & 7 [6--7]\\
+always (0) & 30/30 (89--100\%) & 4.2 [2.2--7.1] & 18 [17--20] & 17 [13--21] & 5 [4--6] & 7 [6--7]\\
+\midrule
+$p$ & $5\times10^{-28}$ & $2\times10^{-11}$ & $1\times10^{-13}$ & $7\times10^{-3}$ & $2\times10^{-4}$ & $5\times10^{-4}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Without piercing no lead can be placed.} For 8 of 10 patients the first station already fails after
+3000 draws. The fascicles fill \SI{54}{\percent} of the section, and a lead that can only slide around or displace them
+apparently never reaches the opposite wall with its four pads inside. With $r_{50} = \SI{0.60}{\milli\metre}$ patient 4
+(the most uneven sizes) still fails in all three streams.
+\item From the default setting on, more piercing gives more pads inside fascicles and more fascicles reached, with
+diminishing returns.
+\item The number of fascicles with a pad within \SI{0.1}{\milli\metre} goes slightly the other way, because a lead that
+slides around fascicles stays in contact with more of them. The distance from the worst-served fascicle to its nearest
+pad (about \SI{0.5}{\milli\metre}) does not depend on the setting ($p = 0.64$).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{p2_fig9_insertion_feasibility.png}
+\caption{Insertion feasibility per patient and setting (left) and over all patients (right).}
+\label{fig:p2-feas}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{p2_fig3_pierce_setting_effects.png}
+\caption{Effect of the pierce setting on the insertion (each dot is one patient $\times$ one random stream).}
+\label{fig:p2-effects}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\linewidth]{p2_fig4_patient_by_setting_reach.png}
+\caption{Fascicles with at least one shank pad inside, per patient and setting (mean of three streams).}
+\label{fig:p2-reach}
+\end{figure}
+\FloatBarrier
+
+\subsection{Which fascicles are reached? Size decides}
+At the production setting the probability that a fascicle gets at least one pad inside falls with its size rank:
+100, 80, 73, 43, 50, 30, 20, 7, 3 and \SI{0}{\percent} from the largest to the smallest (Figure~\ref{fig:p2-size}).
+The median distance from the smallest fascicle to the nearest pad is \SI{0.31}{\milli\metre}. This is the geometric
+reason behind F9 in part 3.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{p2_fig5_reach_by_fascicle_size.png}
+\caption{Reach by fascicle size rank: probability of at least one pad inside (left) and median distance to the nearest
+pad (right; dotted line \SI{0.1}{\milli\metre}).}
+\label{fig:p2-size}
+\end{figure}
+\FloatBarrier
+
+\subsection{Patient versus insertion randomness}
+At the production setting the patient means span 7.3--22.7 pads inside a fascicle (of 32). The share of variance
+explained by the patient (Equation~\eqref{eq:icc}) is 0.87 (95\% CI 0.61--0.94) for the pads inside a fascicle, 0.72
+for the fascicles pierced, 0.68 for the attempts and 0.57 for the fascicles with a pad inside (Kruskal--Wallis across
+patients $p = 0.002$--0.03). The anatomy matters more than where the lead happens to be inserted
+(Figure~\ref{fig:p2-var}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{p2_fig6_patient_variability_default.png}
+\caption{Patient-to-patient variability at the production pierce setting (dot = mean, bar = range of three streams).}
+\label{fig:p2-var}
+\end{figure}
+\FloatBarrier
+
+\subsection{Electrical consequences (full FEM)}
+
+\begin{table}[htbp]
+\centering
+\caption{Full FEM of six configurations (32 shank contacts each; selectivity from the activating function).}
+\label{tab:fem}
+\begin{tabular}{lccccc}
+\toprule
+Configuration & pads in fascicle & $R$ median [\si{\kilo\ohm}] & SI median & fasc.\ targeted & with SI $>2$\\
+\midrule
+UA01 anatomy, $r_{50} = \SI{0.60}{\milli\metre}$ & 14 & 15.2 & 1.71 & 6 & 4\\
+\textbf{UA01}, $r_{50} = \SI{0.38}{\milli\metre}$ & 16 & 14.5 & 2.01 & 7 & 6\\
+UA01 anatomy, $r_{50} = \SI{0.25}{\milli\metre}$ & 17 & 13.1 & 2.32 & 7 & 7\\
+S2, $r_{50} = \SI{0.38}{\milli\metre}$ & 23 & 10.7 & 10.9 & 8 & 5\\
+S3, $r_{50} = \SI{0.38}{\milli\metre}$ & 21 & 11.7 & 2.39 & 8 & 5\\
+S4, $r_{50} = \SI{0.38}{\milli\metre}$ & 17 & 13.0 & 2.06 & 8 & 6\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Over 192 shank contacts a pad inside a fascicle has \SI{10.8 \pm 1.2}{\kilo\ohm} and a pad in the epineurium
+\SI{17.0 \pm 1.6}{\kilo\ohm}. The impedance marker of part 1 therefore holds in every configuration
+(Table~\ref{tab:fem}, Figures~\ref{fig:p2-femR} and~\ref{fig:p2-femSI}). On UA01's anatomy, more piercing means
+more fascicles addressed selectively (4, 6 and 7). No configuration lets the shank contacts alone address all 10
+fascicles.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{p2_fig7_fem_resistance_by_config.png}
+\caption{Access resistance of the shank contacts in every FEM configuration.}
+\label{fig:p2-femR}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{p2_fig8_fem_selectivity_by_config.png}
+\caption{Selectivity of the 32 shank contacts (left) and fascicles they can address (right) in every configuration.}
+\label{fig:p2-femSI}
+\end{figure}
+\FloatBarrier
+
+%=====================================================================================================
+\section{Part 3: activation study with NEURON (single contacts)}
+\label{sec:part3}
+
+All 48 contacts were run, each alone as a cathode, on all 402 fibre lines, and all \num{19296} pairs fired below
+\SI{2}{\milli\ampere}. A check against the cached thresholds of the block study (AS2) agrees within \SI{1.4}{\percent}.
+
+\subsection{Thresholds and target fascicle}
+The target from NEURON equals the activating-function target of part 1 for 48/48 contacts (median Spearman
+$\rho = 0.99$ between $\AF_{10}$ and $1/\mathrm{th10}$ across fascicles). The th10 of the target is
+\SIrange{11}{48}{\micro\ampere} (\SIrange{0.56}{2.4}{\nano\coulomb}). By class, the medians and 95\% CIs are: inside a fascicle
+\SI{1.38}{\nano\coulomb} (0.88--1.72), cuff \SI{1.42}{\nano\coulomb} (1.07--1.62), epineurium \SI{1.77}{\nano\coulomb} (1.68--1.89)
+(Kruskal--Wallis $p = 0.027$; Figures~\ref{fig:p3-th10} and~\ref{fig:p3-val}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\linewidth]{p3_fig1_th10_contact_by_fascicle.png}
+\caption{Current recruiting \SI{10}{\percent} of each fascicle (th10, Equation~\eqref{eq:order}) for every contact; red
+circle = target (lowest th10).}
+\label{fig:p3-th10}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\linewidth]{p3_fig5_threshold_charge_validation.png}
+\caption{Threshold charge of the target fascicle by class, against the human benchmark (\SI{5.39 \pm 0.98}{\nano\coulomb},
+Petrini 2019 as quoted by Zelechowski 2020).}
+\label{fig:p3-val}
+\end{figure}
+\FloatBarrier
+
+\subsection{Selectivity and coverage}
+
+\begin{table}[htbp]
+\centering
+\caption{Selectivity measured with NEURON (Equation~\eqref{eq:selective}). Kruskal--Wallis on $W$ across classes:
+$p = 8\times10^{-5}$.}
+\label{tab:selneuron}
+\begin{tabular}{lcc}
+\toprule
+Location & median window $W$ & median max.\ selective recruitment\\
+\midrule
+shank pad inside a fascicle & 4.1 & \SI{97}{\percent}\\
+cuff pad & 2.3 & \SI{100}{\percent}\\
+shank pad in the epineurium & 1.4 & \SI{48}{\percent}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+33 of the 48 contacts have $W>1.5$, and 24 recruit their target completely before any other fascicle reaches
+\SI{10}{\percent}. Nine fascicles reach \SI{100}{\percent} selective recruitment with at least one contact. F9 does not: its
+lowest th10 (\SI{29}{\micro\ampere}, AS24) comes after F3 has already started (Table~\ref{tab:selneuron},
+Figures~\ref{fig:p3-sel}--\ref{fig:p3-cov}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{p3_fig2_selectivity_neuron.png}
+\caption{Selective window and maximum selective recruitment of every contact (colour = target fascicle).}
+\label{fig:p3-sel}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{p3_fig3_recruitment_best_contacts.png}
+\caption{Recruitment curves of the most selective single contact of each fascicle (thick line = that fascicle).}
+\label{fig:p3-rec}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{p3_fig4_fascicle_coverage_neuron.png}
+\caption{Can every fascicle be activated alone by one contact? Largest fraction recruited while every other fascicle
+stays below \SI{10}{\percent}.}
+\label{fig:p3-cov}
+\end{figure}
+\FloatBarrier
+
+\subsection{Activating function versus threshold}
+Over all pairs, Equation~\eqref{eq:powerlaw} gives $a = \SI{1857}{\micro\ampere}$ and $b = -0.569$ (95\% CI $-0.576$ to
+$-0.561$, cluster bootstrap over contacts) with $R^2 = 0.983$ (Figure~\ref{fig:p3-af}). A fixed activating-function
+threshold would give $b = -1$. The flatter slope means that a sharp, narrow peak (a fibre close to a contact) needs a
+higher peak value than a broad one, because the membrane integrates the depolarisation over several nodes. The
+activating function is a reliable ranking tool, but thresholds need the fibre model.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\linewidth]{p3_fig6_AF_vs_threshold.png}
+\caption{Largest activating function at the nodes against the NEURON threshold, for every fibre and contact, with the
+power-law fit (solid) and a fixed-threshold line (dashed, slope $-1$).}
+\label{fig:p3-af}
+\end{figure}
+\FloatBarrier
+
+\subsection{Fibre diameter and pulse width}
+From 5.7 to \SI{16}{\micro\metre} the th10 of the target falls by a factor of 2.0--2.8. The target never changes,
+but the selective window shrinks (AS28 $\to$ F2: 12.2, 6.5 and 4.4 at 5.7, 10 and \SI{16}{\micro\metre}) because thick
+fibres are excitable further from the contact (Figure~\ref{fig:p3-diam}). Weiss' law
+(Equation~\eqref{eq:weiss}, Figure~\ref{fig:p3-sd}) gives a rheobase of \SI{6.7}{\micro\ampere} (95\% CI 6.2--7.3) and
+\SI{7.3}{\micro\ampere} (6.7--7.9), and a chronaxie of \SI{247}{\micro\second} (206--287) and \SI{275}{\micro\second} (233--317),
+for AS5 $\to$ F8 and AS28 $\to$ F2. The charge per phase grows almost linearly with the pulse width, so short pulses
+are the charge-efficient choice.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\linewidth]{p3_fig7_threshold_vs_diameter.png}
+\caption{th10 of the target fascicle against the fibre diameter for four representative contacts.}
+\label{fig:p3-diam}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{p3_fig8_strength_duration.png}
+\caption{Strength--duration (left) and charge--duration with the Weiss fit (right).}
+\label{fig:p3-sd}
+\end{figure}
+\FloatBarrier
+
+\subsection{Safety at the recruitment currents}
+At \SI{50}{\micro\second}, th90 of the target is at most \SI{5.9}{\nano\coulomb} (AS4 $\to$ F1), below \SI{8}{\nano\coulomb} for all
+contacts (Figure~\ref{fig:p3-safety}). The perineurial peak field reaches \SI{1000}{\volt\per\centi\metre} only above th10
+for every contact. Only for AS23 and AS29 (cuff pads on F1) is it reached below th90.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{p3_fig9_safety_charge.png}
+\caption{Charge needed for 10 and \SI{90}{\percent} of the target fascicle, against the limits of
+Equation~\eqref{eq:charge}.}
+\label{fig:p3-safety}
+\end{figure}
+\FloatBarrier
+
+%=====================================================================================================
+\section{Part 4: multi-contact patterns}
+\label{sec:part4}
+
+The method is described in Section~\ref{sec:method-patterns}. Three design steps of increasing cost were used:
+the linear program~\eqref{eq:lp} with NEURON checks, up to three refinement rounds with the measured
+activation values, and for F9 a direct NEURON search over 66 two-contact patterns. In that search the main
+cathode is one of the two best single contacts, and the partner sits at the same or the adjacent station with
+$-0.5$, $+0.3$ or $+0.7$ times the main current. Every candidate is tested in NEURON, and the best three get
+the full 402-fibre check. Finally each final pattern was re-solved exactly with all its contacts conducting.
+
+\paragraph{Why the activating function is not enough.} Fitted per fibre on the single-contact data,
+$I_{\mathrm{th},i} = a_i\,\AF^{b}$ predicts the NEURON thresholds of single-contact-like patterns within
+\SI{3}{\percent} (median), but those of patterns with anodes only within \SIrange{20}{150}{\percent}. An anode
+creates virtual cathodes on its flanks and can stop an action potential before it reaches the end of the fibre.
+Neither effect is in the activating function. The refinement rounds did not cure this: for F5 the LP pattern
+went from \SI{34}{\percent} to \SI{0}{\percent}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{p4_fig1_patterns.png}
+\caption{Final pattern of each target fascicle: current of every contact relative to the strongest one
+(blue = cathode, red = anode), grouped by station.}
+\label{fig:p4-patterns}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Best single contact against the best multi-contact pattern found. \emph{sel.} is the largest fraction of
+the target recruited while every other fascicle stays below \SI{10}{\percent}, with no contact above
+\SI{8}{\nano\coulomb}. $M = I_{10}(\text{first other})/I_{90}(\text{target})$. \emph{exact} is the same pattern
+re-solved with all its contacts conducting at once.}
+\label{tab:patterns}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{best single contact} & & \multicolumn{2}{c}{pattern (superposed)} & exact\\
+Fascicle & contact & sel.\ / $M$ & pattern & sel.\ / $M$ & & sel.\ / $M$\\
+\midrule
+F1 & AS10 & 100\,\% / 1.82 & 3 contacts (AS46 main) & 100\,\% / 1.77 & & 100\,\% / 1.72\\
+F2 & AS43 & 100\,\% / 1.65 & AS43\,($-$1.00) & 100\,\% / 1.66 & & 100\,\% / 1.66\\
+F3 & AS7 & 100\,\% / 1.93 & AS7\,($-$1.00) & 100\,\% / 1.93 & & 100\,\% / 1.93\\
+F4 & AS19 & 100\,\% / 2.18 & AS19\,($-$1.00) & 100\,\% / 2.17 & & 100\,\% / 2.17\\
+F5 & AS48 & 100\,\% / 1.28 & 9 contacts & 34\,\% / 0.73 & & 34\,\% / 0.73\\
+F6 & AS17 & 100\,\% / 2.23 & AS17\,($-$1.00) & 100\,\% / 2.23 & & 100\,\% / 2.23\\
+F7 & AS21 & 100\,\% / 1.05 & 5 contacts & 100\,\% / 1.16 & & 100\,\% / 1.15\\
+F8 & AS14 & 100\,\% / 1.96 & AS13\,($-$0.62) AS14\,($-$1.00) & 100\,\% / 1.87 & & 100\,\% / 1.87\\
+F9 & AS24 & 8\,\% / 0.80 & AS13\,($-$0.50) AS24\,($-$1.00) & 8\,\% / 0.81 & & 8\,\% / 0.81\\
+F10 & AS36 & 100\,\% / 3.22 & AS36\,($-$1.00) & 100\,\% / 3.24 & & 100\,\% / 3.24\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item \textbf{For seven fascicles the optimiser returns one dominant cathode.} For F2, F3, F4, F6 and F10 it is
+exactly the best single contact, and the margins agree within the \SI{2}{\percent} search tolerance. For F1 and F8
+the margin is \SIrange{3}{5}{\percent} lower than with the best single contact.
+\item \textbf{F7 is the only real gain}: three cathodes at station \SI{+4.3}{\milli\metre} and two anodes (AS30, and
+AS33 at \SI{+6.3}{\milli\metre}, the strongest contact) raise the margin from 1.05 to 1.16.
+\item \textbf{F5}: the best single contact (AS48, $M = 1.28$) beats every pattern found.
+\item \textbf{F9 stays out of reach.} No pattern recruits more than 1 of its 13 fibre lines before F3 reaches
+\SI{10}{\percent}. This holds for the LP over all 48 contacts, its refinement rounds and the 66 two-contact
+candidates tested directly in NEURON. From every contact near F9, F3 is reached at almost the same current (AS24:
+\SI{29.1}{\micro\ampere} against \SI{28.6}{\micro\ampere}). Part 2 gives the geometric reason.
+\item \textbf{Charge}: the fully selective patterns recruit \SI{90}{\percent} of their target with at most
+\SI{3.6}{\nano\coulomb} on the most loaded contact.
+\item \textbf{Exact solve}: For the single-contact patterns the exact solve reproduces the superposed thresholds exactly (every threshold identical), which validates the exact pipeline. For the multi-contact patterns the median threshold change is 0.01--0.6\,\% and the margin changes by 0 to $-$3\,\%; the selective recruitment is unchanged for every pattern. Superposition with insulating idle contacts is therefore an adequate approximation for these patterns.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{p4_fig2_recruitment_patterns.png}
+\caption{Recruitment with the final pattern of each fascicle (thick line = target; dashed lines: \SI{8}{\nano\coulomb}
+and \SI{40}{\nano\coulomb} per-contact limits).}
+\label{fig:p4-rec}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{p4_fig3_single_vs_pattern.png}
+\caption{Best single contact against the best pattern: selective recruitment within \SI{8}{\nano\coulomb} (left) and
+margin $M$ (right).}
+\label{fig:p4-cmp}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{p4_fig4_refinement_rounds.png}
+\caption{NEURON in the loop: selective recruitment of the LP pattern of each target over the refinement rounds.}
+\label{fig:p4-rounds}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{p4_fig5_exact_vs_superposed.png}
+\caption{Exact multi-contact solve against superposition: thresholds of every fibre of every pattern (left) and
+selective recruitment (right).}
+\label{fig:p4-exact}
+\end{figure}
+\FloatBarrier
+
+
+%=====================================================================================================
+\section{Errors and uncertainty}
+\label{sec:errors}
+Three kinds of error are kept apart, because they shrink in different ways. All values are in
+\file{results/stats/uncertainty.xlsx} (\file{scripts/stats/stats_uncertainty.py}).
+
+\subsection{Numerical errors}
+\begin{table}[htbp]
+\centering
+\caption{How exactly the model was solved.}
+\label{tab:numerr}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}p{0.22\linewidth}X}
+\toprule
+Quantity & Value & How it was obtained\\
+\midrule
+current balance, Eq.~\eqref{eq:balance} & $\le 1.4\times10^{-8}\,\%$ & 48 production solves\\
+potential spread over a pad & 0.016--\SI{0.146}{\percent} & pad nodes; the pad is nearly equipotential, so $R = \bar V/I$ is well defined\\
+reciprocity $|R_{ij}-R_{ji}|/R_{ij}$ & median \SI{0.73}{\percent}, 95th pct \SI{14.7}{\percent} & mutual-resistance matrix. It would be 0 for one linear system; with insulating idle contacts every solve has a different system (Sec.~\ref{sec:method-patterns}), so this measures the superposition error\\
+mesh error on $R$ & \SIrange{2}{3}{\percent} low & global refinement $\times1.4$ per level (\file{docs/numerical_accuracy.md}); no plateau\\
+mesh error on $V$ along the fibres & $<\SI{1}{\percent}$ & same study, line \SI{0.3}{\milli\metre} from the pad\\
+Gmsh run-to-run noise on $R$ & $\approx\SI{1}{\percent}$ & repeated meshing\\
+threshold search & $+1\pm\SI{1}{\percent}$ & bisection to \SI{2}{\percent}, the upper bound is returned\\
+fibre sampling & \SI{0.05}{\milli\metre} & 23 samples per internode, linear interpolation to the nodes\\
+recruitment resolution & 1/112 (F1) to 1/7 (F10) & one fibre line per \SI{0.1}{\milli\metre} grid point; th10 of F10 is its first fibre\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Statistical errors}
+\begin{table}[htbp]
+\centering
+\caption{95\% confidence intervals of the main estimates.}
+\label{tab:staterr}
+\small
+\begin{tabular}{lccl}
+\toprule
+Quantity & Estimate & 95\% CI & Method\\
+\midrule
+median th10 of the target [\si{\nano\coulomb}] & 1.52 & 1.42--1.76 & bootstrap over contacts\\
+mean $R$, inside a fascicle [\si{\kilo\ohm}] & 11.0 & 10.4--11.6 & bootstrap\\
+mean $R$, epineurium [\si{\kilo\ohm}] & 16.5 & 16.0--16.9 & bootstrap\\
+mean $R$, cuff [\si{\kilo\ohm}] & 32.6 & 30.9--34.5 & bootstrap\\
+power-law exponent $b$ & $-0.569$ & $-0.576$ to $-0.561$ & cluster bootstrap (contacts)\\
+rheobase AS5 / AS28 [\si{\micro\ampere}] & 6.7 / 7.3 & 6.2--7.3 / 6.7--7.9 & OLS, $t_4$\\
+chronaxie AS5 / AS28 [\si{\micro\second}] & 247 / 275 & 206--287 / 233--317 & OLS, error propagation\\
+feasibility, low setting & \SI{90}{\percent} & 74--\SI{97}{\percent} & Wilson, 27/30\\
+feasibility, never & \SI{0}{\percent} & 0--\SI{11}{\percent} & Wilson, 0/30\\
+median pads in fascicle, low / default & 13 / 15 & 10--15 / 13--19 & cluster bootstrap (patients)\\
+median pads in fascicle, high / always & 17 / 17 & 13--20.5 / 13--21.5 & cluster bootstrap (patients)\\
+ICC(1), pads in fascicle & 0.87 & 0.61--0.94 & bootstrap over patients\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Model-input errors}
+\begin{table}[htbp]
+\centering
+\caption{How much the results move when an unsupported model input changes.}
+\label{tab:moderr}
+\small
+\begin{tabular}{llc}
+\toprule
+Input changed & Quantity & Change\\
+\midrule
+PDMS \SI{e-3}{\siemens\per\metre} (insulator in production) & $R$ of AS1 / AS2 / AS5 & $-18$ / $-15$ / $-14$\,\%\\
+PDMS \SI{e-1}{\siemens\per\metre} & $R$ of AS1 / AS2 / AS5 & $-41$ / $-35$ / $-73$\,\%\\
+sleeve \SI{36}{\milli\metre} (production 50) & $R$ of AS1 / AS2 / AS5 & $-9$ / $-7$ / $-5$\,\%\\
+sleeve \SI{22}{\milli\metre} & $R$ of AS1 / AS2 / AS5 & $-19$ / $-16$ / $-13$\,\%\\
+end planes grounded (production insulated) & $R$ of AS1 / AS2 / AS5 & $<0.5$\,\%\\
+fibre diameter 5.7 $\to$ \SI{16}{\micro\metre} & th10 of the target & $\div$ 2.0--2.8\\
+fibre diameter 5.7 $\to$ \SI{16}{\micro\metre} & selective window (AS28) & 12.2 $\to$ 4.4\\
+pulse width 20 $\to$ \SI{1000}{\micro\second} & charge for \SI{50}{\percent} & $\times$ 4.9--5.4\\
+superposition vs exact solve (part 4) & pattern thresholds & median 0.01--0.6\,\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All model-input effects except the end planes are larger than the numerical errors. The remaining uncertainty on
+the absolute values therefore comes from the model inputs, not from the numerics. The statistical intervals are
+narrow for the single-patient quantities and wide for the between-patient ones, because there are only ten patients.
+\FloatBarrier
+
+%=====================================================================================================
+\section{Limitations}
+\label{sec:limitations}
+\begin{itemize}
+\item \textbf{Thresholds are optimistic} (3.5--4 times below the benchmark). Likely causes, none of them modelled:
+the fibrous capsule around a chronic implant, the electrode--tissue interface (double layer), and the fibre
+population (only \SI{10}{\micro\metre} fibres, uniformly spread, with a node aligned with the contact, the most excitable
+case). The benchmark is one implanted subject, and the source may swap median and ulnar (\SI{6.46}{\nano\coulomb}).
+\item The tissue is purely resistive. The perineurium has a corner frequency near \SI{2.6}{\kilo\hertz} (Horn 2023), which
+matters for short pulses.
+\item Superposition with insulating idle contacts is approximate. The final patterns were re-checked with exact
+solves.
+\item Part 2: the generator fixes the largest fascicle, the total area and the nerve outline, so real variability is
+larger. There are only 3 streams per patient and a \SI{20}{\milli\metre} path limit for the study (production
+\SI{80}{\milli\metre}). The FEM of part 2 uses the activating function only. The infeasibility of the \emph{never}
+setting follows from the acceptance rule of the insertion model.
+\item Parts 3 and 4: one patient (UA01). Part 2 shows that the patient matters, so the coverage is specific to this
+anatomy and insertion. Pulses are monophasic, with the same \SI{50}{\micro\second} pulse on every contact. The pattern
+search covered the LP over all 48 contacts and two-contact patterns in NEURON. Patterns with three or more
+contacts searched in NEURON, interleaved pulses and pre-pulses were not explored.
+\end{itemize}
+
+\section{Conclusions}
+\label{sec:conclusions}
+\begin{itemize}
+\item \textbf{The model gives a consistent and numerically sound picture of the electrode.} The solves conserve current
+to $10^{-8}\,\%$ and the mesh error is a few per cent. The remaining uncertainty lies in the model inputs, above all
+the PDMS conductivity and the fibrous capsule.
+\item \textbf{The impedance tells where a pad is.} A shank pad has about \SI{11}{\kilo\ohm} inside a fascicle and
+about \SI{17}{\kilo\ohm} in the epineurium, and a cuff pad about \SI{33}{\kilo\ohm}. A \SI{14.5}{\kilo\ohm} threshold
+classifies \SI{99}{\percent} of the shank pads correctly in six anatomies and insertions. After subtracting the
+interface impedance, a measured impedance could therefore confirm which pads ended up inside a fascicle.
+\item \textbf{Single contacts already select almost every fascicle, safely.} In UA01, nine of ten fascicles can be
+recruited completely while every other fascicle stays below \SI{10}{\percent}, with at most \SI{5.9}{\nano\coulomb}
+per phase. That is below the most conservative platinum limit and far below the Shannon limit. Because the absolute
+thresholds are probably 3.5--4 times too low, the real charge would be closer to the \SI{8}{\nano\coulomb} limit.
+This is the main margin to verify experimentally.
+\item \textbf{Free multi-contact patterns add little on this anatomy, and they do not reach the missing fascicle.} A
+pattern improved the robustness of F7 (margin 1.05 to 1.16). Everywhere else the best single contact was already the
+best pattern found, and F9 could not be recruited selectively by any pattern tested. The limit is geometric, not
+electrical: every pad that reaches F9 reaches F3 at the same current.
+\item \textbf{The activating function is a ranking tool, not a design tool.} It picks the right target for 48/48
+single contacts, but thresholds scale as $\AF^{-0.57}$, and it fails for patterns with anodes. Pattern design needs
+the fibre model in the loop.
+\item \textbf{Whether every fascicle can be reached depends more on the patient and the insertion than on the
+stimulation strategy.} The patient explains \SI{87}{\percent} of the variance in pads inside a fascicle, the
+smallest fascicles almost never get a pad, and without piercing the lead cannot be placed at all. To reach all
+fascicles, the electrode layout and the insertion matter more than the choice of pattern.
+\end{itemize}
+
+\section*{Reproducibility}
+All scripts are in \file{scripts/stats/} and their headers give inputs, outputs and run commands. Results are in
+\file{results/stats/part1}--\file{part4} (Excel workbooks with a README sheet, figures, raw data), errors in
+\file{results/stats/uncertainty.xlsx}, and run logs in \file{results/stats/logs/}.
+
+\end{document}
