@@ -44,8 +44,24 @@ for k = order(:)' % Visit fascicles from the largest.
         end
         if ok, polys{k} = P; roundness(k) = r; attempts(k) = t; break; end % Accept this shape.
     end
-    if isempty(polys{k}) % Very dense layout: use the exact circle of the layout (always valid), so the patient can still be built.
+    if isempty(polys{k}) % Very dense layout: use the exact circle of the layout, so the patient can still be built.
         polys{k} = F(k,1:2)+F(k,3)*[cos(th) sin(th)]; roundness(k) = 1; attempts(k) = 0;
+    end
+end
+%% 2b. Fallback circles against irregular neighbours
+% A layout circle keeps the layout's gaps to the other layout CIRCLES, but an irregular neighbour placed before it
+% (elongated, jittered) can overlap it (seeds 2 and 3 of the generator, found by the statistical study 2026-11-28).
+% Such a neighbour also returns to its layout circle, repeated until no fallback circle overlaps an irregular shape
+% (the overlap test is the one of validatePatient: closer than one perineurium thickness). Layouts without such a
+% conflict (e.g. UA01) are not changed.
+fb = find(attempts==0)'; % Fascicles that are layout circles.
+while ~isempty(fb)
+    k = fb(1); fb(1) = [];
+    for j = find(attempts>0)' % Irregular shapes only.
+        if polyDist(polys{k},polys{j})<g.tPeri_m || any(inpolygon(polys{k}(:,1),polys{k}(:,2),polys{j}(:,1),polys{j}(:,2))) ...
+                || any(inpolygon(polys{j}(:,1),polys{j}(:,2),polys{k}(:,1),polys{k}(:,2)))
+            polys{j} = F(j,1:2)+F(j,3)*[cos(th) sin(th)]; roundness(j) = 1; attempts(j) = 0; fb(end+1) = j; %#ok<AGROW>
+        end
     end
 end
 %% 3. Output

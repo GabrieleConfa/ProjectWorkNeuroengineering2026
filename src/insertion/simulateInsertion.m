@@ -33,7 +33,8 @@ centre = cell2mat(cellfun(@(x)mean(x,1),polys(:),'UniformOutput',false)); rad = 
 flagDeflect = false(n,1); flagDisplace = flagDeflect; flagPierce = flagDeflect; % Outcomes touched in this trial.
 inside = 0; pierceSeg = zeros(0,3); entryIdx = 0; path = p; reached = false; % State: fascicle being crossed, pierced segments, path, far wall reached.
 %% 2. Advance the tip step by step
-for it = 1:8000 % Hard cap on the path length (80 mm).
+maxSteps = 8000; if isfield(ip,'maxSteps'), maxSteps = ip.maxSteps; end % Hard cap on the path length (8000 steps = 80 mm). Optional ip.maxSteps (statistics, scripts/stats/): a lead that has not reached a wall after a much shorter path is caught in a loop between two fascicles and would be rejected anyway.
+for it = 1:maxSteps
     if ~isinterior(nerveIn,p(1),p(2)) && it>1, reached = dot(p,u)>0; break; end % Wall reached (checked at every step): on the far half the lead is anchored there, on the near half the trial is incomplete.
     hd = d0; % Heading of this step: the commanded direction, or (returnToLine, outside fascicles) towards the entry line.
     if steer && inside==0, tgt = (dot(p,u)+ip.returnLookahead_m)*u + lat0*v; hd = (tgt-p)/norm(tgt-p); end

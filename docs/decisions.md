@@ -551,3 +551,29 @@ Consequence / limitation: a slow ramp means a long phase, so the charge per phas
 contact is far above the Shannon and platinum limits. If it is the only thing that blocks, the report must
 say so: in the literature DC-like block needs special electrodes (charge-balanced DC, Bhadra et al. 2018,
 doi:10.2217/bem-2017-0004).
+
+## D-21 — Import of the remaining work of Marco's branch  (2026-11-28, all phases)
+
+Context: the core of Marco's branch `cuff-oval-viewer-convergence` (Gmsh model, patients, insertion)
+was merged on 2026-11-26 (D-13, D-14). A comparison on 2026-11-28 of his branch (commit 274b485) with
+`main` found what was still only on his side.
+Decision: import what adds value without changing the production model:
+- his four tests (`tests/testPatient.m`, `testInsertionScenario.m`, `testRandomFascicleShapes.m`,
+  `testCuffTangent.m`), unchanged; they test code `main` uses (patient layer, insertion scenario,
+  irregular shapes, cuff pad of the Gmsh model) and pass on `main`;
+- the results of his numerical studies (pad-edge refinement, global convergence, PDMS / sleeve /
+  end-plane sensitivity), recorded with their source in `docs/numerical_accuracy.md`;
+- his sensitivity study, rewritten on build3DModel / solve3DContacts as
+  `scripts/run_pdms_sensitivity_3d.m`, and run on our model (results in `docs/numerical_accuracy.md` §4);
+- `docs/insertion_evidence.md` (literature on cuff reshaping and lead insertion) and the questions of the
+  2026-11-23 meeting (`docs/meetings/2026-11-23_domande_prof.md`, with an English translation).
+Not imported, and why:
+- his personal pipeline (`start_nerve.m`, `run_personal_3d.m`, the `NERVE_CASE` switch in
+  main_pipeline_3d): `build3DModel` / `solve3DContacts` replace it;
+- `solvePersonalPads.m`, `run_convergence_study.m`, `run_edge_refinement_test.m`: the same method is in
+  `scripts/run_convergence_3d.m` (with the edge toggle and a noise floor);
+- the single-fibre `run_mrg_fibre.py` / `export_axon_profile.m`: superseded by `src/block/`;
+- the extra viewer pages (`figure.html`, `mesh.html`, `personal.html`) and the plotting helpers of his
+  60 mm "Cuff60" case: they read outputs of his pipeline that `main` does not produce;
+- his HTML report: it describes his 60 mm model; it stays on his branch as a reference.
+Consequence: `main` has 45 test cases (was 33).

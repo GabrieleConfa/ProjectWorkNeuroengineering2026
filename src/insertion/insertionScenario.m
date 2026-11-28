@@ -7,6 +7,9 @@ function sc = insertionScenario(q) % One reproducible random scenario: irregular
 % The result is cached, because many functions ask for it.
 persistent cache cacheKey % Memoization: the scenario is deterministic for the same inputs.
 ip = insertionParams(); g = q.geometry; % Parameters and anatomy.
+if isfield(q,'insertionOverride') && ~isempty(q.insertionOverride) % Toy experiments (scripts/stats/): replace some insertion parameters, e.g. pierceR50_m.
+    for f = string(fieldnames(q.insertionOverride))', ip.(f) = q.insertionOverride.(f); end % The cache key below includes ip, so a change gives a new scenario.
+end
 hasPatient = isfield(g,'patient') && ~isempty(g.patient); sig = []; if hasPatient, sig = cellfun(@(P)round(P(1:16:end,:),9),{g.patient.fascicles.outline},'UniformOutput',false); end
 key = jsonencode({g.fascicles_m,g.nerveSemiAxes_m,g.nerveRotation_deg,g.tPeri_m,ip,q.electrode.reverseEntrySections,sig}); % Everything that changes the result.
 if ~isempty(cache) && strcmp(cacheKey,key), sc = cache; return; end

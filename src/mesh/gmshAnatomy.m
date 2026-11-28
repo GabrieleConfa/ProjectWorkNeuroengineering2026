@@ -71,6 +71,9 @@ switch src
         mp.nerve.semiAxes_m = pt.nerveSemiAxes_m;   mp.nerve.rotation_deg = pt.nerveRotation_deg;
         validatePatient(mp, q);
         q.geometry.patient = mp;
+        % toy experiments (scripts/stats/): p.insertion, if present, overrides fields of insertionParams()
+        % for the insertion scenario (e.g. pierceR50_m); absent in production -> config/insertionParams.m
+        if isfield(p, 'insertion') && ~isempty(p.insertion), q.insertionOverride = p.insertion; end
         q.geometry.scenario = insertionScenario(q);           % lead insertions on THIS anatomy
     otherwise
         error('gmshAnatomy:source', 'Unknown p.patient.source "%s" (generator | virtual | file).', src);
