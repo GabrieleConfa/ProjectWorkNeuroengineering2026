@@ -100,7 +100,7 @@ J_n = \frac{V_\mathrm{in}-V_\mathrm{out}}{\rho\,t} = \frac{\sigma_p}{t}\,\left(V
 \end{equation}
 The active contact is a highly conductive block (\SI{e3}{\siemens\per\metre}) with a uniform volume source of
 $I_0 = \SI{1}{\micro\ampere}$. Idle contacts are insulating (D-07). Equation~\eqref{eq:laplace} is discretised with linear
-(P1) tetrahedra on a Gmsh mesh (\num{863000} nodes, \num{4.56} million tetrahedra) and solved with preconditioned
+(P1) tetrahedra on a Gmsh mesh (\num{290750} nodes, \num{370718} after duplicating the nodes of the perineurium layer, \num{1.79} million tetrahedra) and solved with preconditioned
 conjugate gradients (incomplete Cholesky). A solution is accepted only if the relative residual is below $10^{-8}$,
 otherwise a direct solve is used. The problem is linear in the current, so one solve per contact suffices.
 
@@ -202,7 +202,7 @@ Otherwise it slides around or pushes it aside. Only $r_{50}$ is varied: never ($
 lead per station is the first random insertion that crosses the nerve wall to wall with its four pads inside (at most
 3000 draws per station). There are 3 random streams per patient and setting, so 150 scenarios of 8 stations.
 
-\paragraph{Statistics.} Kruskal--Wallis test across the $g$ settings (ranks $r_{ij}$, no normality assumed):
+\paragraph{Statistics.} Kruskal--Wallis test across the $g$ settings ($N$ observations in total, $n_i$ in group $i$, $R_i$ the sum of their ranks; no normality assumed):
 \begin{equation}
 H = \frac{12}{N(N+1)}\sum_{i=1}^{g} \frac{R_i^2}{n_i} - 3(N+1), \qquad H \sim \chi^2_{g-1}.
 \label{eq:kw}
@@ -688,10 +688,12 @@ $-0.5$, $+0.3$ or $+0.7$ times the main current. Every candidate is tested in NE
 the full 402-fibre check. Finally each final pattern was re-solved exactly with all its contacts conducting.
 
 \paragraph{Why the activating function is not enough.} Fitted per fibre on the single-contact data,
-$I_{\mathrm{th},i} = a_i\,\AF^{b}$ predicts the NEURON thresholds of single-contact-like patterns within
-\SI{3}{\percent} (median), but those of patterns with anodes only within \SIrange{20}{150}{\percent}. An anode
-creates virtual cathodes on its flanks and can stop an action potential before it reaches the end of the fibre.
-Neither effect is in the activating function. The refinement rounds did not cure this: for F5 the LP pattern
+$I_{\mathrm{th},i} = a_i\,\AF^{b}$ predicts the NEURON thresholds of the single-contact patterns within
+\SIrange{2}{3}{\percent} (median), but those of the multi-contact patterns only within \SIrange{12}{150}{\percent}
+(worst for the F7 pattern, which has two anodes). Contacts at different stations put activating-function peaks at
+different nodes, unlike anything in the single-contact data the law was fitted on. An anode also creates virtual
+cathodes on its flanks and can stop an action potential before it reaches the end of the fibre. None of this is in
+the activating function. The refinement rounds did not cure this: for F5 the LP pattern
 went from \SI{34}{\percent} to \SI{0}{\percent}.
 
 \begin{figure}[htbp]
@@ -710,21 +712,22 @@ the target recruited while every other fascicle stays below \SI{10}{\percent}, w
 re-solved with all its contacts conducting at once.}
 \label{tab:patterns}
 \small
-\begin{tabular}{lcccccc}
+\begin{tabular}{lcclcc}
 \toprule
- & \multicolumn{2}{c}{best single contact} & & \multicolumn{2}{c}{pattern (superposed)} & exact\\
-Fascicle & contact & sel.\ / $M$ & pattern & sel.\ / $M$ & & sel.\ / $M$\\
+ & \multicolumn{2}{c}{best single contact} & \multicolumn{2}{c}{pattern (superposed)} & exact solve\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-6}
+Fascicle & contact & sel.\ / $M$ & contacts (weights) & sel.\ / $M$ & sel.\ / $M$\\
 \midrule
-F1 & AS10 & 100\,\% / 1.82 & 3 contacts (AS46 main) & 100\,\% / 1.77 & & 100\,\% / 1.72\\
-F2 & AS43 & 100\,\% / 1.65 & AS43\,($-$1.00) & 100\,\% / 1.66 & & 100\,\% / 1.66\\
-F3 & AS7 & 100\,\% / 1.93 & AS7\,($-$1.00) & 100\,\% / 1.93 & & 100\,\% / 1.93\\
-F4 & AS19 & 100\,\% / 2.18 & AS19\,($-$1.00) & 100\,\% / 2.17 & & 100\,\% / 2.17\\
-F5 & AS48 & 100\,\% / 1.28 & 9 contacts & 34\,\% / 0.73 & & 34\,\% / 0.73\\
-F6 & AS17 & 100\,\% / 2.23 & AS17\,($-$1.00) & 100\,\% / 2.23 & & 100\,\% / 2.23\\
-F7 & AS21 & 100\,\% / 1.05 & 5 contacts & 100\,\% / 1.16 & & 100\,\% / 1.15\\
-F8 & AS14 & 100\,\% / 1.96 & AS13\,($-$0.62) AS14\,($-$1.00) & 100\,\% / 1.87 & & 100\,\% / 1.87\\
-F9 & AS24 & 8\,\% / 0.80 & AS13\,($-$0.50) AS24\,($-$1.00) & 8\,\% / 0.81 & & 8\,\% / 0.81\\
-F10 & AS36 & 100\,\% / 3.22 & AS36\,($-$1.00) & 100\,\% / 3.24 & & 100\,\% / 3.24\\
+F1 & AS10 & 100\,\% / 1.82 & 3 contacts (AS46 main) & 100\,\% / 1.77 & 100\,\% / 1.72\\
+F2 & AS43 & 100\,\% / 1.65 & AS43\,($-$1.00) & 100\,\% / 1.66 & 100\,\% / 1.66\\
+F3 & AS7 & 100\,\% / 1.93 & AS7\,($-$1.00) & 100\,\% / 1.93 & 100\,\% / 1.93\\
+F4 & AS19 & 100\,\% / 2.18 & AS19\,($-$1.00) & 100\,\% / 2.17 & 100\,\% / 2.17\\
+F5 & AS48 & 100\,\% / 1.28 & 9 contacts & 34\,\% / 0.73 & 34\,\% / 0.73\\
+F6 & AS17 & 100\,\% / 2.23 & AS17\,($-$1.00) & 100\,\% / 2.23 & 100\,\% / 2.23\\
+F7 & AS21 & 100\,\% / 1.05 & 5 contacts & 100\,\% / 1.16 & 100\,\% / 1.15\\
+F8 & AS14 & 100\,\% / 1.96 & AS13\,($-$0.62) AS14\,($-$1.00) & 100\,\% / 1.87 & 100\,\% / 1.87\\
+F9 & AS24 & 8\,\% / 0.80 & AS13\,($-$0.50) AS24\,($-$1.00) & 8\,\% / 0.81 & 8\,\% / 0.81\\
+F10 & AS36 & 100\,\% / 3.22 & AS36\,($-$1.00) & 100\,\% / 3.24 & 100\,\% / 3.24\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -742,7 +745,7 @@ candidates tested directly in NEURON. From every contact near F9, F3 is reached 
 \SI{29.1}{\micro\ampere} against \SI{28.6}{\micro\ampere}). Part 2 gives the geometric reason.
 \item \textbf{Charge}: the fully selective patterns recruit \SI{90}{\percent} of their target with at most
 \SI{3.6}{\nano\coulomb} on the most loaded contact.
-\item \textbf{Exact solve}: For the single-contact patterns the exact solve reproduces the superposed thresholds exactly (every threshold identical), which validates the exact pipeline. For the multi-contact patterns the median threshold change is 0.01--0.6\,\% and the margin changes by 0 to $-$3\,\%; the selective recruitment is unchanged for every pattern. Superposition with insulating idle contacts is therefore an adequate approximation for these patterns.
+\item \textbf{Exact solve}: for the single-contact patterns the exact solve reproduces the superposed thresholds exactly (every threshold identical), which validates the exact pipeline. For the multi-contact patterns the median threshold change is 0.01--0.6\,\% and the margin changes by 0 to $-$3\,\%; the selective recruitment is unchanged for every pattern. Superposition with insulating idle contacts is therefore an adequate approximation for these patterns.
 \end{itemize}
 
 \begin{figure}[htbp]
@@ -900,10 +903,11 @@ thresholds are probably 3.5--4 times too low, the real charge would be closer to
 This is the main margin to verify experimentally.
 \item \textbf{Free multi-contact patterns add little on this anatomy, and they do not reach the missing fascicle.} A
 pattern improved the robustness of F7 (margin 1.05 to 1.16). Everywhere else the best single contact was already the
-best pattern found, and F9 could not be recruited selectively by any pattern tested. The limit is geometric, not
-electrical: every pad that reaches F9 reaches F3 at the same current.
+best pattern found, and F9 could not be recruited selectively by any pattern tested. For the patterns tested the limit
+appears geometric rather than electrical: every pad that reaches F9 reaches F3 at the same current.
 \item \textbf{The activating function is a ranking tool, not a design tool.} It picks the right target for 48/48
-single contacts, but thresholds scale as $\AF^{-0.57}$, and it fails for patterns with anodes. Pattern design needs
+single contacts, but thresholds scale as $\AF^{-0.57}$, and it fails for multi-contact patterns
+(\SIrange{12}{150}{\percent} threshold error, worst with anodes). Pattern design needs
 the fibre model in the loop.
 \item \textbf{Whether every fascicle can be reached depends more on the patient and the insertion than on the
 stimulation strategy.} The patient explains \SI{87}{\percent} of the variance in pads inside a fascicle, the
@@ -914,6 +918,7 @@ fascicles, the electrode layout and the insertion matter more than the choice of
 \section*{Reproducibility}
 All scripts are in \file{scripts/stats/} and their headers give inputs, outputs and run commands. Results are in
 \file{results/stats/part1}--\file{part4} (Excel workbooks with a README sheet, figures, raw data), errors in
-\file{results/stats/uncertainty.xlsx}, and run logs in \file{results/stats/logs/}.
+\file{results/stats/uncertainty.xlsx}, and the report in \file{results/stats/report/} (Markdown, HTML and this
+LaTeX source). The run logs stay local.
 
 \end{document}

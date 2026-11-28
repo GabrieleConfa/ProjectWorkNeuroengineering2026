@@ -33,7 +33,7 @@ spreadsheets listed in each section; the scripts that produce them are in `scrip
   more pierce settings, the shank contacts alone address at most 8 of 10 fascicles, and only 4–7 with
   SI > 2.
 
-- **Multi-contact patterns.** Every contact can be driven freely, bounded only by the safe charge per contact. Patterns designed with a linear program, refined with NEURON in the loop and re-checked with exact multi-contact FEM solves improve the robustness of F7 (margin 1.05 → 1.16). Elsewhere they do not beat the best single contact, and **no pattern found makes F9 selective**: every pad that reaches F9 reaches F3 at the same current. The limit is geometric, not a question of the stimulation pattern.
+- **Multi-contact patterns.** Every contact can be driven freely, bounded only by the safe charge per contact. Patterns designed with a linear program, refined with NEURON in the loop and re-checked with exact multi-contact FEM solves improve the robustness of F7 (margin 1.05 → 1.16). Elsewhere they do not beat the best single contact, and **no pattern found makes F9 selective**: every pad that reaches F9 reaches F3 at the same current. Within the patterns tested, the limit is geometric rather than a question of the stimulation pattern.
 
 ## 1. What was done
 
@@ -62,7 +62,7 @@ Every workbook starts with a **README** sheet that defines every column and give
 Source: `results/stats/part1/part1_model_values.xlsx` (sheets *contacts*, *summary_by_class*,
 *charge_limits*, *AF10_per_fascicle*, *mutual_resistance*, *fascicles*). The values were extracted from the
 production solution of UA01 (48 contacts, Gmsh mesh, perineurium as a thin layer, insulated end planes).
-The current balance closes to 10⁻⁹ % for every contact.
+The current balance closes to better than 1.4·10⁻⁸ % for every contact.
 
 ### 2.1 Access resistance (impedance)
 
@@ -78,8 +78,8 @@ The three classes do not overlap (Kruskal-Wallis H = 41.8, p = 8·10⁻¹⁰). A
 sees the lowest resistance because the endoneurium conducts 7× better than the epineurium along the fibres
 (0.571 vs 0.083 S/m, `config/pw6_2d_params.m`). A cuff pad injects current only into the half-space in front
 of it (its back faces the insulating silicone of the cuff), which roughly doubles R. In practice an
-impedance check after implantation could tell whether a shank pad is inside a fascicle (< 14 kΩ) or not
-(> 15 kΩ). This holds for these conductivities and an ideal electrode-tissue interface: the real interface
+impedance check after implantation could tell whether a shank pad is inside a fascicle (below about
+14.5 kΩ) or not; over the 192 shank contacts of part 2 this threshold is right in 99 % of the cases. This holds for these conductivities and an ideal electrode-tissue interface: the real interface
 adds a double-layer impedance that the model does not include.
 
 ![Access resistance of every contact](../part1/fig1_access_resistance.png)
@@ -87,8 +87,10 @@ adds a double-layer impedance that the model does not include.
 ![Access resistance by location class](../part1/fig2_resistance_by_class.png)
 
 The **mutual resistance** matrix (48 × 48, potential at contact j per unit current at contact i; sheet
-*mutual_resistance*) is the full linear model of the electrode. Any multi-contact pattern can be built from it
-by superposition, and its diagonal equals the access resistances above (checked).
+*mutual_resistance*) is the full linear model of the electrode, and its diagonal equals the access resistances
+above (checked). Any multi-contact pattern can be built from the single-contact solutions by superposition.
+This is approximate, because the idle contacts are insulating; part 4 checks it with exact solves (thresholds
+within 0.6 %).
 
 ![Mutual resistance matrix](../part1/fig3_mutual_resistance.png)
 
@@ -286,7 +288,7 @@ All 19 296 fibre-contact pairs fired below 2 mA. A check against the cached thre
   3.5–4× lower, and even the highest contact (2.4 nC) is below the benchmark range.
 - By location class (median nC): inside a fascicle 1.38, cuff 1.42, epineurium 1.77 (Kruskal-Wallis
   p = 0.027). The pads inside a fascicle have the widest spread: very low thresholds when the pad is centred
-  in a small fascicle (0.56 nC), but up to 2.3 nC in the large F1.
+  in a small fascicle (0.56 nC), but up to 2.3 nC (AS15, target F7).
 
 ![Threshold charge against the measured human value](../part3/fig5_threshold_charge_validation.png)
 
@@ -301,9 +303,8 @@ All 19 296 fibre-contact pairs fired below 2 mA. A check against the cached thre
 | shank pad in the epineurium | 1.4 | 48 % |
 
 (Kruskal-Wallis on W across classes: p = 8·10⁻⁵.) 33 of 48 contacts have W > 1.5, and 24 of 48 can recruit
-their target completely before any other fascicle reaches 10 %. The weakest contacts are shank pads in the
-epineurium between two fascicles of similar distance (AS24 and AS30: W ≈ 1.02, only 12 % of F3 before F9
-starts).
+their target completely before any other fascicle reaches 10 %. The weakest contacts sit between two fascicles at a
+similar distance: the cuff pads AS24 and AS30 (W ≈ 1.02, only 12 % of F3 before F9 starts).
 
 ![Recruitment curves of the best contact of each fascicle](../part3/fig3_recruitment_best_contacts.png)
 
@@ -314,8 +315,8 @@ starts).
 Nine fascicles reach 100 % selective recruitment with at least one contact. **F9 cannot be recruited
 selectively by any single contact**: its lowest th10 (29 µA, AS24) comes after F3 is already recruited. With
 single-contact cathodic stimulation, the electrode as placed in UA01 therefore does **not** reach all
-fascicles. Current steering between two contacts, or a different insertion (see part 2), would be needed for
-F9.
+fascicles. Part 4 tests whether multi-contact patterns can recruit F9 (within the patterns tested they cannot),
+and part 2 shows why the insertion and the geometry decide.
 
 ### 4.4 Does the activating function predict the threshold?
 
@@ -387,10 +388,12 @@ source. In production the idle contacts are insulating, so superposition is only
 run again on the exact potentials.
 
 **Why step 3 was needed.** The activating function cannot predict multipolar patterns. Fitted per fibre on the
-single-contact data (threshold = a<sub>i</sub>·AF<sup>b</sup>), it predicts the NEURON thresholds of
-single-contact-like patterns within 3 % (median), but those of patterns with anodes only within 20–150 %. An
-anode creates virtual cathodes on its flanks, and it can stop an action potential before it reaches the end
-of the fibre. Neither effect is in the activating function. The refinement rounds did not cure this: for F5 the
+single-contact data (threshold = a<sub>i</sub>·AF<sup>b</sup>), it predicts the NEURON thresholds of the
+single-contact patterns within 2–3 % (median), but those of the multi-contact patterns only within 12–150 %
+(worst for the F7 pattern, which has two anodes). Contacts at different stations put activating-function peaks
+at different nodes, unlike anything in the single-contact data the law was fitted on. An anode also creates
+virtual cathodes on its flanks and can stop an action potential before it reaches the end of the fibre. None
+of this is in the activating function. The refinement rounds did not cure this: for F5 the
 LP pattern went from 34 % to 0 %.
 
 ![Final patterns](../part4/fig1_patterns.png)
@@ -536,11 +539,11 @@ absolute values therefore comes from the inputs, not from the numerics.
 - **Free multi-contact patterns add little on this anatomy, and they do not reach the missing fascicle.** A
   pattern improved the robustness of F7 (margin 1.05 → 1.16). Everywhere else the best single contact was
   already the best pattern found. F9 could not be recruited selectively by any pattern tested. The limit is
-  geometric, not electrical: F9 is the second smallest fascicle and lies where every pad that reaches it
+  geometric rather than electrical (for the patterns tested): F9 is the second smallest fascicle and lies where every pad that reaches it
   reaches F3 at the same current.
 - **The activating function is a good ranking tool but not a design tool.** It picks the right target for 48/48
   single contacts, but thresholds scale as AF<sup>−0.57</sup> rather than AF<sup>−1</sup>, and it fails for
-  patterns with anodes (20–150 % threshold error). Pattern design needs the fibre model in the loop.
+  multi-contact patterns (12–150 % threshold error, worst with anodes). Pattern design needs the fibre model in the loop.
 - **Whether every fascicle can be reached depends more on the patient and the insertion than on the stimulation
   strategy.** The patient explains 87 % of the variance in pads inside a fascicle. The smallest fascicles almost
   never get a pad, whatever the pierce probability, and without piercing the lead cannot be placed at all. To
