@@ -10,6 +10,32 @@ layout), stated the boundary conditions in the viewer subtitle, fixed the insert
 few trials), and completed the comments of every source file. The sections below are the history of the
 work and are kept as they were.
 
+**Statistical study (2026-11-28, after the review).** Four parts, scripts in `scripts/stats/`, results
+(workbooks, figures, raw data, error budget) in `results/stats/`, report in `results/stats/report/`
+(`report.md`, `report.html`, LaTeX `latex/report.tex` and the compiled `latex/Report.pdf`):
+
+1. **FEM values per contact.** Access resistance 11.0 ± 1.3 kΩ for a shank pad in a fascicle,
+   16.5 ± 1.0 kΩ in the epineurium, 32.6 ± 3.8 kΩ for a cuff pad. A 14.5 kΩ threshold classifies 99 % of
+   192 shank pads in six configurations, so the impedance tells where a pad is. Mutual resistances, field
+   exposure and charge limits are also extracted.
+2. **10 generated patients × 5 pierce probabilities (insertion Monte Carlo), plus the FEM of 5 extra
+   configurations.** Without piercing no lead can be placed (0/30). More piercing puts more pads in
+   fascicles (median 13 → 17 of 32). The smallest fascicles are almost never reached. The patient
+   explains 87 % of the variance in pads per fascicle (ICC). A generator bug was fixed: seeds 2 and 3
+   could not be built (`randomFascicleShapes.m`; UA01 unchanged).
+3. **NEURON, all 48 contacts × 402 fibres (10 µm MRG, 50 µs).** th10 of the target is 0.56–2.4 nC
+   (median 1.5 nC, about 3.5× below the human benchmark, so optimistic). 9 of 10 fascicles can be
+   recruited fully and selectively by one contact; F9 cannot. At most 5.9 nC for 90 % recruitment, below
+   8 nC (Pt 20 µC/cm²). Threshold ∝ AF^−0.57.
+4. **Free multi-contact patterns bounded by the safe charge per contact** (the main goal, §5.6). Methods:
+   LP on superposed potentials, NEURON in the loop, a direct NEURON search, and exact multi-contact
+   re-solves. Results:
+   - only F7 improves (margin 1.05 → 1.16);
+   - elsewhere the best single contact is already the best pattern found;
+   - no pattern tested makes F9 selective: every pad that reaches F9 reaches F3 at the same current;
+   - the activating function fails for multi-contact patterns (12–150 % threshold error);
+   - superposition with insulating idle contacts is confirmed by exact solves (thresholds within 0.6 %).
+
 Status: **2026-11-26** — Gmsh model (D-14), **all 48 contacts solved** for UA01, viewer data exported
 for all of them; plan for configuration selection and block agreed (§5.6, D-15). Earlier: 2026-11-22
 (oval nerve and rigid tangent cuff pads, D-10/D-11); open questions updated 2026-11-23; roadmap from
@@ -60,9 +86,10 @@ Why each step is separate:
 | FE assembly with perineurium thin layer | done, exact-solution tests | `src/fem/`, `tests/testThinLayerFEM.m`, D-06 |
 | Solve, checks (current conservation, equipotential contacts, access resistance) | done for **all 48 contacts** (Gmsh mesh, 2026-11-26; ≈ 30 s per contact with pcg) | `main_pipeline_3d.m`, `solve3DContacts.m`, `model_3d.md` §10 |
 | Browser viewer: rotate, stimulate (Space/click), V, \|E\|, \|J\|, AF, transverse and longitudinal cuts | done, data versioned | `viewer/`, `model_3d.md` §8.2 |
-| Activating function on the grid + "AF reached by 10% of the fibres" per fascicle | prototype in the export (printout only) | `export_viewer_data.m` |
-| Phase 5 proper (fibres, diameters, AF threshold, thresholds in µA/nC) | **not started** (skeletons) | `src/activation/` |
-| Safety (Shannon, CIC) | **not started** (skeleton) | `src/safety/` |
+| Activating function on the grid + "AF reached by 10% of the fibres" per fascicle | done (statistical study part 1, all 48 contacts) | `export_viewer_data.m`, `scripts/stats/stats_part1_analyse.py` |
+| Phase 5 proper (fibres, diameters, thresholds in µA/nC) | done with the MRG model in NEURON instead of an AF threshold (status of 2026-11-28; the `src/activation/` skeletons were never used) | `src/block/`, `scripts/stats/stats_part3_*` |
+| Safety (Shannon, CIC, field exposure) | done (2026-11-28) | `src/safety/`, `scripts/stats/` parts 1 and 3 |
+| Multi-contact patterns for one fascicle (§5.6) | done (2026-11-28): only F7 improves, F9 not reachable | `scripts/stats/stats_part4_*` |
 
 Result with the oval nerve (UA01, station −4, AF reached by 10% of the fibres, V/m² per µA): a
 contact inside a fascicle drives that fascicle far more than the others (AS 2 in F7: 58×; AS 1 in F2:
@@ -355,6 +382,17 @@ exceeds each level (the peak field at the contact edges is mesh-dependent, the v
 KHFAC carrier, not the pulse repetition rate of item 6.
 
 ### 6. Choosing the configuration to reach one fascicle (the main goal)
+**Done on 2026-11-28 (statistical study part 4, `results/stats/report/` §5).** The LP below was built and
+checked in NEURON. The activating function turned out to be unreliable for multi-contact patterns (12–150 %
+threshold error), so the LP was put in a loop with NEURON and, for F9, replaced by a direct NEURON search.
+Every final pattern was re-solved exactly. Outcome on UA01:
+- F7's margin rises from 1.05 to 1.16;
+- the other selectable fascicles are best served by one contact;
+- F9 is not reachable by any pattern tested, because every pad that reaches it reaches F3 at the same
+  current.
+
+The notes below are the plan as written before.
+
 Given a target fascicle (connected to a given muscle or skin territory), decide which contacts to
 turn on, with which currents, pulse width and rate. Example: sensory feedback from a prosthesis that
 feels like the hand closing, which needs specific fascicles.

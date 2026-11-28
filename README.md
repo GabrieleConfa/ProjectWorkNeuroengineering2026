@@ -302,5 +302,5 @@ Each script's header says what it computes, its inputs and outputs, and how to r
 runs is at the end of the report. Results (Excel workbooks with a README sheet, figures, error budget
 `uncertainty.xlsx`) go to `results/stats/` and are versioned (except the run logs and the 22 MB exact pattern
 profiles, which the scripts regenerate). The report is in `results/stats/report/`: `report.md`, a
-self-contained `report.html`, and a LaTeX version in `latex/` (compile `report.tex` with its `figures/`). Requirements: the NEURON set-up of
+self-contained `report.html`, and a LaTeX version in `latex/` (`report.tex` with its `figures/`; `Report.pdf` is the compiled report). Requirements: the NEURON set-up of
 the block study above, plus `openpyxl` and `markdown`.
