@@ -134,6 +134,14 @@ if reached
         if sideEnd==1, path = [p0+t*dir;path]; entryIdx = entryIdx+1; pierceSeg(:,1:2) = pierceSeg(:,1:2)+1; else, path(end+1,:) = p0+t*dir; end %#ok<AGROW>
     end
 end
+%% 2e. Smooth bends (tutor, 2026-11-27: the lead cannot make a sharp corner, like a PCB trace it turns gradually)
+% The path made of straight 10 um steps changes direction abruptly where the tip starts to slide around a fascicle or leaves it.
+% A real PDMS filament bends with a finite radius, so the centreline is low-pass filtered (Gaussian of width ip.leadSmoothing_m
+% along the arc length, both ends kept fixed on the wall, with their direction). Then the points that came closer than Reff to a
+% fascicle that was NOT pierced are pushed back out, so smoothing never makes the lead cut through a fascicle.
+if reached && isfield(ip,'leadSmoothing_m') && ip.leadSmoothing_m>0
+    path = smoothLead(path,pierceSeg,P,Reff,ip.leadSmoothing_m,ds,st.nerve); % Same number of points: the pierced segment indices stay valid.
+end
 %% 3. Place the pads along the finished lead (distances measured from the anchored far end)
 seg = vecnorm(diff(path),2,2); acum = [0;cumsum(seg)]; Ltot = acum(end); % Arc length along the lead.
 a = Ltot-(st.tipS-st.padS(:)); % Each pad keeps its nominal distance from the far end, measured along the lead.
@@ -166,4 +174,27 @@ function t = rayWall(p,d,P) % Smallest positive distance from p along d to the c
 Q = circshift(P,-1,1); S = Q-P; den = d(1)*S(:,2)-d(2)*S(:,1); w = P-p; % Ray-segment intersection.
 tt = (w(:,1).*S(:,2)-w(:,2).*S(:,1))./den; uu = (w(:,1)*d(2)-w(:,2)*d(1))./den; % Parameters along the ray and along each wall segment.
 ok = abs(den)>1e-18 & tt>=-1e-12 & uu>=-1e-9 & uu<=1+1e-9; t = min([inf;tt(ok)]);
+end
+
+function S = smoothLead(path,pierceSeg,P,Reff,width,ds,nerve) % Gaussian smoothing of the lead centreline with fixed ends and clearance from the fascicles.
+n = size(path,1);
+sig = width; K = min(ceil(4*sig/ds),n-2); S = path; % Kernel half-width in points (steps are about ds long).
+if n < 5, S = path; return, end
+for pass = 1:4 % Smooth, push out of the fascicles, smooth again: converges to a smooth path that respects the clearance.
+    pad = [2*S(1,:)-S(K+1:-1:2,:); S; 2*S(end,:)-S(end-1:-1:n-K,:)]; % Odd reflection about the ends: the ends and their direction are preserved.
+    w = exp(-0.5*((-K:K)*ds/sig).^2); w = w/sum(w); % Gaussian weights in steps of ds.
+    T = [conv(pad(:,1),w','valid'), conv(pad(:,2),w','valid')]; % Filtered positions.
+    T = T(1:n,:); T([1 n],:) = path([1 n],:); % Keep the wall ends exactly.
+    for k = 1:numel(P) % Clearance from each fascicle that the lead does not cross.
+        if ~isempty(pierceSeg) && any(pierceSeg(:,3)==k), continue, end
+        Q = P{k}; Q2 = circshift(Q,-1,1); Sg = Q2-Q; L2 = sum(Sg.^2,2);
+        for i = 2:n-1
+            if norm(T(i,:)-mean(Q,1)) > max(vecnorm(Q-mean(Q,1),2,2))+2*Reff, continue, end
+            t = min(1,max(0,((T(i,1)-Q(:,1)).*Sg(:,1)+(T(i,2)-Q(:,2)).*Sg(:,2))./L2)); X = Q+t.*Sg; dd = hypot(T(i,1)-X(:,1),T(i,2)-X(:,2)); [dm,j] = min(dd);
+            ins = inpolygon(T(i,1),T(i,2),Q(:,1),Q(:,2)); if ins, dm = -dm; end
+            if dm < Reff, nn = (T(i,:)-X(j,:))/max(dd(j),eps); if ins, nn = -nn; end; T(i,:) = T(i,:)+(Reff-dm)*nn; end % Push the tip centre back to Reff.
+        end
+    end
+    S = T;
+end
 end

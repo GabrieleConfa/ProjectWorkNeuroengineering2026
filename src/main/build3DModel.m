@@ -258,10 +258,16 @@ else
     k.geometry = p.geometry;   k.cuffEdgeIndent = p.electrode.cuffEdgeIndent_m;
 end
 txt = jsonencode(k);
-md5 = java.security.MessageDigest.getInstance('MD5');
-md5.update(unicode2native(txt, 'UTF-8'));
-h = typecast(md5.digest(), 'uint8');
-key = lower(reshape(dec2hex(h(1:6))', 1, []));
+try                                                         % Desktop MATLAB: MD5 of the description.
+    md5 = java.security.MessageDigest.getInstance('MD5');
+    md5.update(unicode2native(txt, 'UTF-8'));
+    h = typecast(md5.digest(), 'uint8');
+    key = lower(reshape(dec2hex(h(1:6))', 1, []));
+catch                                                        % matlab -batch / -nojvm: no Java, use a polynomial hash instead.
+    b = double(unicode2native(txt, 'UTF-8'));   h1 = 7;   h2 = 11;   % Two independent rolling hashes (mod primes < 2^32).
+    for i = 1:numel(b), h1 = mod(h1*257 + b(i), 4294967291);   h2 = mod(h2*8191 + b(i), 4294967279); end
+    key = sprintf('%08x%04x', h1, mod(h2, 65536));          % 12 hex characters, like the MD5 key.
+end
 end
 
 

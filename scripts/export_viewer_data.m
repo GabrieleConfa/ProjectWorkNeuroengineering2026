@@ -322,11 +322,17 @@ end
 
 function b64 = gzB64(bytes)
 %GZB64 gzip-compress a byte vector (Java, in memory) and encode it as base64.
-bos = java.io.ByteArrayOutputStream();
-gz = java.util.zip.GZIPOutputStream(bos);
-gz.write(typecast(uint8(bytes(:)'), 'int8'));
-gz.close();
-b64 = matlab.net.base64encode(typecast(bos.toByteArray()', 'uint8'));
+try                                                          % Desktop MATLAB (Java available).
+    bos = java.io.ByteArrayOutputStream();
+    gz = java.util.zip.GZIPOutputStream(bos);
+    gz.write(typecast(uint8(bytes(:)'), 'int8'));
+    gz.close();
+    b64 = matlab.net.base64encode(typecast(bos.toByteArray()', 'uint8'));
+catch                                                        % matlab -batch / -nojvm: compress through a temporary file instead.
+    tmp = [tempname '.bin'];   fid = fopen(tmp, 'w');   fwrite(fid, uint8(bytes(:)'), 'uint8');   fclose(fid);
+    gzip(tmp);   fid = fopen([tmp '.gz'], 'r');   z = fread(fid, Inf, '*uint8')';   fclose(fid);   delete(tmp);   delete([tmp '.gz']);
+    b64 = matlab.net.base64encode(z);                        % Same gzip stream, same base64 text.
+end
 end
 
 function writeJs(fileName, fnName, s)

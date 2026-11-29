@@ -36,6 +36,7 @@ s.pierceR50_m     = 0.38e-3;     % [ASSUMED] radius with a 50 % head-on probabil
 s.pierceSteepness = 6;           % [ASSUMED] exponent n: how sharp the step from small to large fascicles is.
 s.pierceAngleExponent = 2;       % [ASSUMED] exponent m of cos(gamma)^m: P halves at 45 deg, quarters at 60 deg.
 s.returnToLine    = true;        % steer the tip back to the line of the entry in free motion (tutor's rule; Marco: false).
+s.leadSmoothing_m  = 0.15e-3;    % [ASSUMED, tutor 2026-11-27: no sharp corners] Gaussian width of the smoothing of the lead centreline (0 = off); radius of the tightest bend is then of the order of 0.5 mm.
 s.returnLookahead_m = 0.3e-3;    % [ASSUMED] look-ahead distance of that steering (pure pursuit): smaller = sharper return.
 %% 5. Monte Carlo
 s.nTrials = 100;                 % Insertions simulated per station.
