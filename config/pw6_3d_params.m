@@ -102,7 +102,8 @@ p.domain.endBC             = "insulated";       % end planes z = +/- L/2: "groun
                                                 % at its cut end under an anode (D-04 superseded)]
 
 %% Cuff (D-05) ----------------------------------------------------------------------------------------
-p.cuff.length_m    = 50 * mm;                   % [group] centred on the contacts (z = 0)
+p.cuff.length_m    = 30 * mm;                   % [user, 2026-11-30: the device (PDMS sleeve + cuff) is 30 mm long; it was 50 mm (D-02)]
+                                                % centred on the contacts (z = 0); the contacts span |z| <= 10.4 mm
 p.cuff.wallThickness_m = 0.5 * mm;              % [assumed] NOT KNOWN — ask the tutor. The wall is a
                                                 % void (perfect insulator), so its thickness only sets
                                                 % where the muscle starts outside the cuff.

@@ -129,6 +129,13 @@ for t = 1:nTrials
     ok = ~isnan(o.padXY(:, 1));   R.padAll = R.padAll + nnz(ok);   R.padIn = R.padIn + nnz(o.padTissue(ok) > 0);
     if isempty(R.example) && o.completed && (any(o.displace) || any(o.pierce)), o.st = st; R.example = o; R.exampleTrial = t; end
 end
+% The figures need a lead that really goes from wall to wall: if none of the nTrials completed (a crowded station), draw more
+% trials with another random stream, only for the example (the statistics above are not changed).
+rs2 = RandStream('mt19937ar', 'Seed', seed + 7919);   extra = 0;
+while isempty(R.example) && extra < 3000
+    extra = extra + 1;   o = simulateInsertion(q, ip, polys, st, rs2);
+    if o.completed, o.st = st; R.example = o; R.exampleTrial = nTrials + extra; end
+end
 if isempty(R.example), o.st = st; R.example = o; R.exampleTrial = nTrials; end
 pi_ = [rec.pierce];   di = [rec.displace] & ~pi_;   de = [rec.deflect] & ~pi_ & ~di;   fr = ~[rec.deflect] & ~pi_ & ~di;
 R.counts = [nnz(fr) nnz(de) nnz(di) nnz(pi_)];   R.completed = nnz([rec.completed]);
@@ -222,8 +229,8 @@ legend(ax, {'no contact', 'slid around only', 'fascicle displaced', 'fascicle pi
 grid(ax, 'on');   title(ax, sprintf('Model "%s": outcome of %d insertions per station', model, ip.nTrials));
 ax = nexttile(tl);   a = shapes.area_m2*1e6;   tot = pierceCount / (ip.nTrials*numel(stations)) * 100;
 [~, o] = sort(a, 'descend');   bar(ax, tot(o));
-set(ax, XTick=1:numel(a), XTickLabel=arrayfun(@(k) sprintf('F%d\n%.2f', o(k), a(o(k))), 1:numel(a), 'UniformOutput', false));
-grid(ax, 'on');   xlabel(ax, 'Fascicle and area (mm^2)');   ylabel(ax, 'Trials in which it was pierced (%)');   title(ax, 'Which fascicles are crossed');
+set(ax, XTick=1:numel(a), XTickLabel=arrayfun(@(k) sprintf('F%d (%.2f)', o(k), a(o(k))), 1:numel(a), 'UniformOutput', false), XTickLabelRotation=40);
+grid(ax, 'on');   xlabel(ax, 'Fascicle (area in mm^2), largest first');   ylabel(ax, 'Trials in which it was pierced (%)');   title(ax, 'Which fascicles are crossed');
 if ~isempty(forces)
     ax = nexttile(tl);   hold(ax, 'on');   grid(ax, 'on');
     plot(ax, forces*1e3, sens(:,3), '-o', LineWidth=1.8, DisplayName='pierced');

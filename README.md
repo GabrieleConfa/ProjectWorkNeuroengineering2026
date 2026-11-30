@@ -233,7 +233,7 @@ What it does, in order (explained step by step in [docs/model_3d.md](docs/model_
 2. simulates one random insertion of the PDMS lead per station (it bends around or pierces the
    fascicles, `src/insertion/`) and places the four shank pads along it; the cuff pads are rigid and
    flat, tangent to the oval and pressed in until the whole face touches the nerve; the nerve
-   (70 mm) is wrapped in an insulating PDMS sleeve (50 mm);
+   (70 mm) is wrapped in an insulating PDMS sleeve (30 mm);
 3. meshes it with linear tetrahedra through Gmsh (minutes, only the first time: the mesh is saved in
    `results/mesh/` and reused; never use `p.mesh3d.cacheMode = "regenerate"` for production runs,
    it invalidates every solved contact);

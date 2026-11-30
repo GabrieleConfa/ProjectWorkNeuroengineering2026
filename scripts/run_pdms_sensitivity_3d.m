@@ -4,7 +4,7 @@
 %   Three modelling choices of the Gmsh model (D-14, D-17) have no data behind them:
 %     - the PDMS of the lead bodies and of the sleeve is an insulator (1e-7 S/m stand-in). Unfilled PDMS is
 %       ~1e-12 S/m, but filled (conductive) PDMS exists: which one the device uses is not known;
-%     - the oval PDMS sleeve is as long as the cuff assumed by the group (50 mm);
+%     - the oval PDMS sleeve is as long as the cuff (30 mm since 2026-11-30, before 50 mm);
 %     - the end planes of the model (z = +/- 35 mm) are insulated (D-17); they were grounded before.
 %   This study changes one of them at a time on the production patient and reports the access resistance
 %   of three test contacts and where the injected current leaves the model (end planes or the lateral
@@ -13,9 +13,9 @@
 %   on our model (UA01, 70 mm, insulated ends). His results on his model are in docs/numerical_accuracy.md.
 %
 % Cases (one change from the production parameters config/pw6_3d_params.m per case)
-%   baseline            PDMS 1e-7 S/m, sleeve 50 mm, end planes insulated (= production)
+%   baseline            PDMS 1e-7 S/m, sleeve 30 mm, end planes insulated (= production)
 %   PDMS 1e-3, 1e-1     conductive PDMS (lead bodies and sleeve)
-%   sleeve 36, 22 mm    shorter sleeve (must still cover the contacts, |z| <= 10.4 mm): NEW MESHES
+%   sleeve 50, 20 mm    longer (former 50 mm) and shorter sleeve (must still cover the contacts, |z| <= 10.4 mm): NEW MESHES
 %   ends grounded       the D-04 boundary condition used until 2026-11-27
 %   The PDMS cases reuse the production mesh (results/mesh/: the conductivity does not enter the mesh).
 %   The sleeve cases and the grounded-ends case are meshed once each (the sleeve length and the grounded
@@ -37,8 +37,8 @@ mm = 1e-3;
 cases = { 'baseline (production)',   struct();
           'PDMS 1e-3 S/m',           struct('pdms', 1e-3);
           'PDMS 1e-1 S/m',           struct('pdms', 1e-1);
-          'sleeve 36 mm',            struct('sleeve', 36e-3);
-          'sleeve 22 mm',            struct('sleeve', 22e-3);
+          'sleeve 50 mm',            struct('sleeve', 50e-3);
+          'sleeve 20 mm',            struct('sleeve', 20e-3);
           'end planes grounded',     struct('ends', "ground") };
 rows = {};
 for c = 1:size(cases, 1)
@@ -76,20 +76,20 @@ base = T(T.case == cases{1, 1}, :);
 T.R_change_pct = 100 * (T.R_kOhm ./ base.R_kOhm(match(T.contact, base.contact)) - 1);
 writetable(T, fullfile(outDir, 'pdms_sensitivity.csv'));   disp(T);
 
-% figure: R change per case and contact (left), share of the current through the end planes (right)
-fig = figure(Visible = "off", Color = "w", Position = [60 60 1300 520]);
-tl = tiledlayout(fig, 1, 2, TileSpacing = "compact");
-names = string(cases(:, 1));   cat = categorical(names, names);
-ax = nexttile(tl);
-Rc = reshape(T.R_change_pct, numel(testIds), [])';
-bar(ax, cat, Rc);   grid(ax, 'on');   ylabel(ax, 'Change of the access resistance vs baseline (%)');
-legend(ax, compose('AS%d', testIds), Location = 'southwest');   title(ax, 'Access resistance');
-set(ax, FontSize = 12);
-ax = nexttile(tl);
-Ce = reshape(T.current_endPlanes_pct, numel(testIds), [])';
-bar(ax, cat, Ce);   grid(ax, 'on');   ylabel(ax, 'Current leaving through the end planes (%)');
-legend(ax, compose('AS%d', testIds), Location = 'northwest');   title(ax, 'Where the current leaves the model');
-set(ax, FontSize = 12);
+% figure: access resistance of each contact in every case (baseline included), % change from the baseline printed on the bars
+fig = figure(Visible = "off", Color = "w", Position = [60 60 1100 560]);
+names = string(cases(:, 1));   ax = axes(fig);   hold(ax, 'on');
+Rabs = reshape(T.R_kOhm, numel(testIds), [])';   Rc = reshape(T.R_change_pct, numel(testIds), [])';
+b = bar(ax, categorical(names, names), Rabs);   grid(ax, 'on');   ylabel(ax, 'Access resistance (k\Omega)');
+for k = 1:numel(b)
+    b(k).DisplayName = sprintf('AS%d', testIds(k));
+    xt = b(k).XEndPoints;
+    for i = 1:numel(xt), if abs(Rc(i, k)) > 0.05, text(ax, xt(i), Rabs(i, k), sprintf('%+.0f%%', Rc(i, k)), HorizontalAlignment = 'center', VerticalAlignment = 'bottom', FontSize = 9); end, end
+end
+legend(ax, Location = 'northeast');   ylim(ax, [0 1.15 * max(Rabs(:))]);
+title(ax, {'Access resistance: PDMS and boundary assumptions (production = first group of bars)', ...
+           sprintf('numbers on the bars: change vs production; with end planes grounded %.0f %% of the current leaves through them', max(T.current_endPlanes_pct))}, FontSize = 11);
+set(ax, FontSize = 11);
 exportgraphics(fig, fullfile(outDir, 'pdms_sensitivity.png'), Resolution = 170);   close(fig);
 fprintf('Wrote %s\n', outDir);
 

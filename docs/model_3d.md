@@ -45,7 +45,7 @@ contacts                          |  8 stations, z = ±4.3 ... ±10.3  |
 - **Fascicle** = endoneurium (where the fibres are; conducts ≈ 7× better along z than across)
   wrapped in the **perineurium** (14 µm, very resistive: the main barrier for current entering or
   leaving a fascicle). Between fascicles: **epineurium** (connective tissue).
-- **Cuff**: a rigid insulating tube shaped on the oval, 50 mm long, tight on the nerve, centred on
+- **Cuff**: a rigid insulating tube shaped on the oval, 30 mm long (was 50 mm until 2026-11-29; changed on the tutor-group indication), tight on the nerve, centred on
   the contacts. Inside it, current cannot leave the nerve sideways — it must travel along the nerve
   and exit at the cuff ends.
 - **Contacts**: 48 gold boxes 50 × 200 × 200 µm: per station, 4 on the shank that crosses the nerve
@@ -87,7 +87,7 @@ This section is the "why" behind the code. Each item is a D-NN entry of `decisio
 
 | Group answer | How it is implemented |
 |---|---|
-| Nerve 7 cm, cuff 5 cm | `p.domain.nerveLength_m = 70 mm`, `p.cuff.length_m = 50 mm` (D-02) |
+| Nerve 7 cm, cuff 5 cm | `p.domain.nerveLength_m = 70 mm`, `p.cuff.length_m = 30 mm` (D-02, cuff length changed from 50 mm on 2026-11-30) |
 | Contacts centred | device centre at z = 0, cuff from −25 to +25 mm (D-02) |
 | Cuff tight on the nerve | cuff inner radius = R, no saline gap (D-05) |
 | "The electrode cannot bend, so the nerve bends in the vicinity of it" | interpreted as: the electrode is rigid and the nerve takes its shape. (a) inside the cuff the nerve is the circle of the cuff → circular nerve; (b) the flat cuff contacts are pressed 10 µm into the nerve so the whole face touches it (D-03, D-07). **To confirm** that this is what was meant. |
@@ -259,7 +259,7 @@ in the 2D model. Tags in the comments: `[source]` literature / PW6 document, `[g
 | `domain.nerveLength_m` | 70 mm | |
 | `domain.outerRadiusFactor` | 3 | muscle up to 3R |
 | `domain.lateralBC`, `domain.endBC` | "ground", "insulated" | end planes: "insulated" since D-17 (was "ground", D-04) |
-| `cuff.length_m` | 50 mm | |
+| `cuff.length_m` | 30 mm | was 50 mm (D-02) until 2026-11-29 |
 | `cuff.wallThickness_m` | 0.5 mm | **assumed**, ask the tutor |
 | `cuff.fit` | "tight" | documentation only (the code always uses inner radius = R) |
 | `electrode.cuffIndent_m` | 10 µm | flat cuff contact pressed into the nerve (must exceed the 2.9 µm sagitta) |

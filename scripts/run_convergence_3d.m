@@ -149,21 +149,24 @@ for i = 1:numel(names)
     ax = nexttile(tlo);  hold(ax, 'on');  grid(ax, 'on');
     for j = 1:nP
         f = Q.(names{i})(iLev, j);
-        plot(ax, info.tetrahedra(iLev), 100 * f / f(end), ['-' mk(j)], 'LineWidth', 1.5, ...
+        plot(ax, info.tetrahedra(iLev)/1e6, 100 * f / f(end), ['-' mk(j)], 'LineWidth', 1.5, ...
              'DisplayName', sprintf('AS%d', testIds(j)));
-        plot(ax, info.tetrahedra(iNoise), 100 * Q.(names{i})(iNoise, j) / f(end), mk(j), ...
+        plot(ax, info.tetrahedra(iNoise)/1e6, 100 * Q.(names{i})(iNoise, j) / f(end), mk(j), ...
              'MarkerFaceColor', 'k', 'HandleVisibility', 'off');
         if ~isempty(iEdge)
-            plot(ax, info.tetrahedra(iEdge), 100 * Q.(names{i})(iEdge, j) / f(end), mk(j), ...
+            plot(ax, info.tetrahedra(iEdge)/1e6, 100 * Q.(names{i})(iEdge, j) / f(end), mk(j), ...
                  'MarkerFaceColor', 'r', 'HandleVisibility', 'off');
         end
     end
-    set(ax, 'XScale', 'log');  yline(ax, 100, 'k:', 'HandleVisibility', 'off');
-    xlabel(ax, 'number of tetrahedra');  ylabel(ax, '% of the finest-level value');  title(ax, labels{i});
-    if i == 1, legend(ax, 'Location', 'best'); end
+    set(ax, 'XScale', 'log', 'XTick', [1 1.5 2 2.5], 'XTickLabel', {'1','1.5','2','2.5'}, 'FontSize', 11);  yline(ax, 100, 'k:', 'HandleVisibility', 'off');
+    xlabel(ax, 'tetrahedra (millions, log scale)');  ylabel(ax, '% of the finest-level value');  title(ax, labels{i});
+    if i == 1
+        plot(ax, NaN, NaN, 'ks', 'MarkerFaceColor', 'k', 'DisplayName', 'remeshed x1.02 (noise floor)');
+        if ~isempty(iEdge), plot(ax, NaN, NaN, 'rs', 'MarkerFaceColor', 'r', 'DisplayName', 'pad edges refined'); end
+        legend(ax, 'Location', 'southeast');
+    end
 end
-title(tlo, {'Mesh convergence of the main 3D model: each curve should flatten near 100 % as the mesh is refined', ...
-            sprintf('production = factor 1.0; black = remeshed at x1.02 (noise floor); red = production with edge size %g um (0 = off)', edgeAlt * 1e6)});
+title(tlo, 'Mesh convergence at 3 contacts (AS1, AS2, AS5): curves flatten towards 100 % as the mesh is refined', 'FontSize', 13);
 exportgraphics(fig, fullfile(outDir, 'convergence_values.png'), 'Resolution', 150);  close(fig);
 
 % 2) change in the last refinement step vs the noise floor

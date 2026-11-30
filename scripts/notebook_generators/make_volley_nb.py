@@ -246,7 +246,7 @@ DIST_PATTERN     = None                # None: the mirror anode + ANODE_RETURN a
                                        # distal pattern {contact: weight} (anode > 0, cathode < 0, largest
                                        # |weight| = 1), or "design:<name>" = a candidate written by
                                        # notebooks/block_anode_design.ipynb (D-19); ANODE_RETURN is then ignored
-SLEEVE_HALF_m    = 25e-3               # half-length of the insulating sleeve (p.cuff.length_m / 2 in
+SLEEVE_HALF_m    = 15e-3               # half-length of the insulating sleeve (p.cuff.length_m / 2 in
                                        # config/pw6_3d_params.m): its ends are marked in the AF check
 
 # --- Fascicle-level criteria (D-16) -----------------------------------------------------------------

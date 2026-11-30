@@ -19,7 +19,8 @@ Fp = nan(n,1); side = sign(randn(rs,n,1)); side(side==0) = 1; % Puncture force p
 % --- Options added on main (2026-11-26), both off by default so that Marco's force model is unchanged ---
 % pierceModel = "probability" (tutor, meeting 2026-11-23; user 2026-11-26): when the tip touches fascicle k it pierces
 % it with probability P = P_r(r_k) * P_gamma(gamma) (pierceProbability.m): small fascicles very unlikely, large ones
-% likely, and less likely the more the lead hits at a grazing angle; otherwise it bends around it (no displacement).
+% likely, and less likely the more the lead hits at a grazing angle; otherwise it pushes the fascicle aside if it can
+% (displacement, restored 2026-11-30: room, F_displace <= F_normal, nearly head-on) or bends around it.
 % Drawn ONCE per fascicle, at its first contact, with the angle of that contact (after a deflection the lead slides
 % along the fascicle: drawing again at every step would make piercing almost certain). Law and values: to ask the tutor.
 probModel = isfield(ip,'pierceModel') && ip.pierceModel == "probability";
@@ -57,7 +58,20 @@ for it = 1:maxSteps
     Fn = Fpush*cosd(gamma); % Normal force component delivered at the contact.
     if probModel % Pierce with probability P_r(r) * P_gamma(gamma), decided once per fascicle; otherwise bend around it.
         if isnan(decided(k)), decided(k) = rand(rs) < pierceProbability(rEq(k), gamma, ip); end
-        if decided(k), action = "pierce"; else, action = "slide"; end
+        if decided(k)
+            action = "pierce";
+        else % Not pierced: a nearly head-on lead pushes the fascicle aside if there is room and the force is enough, otherwise it bends around it.
+            action = "slide";
+            if ~isfield(ip,'displaceWhenNotPierced') || ip.displaceWhenNotPierced % [user 2026-11-30] displacement was lost when the probability model was added
+                if tand(gamma) <= ip.frictionCoeff
+                    move = -nrm*(Reff-best); newP = P{k}+move; % Fascicle translated away from the tip by the overlap.
+                    okRoom = all(inpolygon(newP(:,1),newP(:,2),inner.Vertices(:,1),inner.Vertices(:,2))); % Stays inside the nerve.
+                    for j = [1:k-1 k+1:n], if okRoom && polyDist(newP,P{j}) < 2*tPeri+ip.fascicleGap_m, okRoom = false; end, end % Keeps the gap to its neighbours.
+                    Fd = ip.fascicleStiffness_Npm*norm(shift(k,:)+move); % Force to hold the fascicle at its new displacement.
+                    if okRoom && Fd <= Fn, action = "displace"; P{k} = newP; shift(k,:) = shift(k,:)+move; centre(k,:) = centre(k,:)+move; end
+                end
+            end
+        end
     elseif tand(gamma) > ip.frictionCoeff % Grazing contact: the tip slides around the perineurium.
         action = "slide";
     else % Nearly head-on: compare the cost of displacing and of piercing.

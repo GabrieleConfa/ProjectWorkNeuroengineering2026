@@ -61,6 +61,8 @@ Why / source: group choice (lengths); centring is the natural assumption for a s
 Consequence / limitation: the end planes are only 10 mm beyond the cuff; their condition (D-04)
 must be shown not to change the potential at the stations.
 
+> **Update 2026-11-30:** the cuff / PDMS sleeve length is now **30 mm** (`p.cuff.length_m`), as stated by the user after the discussion with the group; the contacts still span |z| <= 10.4 mm, so each end of the sleeve is ~4.6 mm from the last contact. Everything (mesh, viewer, studies) follows the parameter.
+
 ## D-03 — 3D geometry by layered extrusion of one cross-section (not slices + interpolation)  (2026-11-13, phases 1–3)
 Decision: one 2D section of the tissues (muscle, cuff wall, nerve, fascicles) is extruded along z
 in 5 layers (`extrude` with a vector of heights; planes at the cuff ends and at the fine-mesh zone).

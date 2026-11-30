@@ -54,9 +54,10 @@ classdef testInsertion3D < matlab.unittest.TestCase
         end
 
         function probabilityModelLimits(tc)
-            % probability pierce model at its limits: r50 -> 0 pierces every fascicle touched, r50 -> large pierces none (and never displaces)
+            % probability pierce model at its limits: r50 -> 0 pierces every fascicle touched, r50 -> large pierces none (with displacement switched off here: see probabilityModelDisplaces)
             ipR = tc.ip;   ipR.pierceModel = "probability";   ipR.entryAngleRange_deg = 0;   ipR.entryOffsetSD_m = 0;
             ipR.pierceAngleExponent = 0;                       % no angle dependence here: P = P_r(r)
+            ipR.displaceWhenNotPierced = false;                % pure pierce / slide law
             ipAll = ipR;   ipAll.pierceR50_m = 1e-9;            % P(pierce) -> 1
             ipNone = ipR;  ipNone.pierceR50_m = 1;              % P(pierce) -> 0
             nAll = 0;
@@ -66,9 +67,26 @@ classdef testInsertion3D < matlab.unittest.TestCase
                 nAll = nAll + nnz(oA.pierce);
                 oN = simulateInsertion(tc.q, ipNone, tc.polys, tc.st{iS}, RandStream('mt19937ar', 'Seed', iS));
                 tc.verifyFalse(any(oN.pierce));
-                tc.verifyFalse(any(oN.displace));              % this model never displaces
+                tc.verifyFalse(any(oN.displace));              % displacement is off in this test
             end
             tc.verifyGreaterThan(nAll, 0);                      % the section is full of fascicles
+        end
+
+        function probabilityModelDisplaces(tc)
+            % [2026-11-30] a fascicle that is not pierced is pushed aside by a nearly head-on lead when there is room: displacement exists again
+            ipN = tc.ip;   ipN.pierceModel = "probability";   ipN.entryAngleRange_deg = 0;   ipN.pierceR50_m = 1;   % P(pierce) -> 0
+            ipN.displaceWhenNotPierced = true;   nDisp = 0;
+            for iS = 1:numel(tc.st)                            % stops at the first displacement (a failing trial takes long: it runs to the step limit)
+                for t = 1:6
+                    o = simulateInsertion(tc.q, ipN, tc.polys, tc.st{iS}, RandStream('mt19937ar', 'Seed', 100*iS + t));
+                    tc.verifyFalse(any(o.pierce));
+                    nDisp = nDisp + any(o.displace);
+                    tc.verifyEqual(nnz(any(o.shift ~= 0, 2)), nnz(o.displace)); % only displaced fascicles move
+                    if nDisp > 0, break, end
+                end
+                if nDisp > 0, break, end
+            end
+            tc.verifyGreaterThan(nDisp, 0);
         end
 
         function lawShape(tc)
