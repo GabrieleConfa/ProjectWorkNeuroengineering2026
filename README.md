@@ -131,6 +131,24 @@ With the Gmsh model (D-14) the viewer also draws the irregular fascicles displac
 of each station (*leads* checkbox) and the PDMS sleeve (*cuff / sleeve*); the cut faces show the exact outlines.
 Data exported before 2026-11-26 still open (single contacts, circles), but patterns need a new `export_viewer_data`.
 
+#### Live fibre simulation in the viewer (2026-12-02)
+
+The **Fibre simulation · live** section simulates the fibres of the nerve in the browser, for any contacts and currents you type:
+`A stimulus` (rectangular pulse, e.g. `2:-100` = AS 2 as a 100 µA cathode) and `B block` (long pulse with ramps, e.g. `38:50,44:50`
+= two anodes of 50 µA); *← pattern* copies the pattern table into A (Shift: into B). The result is shown by the volley panel below
+(APs travelling inside their fascicles, in the fascicle colour; table of the fibres that reach the brain and the muscle; chart), and
+with *block analysis* ticked an extra run without B tells how many of the APs that reach the muscle B stops, and how many fibres B
+fires by itself (extra).
+
+How it works: `viewer/mrg_fibre.js` is a port to JavaScript of the MRG fibre of NEURON (`src/block/mrg_fibre.py`: double cable,
+nodal channels of AXNODE.mod, backward Euler 5 µs). The FEM potential of the 48 contacts along ~400 fibres is in
+`results/viewer/<id>/fibres.js` (`scripts/export_viewer_fibres.py`, after `export_block_profiles`); the potential of a pattern is
+the sum of the contacts weighted by their currents (linearity), the fibres are spread over Web Workers (about 20 s for all fibres
+on a laptop; *every n-th fibre* makes it faster). `scripts/validate_mrg_js.py` compares it with NEURON on the same potentials:
+conduction velocity 51.3 m/s in both, cathodic thresholds of 240 fibre/contact pairs and the AP counts of anodal pulses identical
+(figure `results/block/validate_mrg_js.png`, in the figure page). Assumptions: one fibre diameter (10 µm), a node of Ranvier at the
+proximal station, straight fibres, quasi-static field (no frequency dependence).
+
 #### Volley playback: the NEURON runs in slow motion (2026-11-27)
 
 When runs of `notebooks/block_volley.ipynb` have been exported (last cell of the notebook, or

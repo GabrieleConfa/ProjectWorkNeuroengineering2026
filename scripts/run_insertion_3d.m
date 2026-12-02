@@ -200,7 +200,7 @@ ev = "";
 if any(o.pierce), ev = ev + " pierced: F" + strjoin(string(find(o.pierce)'), ",F") + ";"; end
 if any(o.displace), ev = ev + " displaced: F" + strjoin(string(find(o.displace)'), ",F") + ";"; end
 if any(o.deflect), ev = ev + " slid around: F" + strjoin(string(find(o.deflect)'), ",F") + ";"; end
-title(ax, sprintf('After insertion (trial %d):%s', trial, ev));
+title(ax, {sprintf('After insertion (trial %d)', trial), strtrim(ev)}); % Two lines so the event list is not cut.
 title(tl, sprintf('Model "%s": fascicles before and after one random insertion (dashed: original position; red: pierced stretch; purple: pads)', model));
 exportgraphics(fig, file, Resolution=150);   close(fig);
 end

@@ -69,6 +69,8 @@
   #panel section:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
   /* one control per line: label | input | value with unit (fixed 70 px label column) */
   label.line { display: grid; grid-template-columns: 70px 1fr auto; align-items: center; gap: 6px; margin: 4px 0; }
+  .lrow { display: flex; align-items: center; gap: 5px; margin: 5px 0; flex-wrap: wrap; color: var(--text); }
+  .lrow input[type=number] { width: 4.2em; } .lrow input[type=text] { flex: 1; min-width: 7em; box-sizing: border-box; background: #0b1016; color: var(--text); border: 1px solid var(--line, #2a3340); border-radius: 4px; padding: 3px 5px; }
   label.line span.val { color: var(--muted); min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
   /* form controls styled for the dark panel */
   select, input[type=number] { width: 100%; box-sizing: border-box; background: #0b1016; color: var(--text);
@@ -193,7 +195,27 @@
     <label class="line">Colours <select id="selCmap"><option value="turbo">turbo</option><option value="inferno">inferno</option></select><span></span></label>
     <div class="checks"><label><input type="checkbox" id="cbPulse"> pulse train <kbd>P</kbd></label></div>
   </section>
-  <!-- Volley playback of NEURON runs (shown by initVolleys only if volleys.js was exported) -->
+  <!-- Live simulation of every fibre in the browser (nodal MRG-type model), driven by the contacts and currents below -->
+  <section id="liveSec" hidden>
+    <h3>Fibre simulation · live</h3>
+    <div class="hint">Simulates the fibres of the nerve with the FEM potential of the contacts you choose: the MRG myelinated fibre
+      (double cable, as in NEURON; same thresholds and anodal firing as NEURON on this nerve, see
+      <code>scripts/validate_mrg_js.py</code>). Contacts as <code>id:µA</code>, negative = cathode, positive = anode.
+      <b>A</b> = stimulus (rectangular pulse), <b>B</b> = block (long pulse with ramps, e.g. anodes). Result: the volley panel
+      below (APs travelling inside their fascicles, table per fascicle, chart).</div>
+    <div class="lrow"><b>A</b> stimulus <input id="liveA" type="text" placeholder="2:-20" title="contacts and currents of the stimulus, e.g. 2:-20 or 2:-15,3:-15"></div>
+    <div class="lrow">pulse <input id="liveAw" type="number" min="5" step="5" value="50"> µs, at <input id="liveAt" type="number" min="0" step="0.1" value="0.5"> ms</div>
+    <div class="lrow"><b>B</b> block <input id="liveB" type="text" placeholder="38:30,44:30" title="contacts and currents of the block, e.g. 38:30,44:30 (anodes)"></div>
+    <div class="lrow">from <input id="liveBt" type="number" min="0" step="0.1" value="0.2"> ms, ramp <input id="liveBr" type="number" min="0" step="0.1" value="0.3"> ms, hold <input id="liveBd" type="number" min="0.05" step="0.1" value="1"> ms</div>
+    <div class="lrow" title="simulate every n-th fibre only (1 = all ≈ 400 fibres, about 20 s; larger = faster)">fibres: every <input id="liveStride" type="number" min="1" step="1" value="1"> th &nbsp; target fascicle <input id="liveTarget" type="number" min="1" step="1" placeholder="–" title="fascicle marked with a star in the table (optional)"></div>
+    <div class="seg">
+      <button id="btnLiveFromPat" title="copy the pattern table into A (Shift: into B)">← pattern</button>
+      <button id="btnLiveRun">▶ Simulate</button>
+    </div>
+    <div class="checks"><label title="also simulate A alone and report how many of its APs the block B stopped"><input type="checkbox" id="cbLiveRef" checked> block analysis (extra run without B)</label></div>
+    <div class="hint" id="liveInfo"></div>
+  </section>
+  <!-- Volley playback of NEURON runs and of the live simulation (shown if either exists) -->
   <section id="volleySec" hidden>
     <h3>Volley · NEURON playback</h3>
     <div class="hint">Action potentials simulated in NEURON (notebooks/block_volley.ipynb), replayed in slow motion.
@@ -312,6 +334,7 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
+<script src="mrg_fibre.js"></script>
 <script>
 'use strict';
 
@@ -325,6 +348,7 @@ NV.addField = (f) => { NV.fields[f.id] = f; };
 // each volley_<name>.js calls NV.addVolley
 NV.setVolleyIndex = (names) => { NV.volleyIndex = names; };
 NV.addVolley = (v) => { NV.volleys[v.name] = v; };
+NV.setFibres = (f) => { NV.fibres = f; };      // FEM potential at the nodes of every fibre (scripts/export_viewer_fibres.py)
 
 const urlParams = new URLSearchParams(location.search);
 const PATIENT = urlParams.get('patient') || 'UA01';
@@ -1809,12 +1833,13 @@ const VOL_WINDOW = 0.1;     // [ms] an AP counts as "at a node" for this long (V
 let volSprite = null;
 
 async function initVolleys() {
-  try { await loadScript(DATA_DIR + 'volleys.js'); } catch (e) { return; }   // nothing exported: no playback
+  try { await loadScript(DATA_DIR + 'volleys.js'); } catch (e) { /* no NEURON runs exported: only the live simulation */ }
   for (const n of NV.volleyIndex || []) {
     try { await loadScript(DATA_DIR + `volley_${n}.js`); } catch (e) { console.warn(`volley ${n}: ${e.message}`); }
   }
   VOL.list = Object.keys(NV.volleys);
-  if (!VOL.list.length) return;
+  await initLive();                              // live simulation of the fibres (fibres.js + nodal_fibre.js)
+  if (!VOL.list.length && !LIVE.data) return;
   $('volleySec').hidden = false;
   const sel = $('selVolley');
   VOL.list.forEach((n) => {
@@ -1851,10 +1876,191 @@ async function initVolleys() {
   VOL.group.visible = false;
   model.add(VOL.group);
   const asked = urlParams.get('volley');
-  selectVolley(VOL.list.includes(asked) ? asked : VOL.list[0]);
+  if (VOL.list.length) selectVolley(VOL.list.includes(asked) ? asked : VOL.list[0]);
   if (asked !== null) showVolley(true);
   if (urlParams.get('vt') !== null) { VOL.t = Number(urlParams.get('vt')); drawVolleyFrame(); }
   if (urlParams.get('vplay') === '1') toggleVolleyPlay(true);
+}
+
+/* ======================================================================================
+   Live fibre simulation. The user chooses the contacts and currents of a stimulus (A) and of a block (B); the fibres of the
+   nerve (≈ 400, inside the fascicles) are simulated in the browser by viewer/mrg_fibre.js (the MRG double-cable fibre of
+   NEURON, ported to JavaScript) with the FEM potential of the 48 contacts along each fibre (results/viewer/<id>/fibres.js,
+   superposition as for the patterns). The work is spread over Web Workers. The AP events feed the same playback, chart and
+   table as the NEURON volleys. Model and its comparison with NEURON: scripts/validate_mrg_js.py, docs/block.md.
+   ====================================================================================== */
+const LIVE = { data: null, q: null, row: {}, busy: false };
+
+async function initLive() {
+  if (typeof MRGFibre === 'undefined') return;
+  try { await loadScript(DATA_DIR + 'fibres.js'); } catch (e) { return; }
+  const d = NV.fibres;
+  if (!d) return;
+  const raw = await b64ToBytes(d.data, d.gz);
+  LIVE.q = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+  LIVE.data = d;
+  d.contacts.forEach((c, k) => { LIVE.row[c] = k; });
+  $('liveSec').hidden = false;
+  $('btnLiveRun').addEventListener('click', () => runLive());
+  $('btnLiveFromPat').addEventListener('click', (ev) => {
+    const txt = patternEntries().map(([id, I]) => `${id}:${I}`).join(',');
+    $(ev.shiftKey ? 'liveB' : 'liveA').value = txt;
+  });
+  for (const k of ['liveA', 'liveB']) if (urlParams.get(k)) $(k).value = urlParams.get(k);   // ?liveA=2:-20&liveB=38:30,44:30
+  if (urlParams.get('liveStride')) $('liveStride').value = urlParams.get('liveStride');
+  if (urlParams.get('liveRun') === '1') runLive();
+}
+
+// "2:-20, 44:10"  ->  {2: -20, 44: 10}  (µA; empty or 0 = off; unknown contacts ignored)
+function parseContacts(txt) {
+  const out = {};
+  String(txt).split(/[,;\s]+/).filter(Boolean).forEach((t) => {
+    const [id, I] = t.split(':').map(Number);
+    if (LIVE.row[id] !== undefined && Number.isFinite(I) && I !== 0) out[id] = I;
+  });
+  return out;
+}
+
+// potential [V] along every fibre for the contacts of a channel with their currents (superposition of the single-contact FEM
+// solutions; the pulse then multiplies it by a shape between 0 and 1)
+function channelProfile(cur) {
+  const d = LIVE.data, n = d.nFibres * d.nZ, out = new Float32Array(n);
+  for (const [id, I] of Object.entries(cur)) {
+    const base = LIVE.row[id] * n, k = d.scale[LIVE.row[id]] * I * 1e-6;
+    for (let i = 0; i < n; i++) out[i] += LIVE.q[base + i] * k;
+  }
+  return out;
+}
+
+// pulse shapes (0..1): rectangular, or trapezoid with ramps; the same functions run in the workers (shapeFn is stringified)
+function shapeFn(sh) {
+  if (sh.type === 'rect') return (t) => (t >= sh.t0 && t < sh.t0 + sh.w ? 1 : 0);
+  return (t) => {
+    if (t < sh.t0 || t > sh.t0 + sh.rise + sh.hold + sh.fall) return 0;
+    if (t < sh.t0 + sh.rise) return sh.rise > 0 ? (t - sh.t0) / sh.rise : 1;
+    if (t <= sh.t0 + sh.rise + sh.hold) return 1;
+    return sh.fall > 0 ? 1 - (t - sh.t0 - sh.rise - sh.hold) / sh.fall : 0;
+  };
+}
+
+const LIVE_WORKER_SRC = () => `
+const MRG = (${MRGFibre.workerSource})();
+${shapeFn.toString()}
+self.onmessage = (ev) => {
+  const m = ev.data;
+  const channels = m.profs.map((p, i) => ({ prof: p, amp: shapeFn(m.shapes[i]) }));
+  const r = MRG.run({ nFibres: m.nFibres, nNodes: m.nNodes, channels, tStop_ms: m.tStop, diam_um: m.diam, zProf_mm: m.zProf,
+                      zFirstNode_mm: m.zFirst, fibres: m.fibres, maxAmps: m.profs.map(() => 1) });
+  self.postMessage({ events: r.events, n: m.fibres.length });
+};`;
+
+// Simulate the listed fibres with the given channels on a pool of Web Workers (or in this thread if workers are not available).
+async function simulateFibres(profs, shapes, tStop, fibres, label) {
+  const d = LIVE.data, ev = { f: [], n: [], t: [] }, base = { profs, shapes, tStop, diam: d.diam_um, nFibres: d.nFibres, nNodes: d.nNodes, zProf: d.zProf_mm, zFirst: d.zFirstNode_mm };
+  const queue = []; for (let i = 0; i < fibres.length; i += 4) queue.push(fibres.slice(i, i + 4));
+  let done = 0; const total = fibres.length, add = (r) => { for (let k = 0; k < r.f.length; k++) { ev.f.push(r.f[k]); ev.n.push(r.n[k]); ev.t.push(r.t[k]); } };
+  const progress = () => { $('liveInfo').textContent = `${label}: ${done} / ${total} fibres…`; };
+  let workers = [];
+  try {
+    const url = URL.createObjectURL(new Blob([LIVE_WORKER_SRC()], { type: 'text/javascript' }));
+    const nW = Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 4) - 1));
+    for (let i = 0; i < nW; i++) workers.push(new Worker(url));
+  } catch (e) { workers = []; }
+  if (workers.length) {
+    await new Promise((resolve, reject) => {
+      let active = 0;
+      const next = (w) => {
+        if (!queue.length) { if (--active === 0) resolve(); return; }
+        const job = queue.shift();
+        w.onmessage = (m) => { add(m.data.events); done += m.data.n; progress(); next(w); };
+        w.postMessage({ ...base, fibres: job });
+      };
+      workers.forEach((w) => { w.onerror = (e) => reject(new Error(e.message || 'worker error')); active++; next(w); });
+    }).finally(() => workers.forEach((w) => w.terminate()));
+  } else {
+    const channels = profs.map((p, i) => ({ prof: p, amp: shapeFn(shapes[i]) }));
+    while (queue.length) {
+      const job = queue.shift();
+      add(MRGFibre.run({ nFibres: d.nFibres, nNodes: d.nNodes, channels, tStop_ms: tStop, diam_um: d.diam_um, zProf_mm: d.zProf_mm, zFirstNode_mm: d.zFirstNode_mm, fibres: job, maxAmps: profs.map(() => 1) }).events);
+      done += job.length; progress();
+      await new Promise((r2) => setTimeout(r2, 0));
+    }
+  }
+  return ev;
+}
+
+// fibres that carry an AP at node n (set)
+function firedAt(ev, n) { const s = new Set(); for (let k = 0; k < ev.f.length; k++) if (ev.n[k] === n) s.add(ev.f[k]); return s; }
+
+async function runLive() {
+  if (!LIVE.data || LIVE.busy) return;
+  const d = LIVE.data, A = parseContacts($('liveA').value), B = parseContacts($('liveB').value);
+  if (!Object.keys(A).length && !Object.keys(B).length) { $('liveInfo').textContent = 'Enter contacts and currents in A and/or B (id:µA).'; return; }
+  LIVE.busy = true; $('btnLiveRun').disabled = true;
+  try {
+    const wA = +$('liveAw').value / 1000, tA = +$('liveAt').value;
+    const tB = +$('liveBt').value, dB = +$('liveBd').value, rB = +$('liveBr').value;
+    const stride = Math.max(1, Math.round(+$('liveStride').value || 1));
+    const hasA = Object.keys(A).length > 0, hasB = Object.keys(B).length > 0;
+    const shA = { type: 'rect', t0: tA, w: wA }, shB = { type: 'trap', t0: tB, rise: rB, hold: dB, fall: rB };
+    const end = Math.max(hasA ? tA + wA : 0, hasB ? tB + 2 * rB + dB : 0);
+    const tStop = end + 2.5;                                         // time for the APs to reach the fibre ends
+    const fibres = []; for (let i = 0; i < d.nFibres; i += stride) fibres.push(i);
+    const nodeAt = (z) => d.z_nodes_mm.reduce((b, zz, i) => (Math.abs(zz - z) < Math.abs(d.z_nodes_mm[b] - z) ? i : b), 0);
+    const nodeBrain = nodeAt(-29), nodeMuscle = nodeAt(29);
+    const profA = hasA ? channelProfile(A) : null, profB = hasB ? channelProfile(B) : null;
+    const profs = [], shapes = [];
+    if (hasA) { profs.push(profA); shapes.push(shA); }
+    if (hasB) { profs.push(profB); shapes.push(shB); }
+    let ref = null;
+    if ($('cbLiveRef').checked && hasA && hasB) ref = await simulateFibres([profA], [shA], tStop, fibres, 'reference (A alone)');
+    const ev = await simulateFibres(profs, shapes, tStop, fibres, hasA && hasB ? 'A + B' : (hasA ? 'A' : 'B'));
+    // remap to the simulated fibres
+    const pos = new Map(fibres.map((f, k) => [f, k]));
+    const remap = (e) => ({ f: e.f.map((x) => pos.get(x)), n: e.n, t: e.t });
+    const mk = (cur, name, pulses) => { const mean = Object.values(cur).reduce((a, b) => a + b, 0); return { name, kind: mean > 0 ? 'anode' : 'cathode', contacts: cur, pulses }; };
+    const peak = (cur) => Math.max(...Object.values(cur).map(Math.abs));
+    const chans = [];
+    if (hasA) chans.push(mk(A, 'A stimulus', [[tA, tA + wA, peak(A)]]));
+    if (hasB) chans.push(mk(B, 'B block', [[tB + rB, tB + rB + dB, peak(B)]]));
+    const stations = [...new Set(d.contact_z_mm.map((z) => Math.round(z * 10) / 10))];
+    const tgt = parseInt($('liveTarget').value, 10);
+    const fx = fibres.map((f) => d.x_mm[f]), fy = fibres.map((f) => d.y_mm[f]), ffas = fibres.map((f) => d.fascicle[f]);
+    const v = { name: 'live', title: 'live simulation', note: '', target: Number.isFinite(tgt) ? tgt : null,
+      fibres: { x: fx, y: fy, fascicle: ffas }, z_nodes: d.z_nodes_mm, node_brain: nodeBrain, node_muscle: nodeMuscle,
+      z_sites: stations, events: remap(ev), channels: chans };
+    // block analysis: per fascicle, fibres that A alone sends to the muscle, and how many still do with B
+    const reachM = firedAt(v.events, nodeMuscle), reachB = firedAt(v.events, nodeBrain);
+    let msg = '';
+    if (ref) {
+      const r = remap(ref), refM = firedAt(r, nodeMuscle), refB = firedAt(r, nodeBrain), rows = [];
+      for (const k of [...new Set(ffas)].sort((a, b) => a - b)) {
+        let nref = 0, still = 0, extra = 0, brainRef = 0, brainStill = 0;
+        ffas.forEach((fk, f) => {
+          if (fk !== k) return;
+          if (refM.has(f)) { nref++; if (reachM.has(f)) still++; } else if (reachM.has(f)) extra++;
+          if (refB.has(f)) { brainRef++; if (reachB.has(f)) brainStill++; }
+        });
+        if (nref || extra || brainRef) rows.push(`<tr><td>F${k}</td><td>A alone → muscle ${nref}</td><td class="${still ? 'hi' : ''}">with B ${still}</td>` +
+          `<td>blocked ${nref ? Math.round(100 * (nref - still) / nref) : 0}%</td><td>extra ${extra}</td><td>brain ${brainRef}→${brainStill}</td></tr>`);
+      }
+      msg = '<b>Block analysis</b> (fibres reaching the muscle end: A alone → with B; extra = fibres fired by B itself; brain = sensation, A alone → with B):' +
+        `<table>${rows.join('') || '<tr><td>no fibre fires</td></tr>'}</table>`;
+    }
+    v.note = msg; v.prep = null;
+    NV.volleys.live = v;
+    const sel = $('selVolley');
+    if (![...sel.options].some((o) => o.value === 'live')) { const o = document.createElement('option'); o.value = 'live'; o.textContent = 'live simulation'; sel.appendChild(o); }
+    VOL.list = Object.keys(NV.volleys);
+    if (!LIVE.ran) { LIVE.ran = true; VOL.colour = 'fascicle'; $('selVColour').value = 'fascicle'; }   // each fascicle's APs in its own colour
+    selectVolley('live');
+    showVolley(true);
+    VOL.t = v.tStart;
+    drawVolleyFrame();
+    toggleVolleyPlay(true);
+    $('liveInfo').textContent = `${v.events.f.length} AP events; ${new Set(v.events.f).size} of ${fibres.length} simulated fibres fire. Playing…`;
+  } catch (e) { console.error(e); $('liveInfo').textContent = 'Simulation failed: ' + e.message; }
+  LIVE.busy = false; $('btnLiveRun').disabled = false;
 }
 
 // nerve time per second of screen time [ms/s]: slider 0..1 -> 0.02 ... 2 ms/s (log)

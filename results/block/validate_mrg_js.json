@@ -1,0 +1,1814 @@
+{
+ "cv": {
+  "neuron": 51.33928571428679,
+  "js": 51.33928571428571
+ },
+ "thresholds": {
+  "n": 240,
+  "ratio_median": 1.0,
+  "ratio_p10": 1.0,
+  "ratio_p90": 1.0,
+  "spearman": 0.9999999999999998,
+  "rows": [
+   {
+    "contact": 1,
+    "fibre": 124,
+    "fascicle": 1,
+    "neuron_A": 0.0001275,
+    "js_A": 0.0001275
+   },
+   {
+    "contact": 1,
+    "fibre": 110,
+    "fascicle": 1,
+    "neuron_A": 0.000125,
+    "js_A": 0.000125
+   },
+   {
+    "contact": 1,
+    "fibre": 182,
+    "fascicle": 1,
+    "neuron_A": 8.875000000000002e-05,
+    "js_A": 8.875000000000002e-05
+   },
+   {
+    "contact": 1,
+    "fibre": 376,
+    "fascicle": 2,
+    "neuron_A": 8.375e-05,
+    "js_A": 8.375e-05
+   },
+   {
+    "contact": 1,
+    "fibre": 388,
+    "fascicle": 2,
+    "neuron_A": 7.875000000000002e-05,
+    "js_A": 7.875000000000002e-05
+   },
+   {
+    "contact": 1,
+    "fibre": 277,
+    "fascicle": 2,
+    "neuron_A": 2.7812500000000005e-05,
+    "js_A": 2.7812500000000005e-05
+   },
+   {
+    "contact": 1,
+    "fibre": 319,
+    "fascicle": 3,
+    "neuron_A": 0.00022250000000000004,
+    "js_A": 0.00022250000000000004
+   },
+   {
+    "contact": 1,
+    "fibre": 371,
+    "fascicle": 3,
+    "neuron_A": 0.00021500000000000002,
+    "js_A": 0.00021500000000000002
+   },
+   {
+    "contact": 1,
+    "fibre": 294,
+    "fascicle": 3,
+    "neuron_A": 0.00025,
+    "js_A": 0.00025
+   },
+   {
+    "contact": 1,
+    "fibre": 122,
+    "fascicle": 4,
+    "neuron_A": 0.00030500000000000004,
+    "js_A": 0.00030500000000000004
+   },
+   {
+    "contact": 1,
+    "fibre": 118,
+    "fascicle": 4,
+    "neuron_A": 0.00031000000000000005,
+    "js_A": 0.00031000000000000005
+   },
+   {
+    "contact": 1,
+    "fibre": 88,
+    "fascicle": 4,
+    "neuron_A": 0.00030000000000000003,
+    "js_A": 0.00030000000000000003
+   },
+   {
+    "contact": 1,
+    "fibre": 331,
+    "fascicle": 5,
+    "neuron_A": 0.00030500000000000004,
+    "js_A": 0.00030500000000000004
+   },
+   {
+    "contact": 1,
+    "fibre": 353,
+    "fascicle": 5,
+    "neuron_A": 0.000295,
+    "js_A": 0.000295
+   },
+   {
+    "contact": 1,
+    "fibre": 311,
+    "fascicle": 5,
+    "neuron_A": 0.00031000000000000005,
+    "js_A": 0.00031000000000000005
+   },
+   {
+    "contact": 1,
+    "fibre": 259,
+    "fascicle": 6,
+    "neuron_A": 6.1875e-05,
+    "js_A": 6.1875e-05
+   },
+   {
+    "contact": 1,
+    "fibre": 305,
+    "fascicle": 6,
+    "neuron_A": 4.3125000000000005e-05,
+    "js_A": 4.3125000000000005e-05
+   },
+   {
+    "contact": 1,
+    "fibre": 256,
+    "fascicle": 6,
+    "neuron_A": 5.437500000000001e-05,
+    "js_A": 5.437500000000001e-05
+   },
+   {
+    "contact": 1,
+    "fibre": 170,
+    "fascicle": 7,
+    "neuron_A": 0.00018750000000000006,
+    "js_A": 0.00018750000000000006
+   },
+   {
+    "contact": 1,
+    "fibre": 207,
+    "fascicle": 7,
+    "neuron_A": 0.00018500000000000005,
+    "js_A": 0.00018500000000000005
+   },
+   {
+    "contact": 1,
+    "fibre": 145,
+    "fascicle": 7,
+    "neuron_A": 0.00018250000000000004,
+    "js_A": 0.00018250000000000004
+   },
+   {
+    "contact": 1,
+    "fibre": 135,
+    "fascicle": 8,
+    "neuron_A": 0.00010000000000000002,
+    "js_A": 0.00010000000000000002
+   },
+   {
+    "contact": 1,
+    "fibre": 159,
+    "fascicle": 8,
+    "neuron_A": 9.500000000000002e-05,
+    "js_A": 9.500000000000002e-05
+   },
+   {
+    "contact": 1,
+    "fibre": 204,
+    "fascicle": 8,
+    "neuron_A": 9.250000000000003e-05,
+    "js_A": 9.250000000000003e-05
+   },
+   {
+    "contact": 1,
+    "fibre": 52,
+    "fascicle": 9,
+    "neuron_A": 0.0002325,
+    "js_A": 0.0002325
+   },
+   {
+    "contact": 1,
+    "fibre": 72,
+    "fascicle": 9,
+    "neuron_A": 0.00023000000000000003,
+    "js_A": 0.00023000000000000003
+   },
+   {
+    "contact": 1,
+    "fibre": 12,
+    "fascicle": 9,
+    "neuron_A": 0.0002325,
+    "js_A": 0.0002325
+   },
+   {
+    "contact": 1,
+    "fibre": 4,
+    "fascicle": 10,
+    "neuron_A": 0.00020750000000000006,
+    "js_A": 0.00020750000000000006
+   },
+   {
+    "contact": 1,
+    "fibre": 1,
+    "fascicle": 10,
+    "neuron_A": 0.00020500000000000005,
+    "js_A": 0.00020500000000000005
+   },
+   {
+    "contact": 1,
+    "fibre": 27,
+    "fascicle": 10,
+    "neuron_A": 0.00020750000000000006,
+    "js_A": 0.00020750000000000006
+   },
+   {
+    "contact": 2,
+    "fibre": 124,
+    "fascicle": 1,
+    "neuron_A": 8.625000000000001e-05,
+    "js_A": 8.625000000000001e-05
+   },
+   {
+    "contact": 2,
+    "fibre": 110,
+    "fascicle": 1,
+    "neuron_A": 0.00013750000000000004,
+    "js_A": 0.00013750000000000004
+   },
+   {
+    "contact": 2,
+    "fibre": 182,
+    "fascicle": 1,
+    "neuron_A": 0.00013500000000000003,
+    "js_A": 0.00013500000000000003
+   },
+   {
+    "contact": 2,
+    "fibre": 376,
+    "fascicle": 2,
+    "neuron_A": 0.00010875000000000001,
+    "js_A": 0.00010875000000000001
+   },
+   {
+    "contact": 2,
+    "fibre": 388,
+    "fascicle": 2,
+    "neuron_A": 0.00011250000000000002,
+    "js_A": 0.00011250000000000002
+   },
+   {
+    "contact": 2,
+    "fibre": 277,
+    "fascicle": 2,
+    "neuron_A": 7.25e-05,
+    "js_A": 7.25e-05
+   },
+   {
+    "contact": 2,
+    "fibre": 319,
+    "fascicle": 3,
+    "neuron_A": 0.0001625,
+    "js_A": 0.0001625
+   },
+   {
+    "contact": 2,
+    "fibre": 371,
+    "fascicle": 3,
+    "neuron_A": 0.00017500000000000003,
+    "js_A": 0.00017500000000000003
+   },
+   {
+    "contact": 2,
+    "fibre": 294,
+    "fascicle": 3,
+    "neuron_A": 0.00019000000000000004,
+    "js_A": 0.00019000000000000004
+   },
+   {
+    "contact": 2,
+    "fibre": 122,
+    "fascicle": 4,
+    "neuron_A": 0.00022250000000000004,
+    "js_A": 0.00022250000000000004
+   },
+   {
+    "contact": 2,
+    "fibre": 118,
+    "fascicle": 4,
+    "neuron_A": 0.0002325,
+    "js_A": 0.0002325
+   },
+   {
+    "contact": 2,
+    "fibre": 88,
+    "fascicle": 4,
+    "neuron_A": 0.00021500000000000002,
+    "js_A": 0.00021500000000000002
+   },
+   {
+    "contact": 2,
+    "fibre": 331,
+    "fascicle": 5,
+    "neuron_A": 0.0002475,
+    "js_A": 0.0002475
+   },
+   {
+    "contact": 2,
+    "fibre": 353,
+    "fascicle": 5,
+    "neuron_A": 0.00023750000000000003,
+    "js_A": 0.00023750000000000003
+   },
+   {
+    "contact": 2,
+    "fibre": 311,
+    "fascicle": 5,
+    "neuron_A": 0.00025,
+    "js_A": 0.00025
+   },
+   {
+    "contact": 2,
+    "fibre": 259,
+    "fascicle": 6,
+    "neuron_A": 0.00015500000000000003,
+    "js_A": 0.00015500000000000003
+   },
+   {
+    "contact": 2,
+    "fibre": 305,
+    "fascicle": 6,
+    "neuron_A": 0.0001425,
+    "js_A": 0.0001425
+   },
+   {
+    "contact": 2,
+    "fibre": 256,
+    "fascicle": 6,
+    "neuron_A": 0.00015250000000000002,
+    "js_A": 0.00015250000000000002
+   },
+   {
+    "contact": 2,
+    "fibre": 170,
+    "fascicle": 7,
+    "neuron_A": 7.500000000000001e-05,
+    "js_A": 7.500000000000001e-05
+   },
+   {
+    "contact": 2,
+    "fibre": 207,
+    "fascicle": 7,
+    "neuron_A": 7.375e-05,
+    "js_A": 7.375e-05
+   },
+   {
+    "contact": 2,
+    "fibre": 145,
+    "fascicle": 7,
+    "neuron_A": 6.875000000000002e-05,
+    "js_A": 6.875000000000002e-05
+   },
+   {
+    "contact": 2,
+    "fibre": 135,
+    "fascicle": 8,
+    "neuron_A": 0.00017250000000000002,
+    "js_A": 0.00017250000000000002
+   },
+   {
+    "contact": 2,
+    "fibre": 159,
+    "fascicle": 8,
+    "neuron_A": 0.00017,
+    "js_A": 0.00017
+   },
+   {
+    "contact": 2,
+    "fibre": 204,
+    "fascicle": 8,
+    "neuron_A": 0.00017,
+    "js_A": 0.00017
+   },
+   {
+    "contact": 2,
+    "fibre": 52,
+    "fascicle": 9,
+    "neuron_A": 0.00014000000000000001,
+    "js_A": 0.00014000000000000001
+   },
+   {
+    "contact": 2,
+    "fibre": 72,
+    "fascicle": 9,
+    "neuron_A": 0.00013000000000000002,
+    "js_A": 0.00013000000000000002
+   },
+   {
+    "contact": 2,
+    "fibre": 12,
+    "fascicle": 9,
+    "neuron_A": 0.000145,
+    "js_A": 0.000145
+   },
+   {
+    "contact": 2,
+    "fibre": 4,
+    "fascicle": 10,
+    "neuron_A": 0.00013750000000000004,
+    "js_A": 0.00013750000000000004
+   },
+   {
+    "contact": 2,
+    "fibre": 1,
+    "fascicle": 10,
+    "neuron_A": 0.00014000000000000001,
+    "js_A": 0.00014000000000000001
+   },
+   {
+    "contact": 2,
+    "fibre": 27,
+    "fascicle": 10,
+    "neuron_A": 0.00013000000000000002,
+    "js_A": 0.00013000000000000002
+   },
+   {
+    "contact": 4,
+    "fibre": 124,
+    "fascicle": 1,
+    "neuron_A": 0.00020250000000000004,
+    "js_A": 0.00020250000000000004
+   },
+   {
+    "contact": 4,
+    "fibre": 110,
+    "fascicle": 1,
+    "neuron_A": 0.0002475,
+    "js_A": 0.0002475
+   },
+   {
+    "contact": 4,
+    "fibre": 182,
+    "fascicle": 1,
+    "neuron_A": 0.00026000000000000003,
+    "js_A": 0.00026000000000000003
+   },
+   {
+    "contact": 4,
+    "fibre": 376,
+    "fascicle": 2,
+    "neuron_A": 0.00021000000000000004,
+    "js_A": 0.00021000000000000004
+   },
+   {
+    "contact": 4,
+    "fibre": 388,
+    "fascicle": 2,
+    "neuron_A": 0.00021000000000000004,
+    "js_A": 0.00021000000000000004
+   },
+   {
+    "contact": 4,
+    "fibre": 277,
+    "fascicle": 2,
+    "neuron_A": 0.00021500000000000002,
+    "js_A": 0.00021500000000000002
+   },
+   {
+    "contact": 4,
+    "fibre": 319,
+    "fascicle": 3,
+    "neuron_A": 0.00011000000000000002,
+    "js_A": 0.00011000000000000002
+   },
+   {
+    "contact": 4,
+    "fibre": 371,
+    "fascicle": 3,
+    "neuron_A": 0.00013000000000000002,
+    "js_A": 0.00013000000000000002
+   },
+   {
+    "contact": 4,
+    "fibre": 294,
+    "fascicle": 3,
+    "neuron_A": 0.00010000000000000002,
+    "js_A": 0.00010000000000000002
+   },
+   {
+    "contact": 4,
+    "fibre": 122,
+    "fascicle": 4,
+    "neuron_A": 8.750000000000001e-05,
+    "js_A": 8.750000000000001e-05
+   },
+   {
+    "contact": 4,
+    "fibre": 118,
+    "fascicle": 4,
+    "neuron_A": 0.00010500000000000002,
+    "js_A": 0.00010500000000000002
+   },
+   {
+    "contact": 4,
+    "fibre": 88,
+    "fascicle": 4,
+    "neuron_A": 8.125e-05,
+    "js_A": 8.125e-05
+   },
+   {
+    "contact": 4,
+    "fibre": 331,
+    "fascicle": 5,
+    "neuron_A": 0.00013250000000000002,
+    "js_A": 0.00013250000000000002
+   },
+   {
+    "contact": 4,
+    "fibre": 353,
+    "fascicle": 5,
+    "neuron_A": 0.000125,
+    "js_A": 0.000125
+   },
+   {
+    "contact": 4,
+    "fibre": 311,
+    "fascicle": 5,
+    "neuron_A": 0.00013500000000000003,
+    "js_A": 0.00013500000000000003
+   },
+   {
+    "contact": 4,
+    "fibre": 259,
+    "fascicle": 6,
+    "neuron_A": 0.00027000000000000006,
+    "js_A": 0.00027000000000000006
+   },
+   {
+    "contact": 4,
+    "fibre": 305,
+    "fascicle": 6,
+    "neuron_A": 0.00027000000000000006,
+    "js_A": 0.00027000000000000006
+   },
+   {
+    "contact": 4,
+    "fibre": 256,
+    "fascicle": 6,
+    "neuron_A": 0.00027500000000000007,
+    "js_A": 0.00027500000000000007
+   },
+   {
+    "contact": 4,
+    "fibre": 170,
+    "fascicle": 7,
+    "neuron_A": 4.0625e-05,
+    "js_A": 4.0625e-05
+   },
+   {
+    "contact": 4,
+    "fibre": 207,
+    "fascicle": 7,
+    "neuron_A": 4.8750000000000006e-05,
+    "js_A": 4.8750000000000006e-05
+   },
+   {
+    "contact": 4,
+    "fibre": 145,
+    "fascicle": 7,
+    "neuron_A": 4.8125000000000004e-05,
+    "js_A": 4.8125000000000004e-05
+   },
+   {
+    "contact": 4,
+    "fibre": 135,
+    "fascicle": 8,
+    "neuron_A": 0.00027000000000000006,
+    "js_A": 0.00027000000000000006
+   },
+   {
+    "contact": 4,
+    "fibre": 159,
+    "fascicle": 8,
+    "neuron_A": 0.00027000000000000006,
+    "js_A": 0.00027000000000000006
+   },
+   {
+    "contact": 4,
+    "fibre": 204,
+    "fascicle": 8,
+    "neuron_A": 0.00027000000000000006,
+    "js_A": 0.00027000000000000006
+   },
+   {
+    "contact": 4,
+    "fibre": 52,
+    "fascicle": 9,
+    "neuron_A": 6.0625e-05,
+    "js_A": 6.0625e-05
+   },
+   {
+    "contact": 4,
+    "fibre": 72,
+    "fascicle": 9,
+    "neuron_A": 5.8125e-05,
+    "js_A": 5.8125e-05
+   },
+   {
+    "contact": 4,
+    "fibre": 12,
+    "fascicle": 9,
+    "neuron_A": 6.875000000000002e-05,
+    "js_A": 6.875000000000002e-05
+   },
+   {
+    "contact": 4,
+    "fibre": 4,
+    "fascicle": 10,
+    "neuron_A": 0.00010000000000000002,
+    "js_A": 0.00010000000000000002
+   },
+   {
+    "contact": 4,
+    "fibre": 1,
+    "fascicle": 10,
+    "neuron_A": 0.00010250000000000002,
+    "js_A": 0.00010250000000000002
+   },
+   {
+    "contact": 4,
+    "fibre": 27,
+    "fascicle": 10,
+    "neuron_A": 9.625000000000001e-05,
+    "js_A": 9.625000000000001e-05
+   },
+   {
+    "contact": 5,
+    "fibre": 124,
+    "fascicle": 1,
+    "neuron_A": 0.00026500000000000004,
+    "js_A": 0.00026500000000000004
+   },
+   {
+    "contact": 5,
+    "fibre": 110,
+    "fascicle": 1,
+    "neuron_A": 0.00028000000000000003,
+    "js_A": 0.00028000000000000003
+   },
+   {
+    "contact": 5,
+    "fibre": 182,
+    "fascicle": 1,
+    "neuron_A": 0.00026500000000000004,
+    "js_A": 0.00026500000000000004
+   },
+   {
+    "contact": 5,
+    "fibre": 376,
+    "fascicle": 2,
+    "neuron_A": 5.562500000000001e-05,
+    "js_A": 5.562500000000001e-05
+   },
+   {
+    "contact": 5,
+    "fibre": 388,
+    "fascicle": 2,
+    "neuron_A": 5.3125000000000004e-05,
+    "js_A": 5.3125000000000004e-05
+   },
+   {
+    "contact": 5,
+    "fibre": 277,
+    "fascicle": 2,
+    "neuron_A": 9.250000000000003e-05,
+    "js_A": 9.250000000000003e-05
+   },
+   {
+    "contact": 5,
+    "fibre": 319,
+    "fascicle": 3,
+    "neuron_A": 5.3750000000000005e-05,
+    "js_A": 5.3750000000000005e-05
+   },
+   {
+    "contact": 5,
+    "fibre": 371,
+    "fascicle": 3,
+    "neuron_A": 3.437500000000001e-05,
+    "js_A": 3.437500000000001e-05
+   },
+   {
+    "contact": 5,
+    "fibre": 294,
+    "fascicle": 3,
+    "neuron_A": 8e-05,
+    "js_A": 8e-05
+   },
+   {
+    "contact": 5,
+    "fibre": 122,
+    "fascicle": 4,
+    "neuron_A": 0.00021750000000000003,
+    "js_A": 0.00021750000000000003
+   },
+   {
+    "contact": 5,
+    "fibre": 118,
+    "fascicle": 4,
+    "neuron_A": 0.00022000000000000003,
+    "js_A": 0.00022000000000000003
+   },
+   {
+    "contact": 5,
+    "fibre": 88,
+    "fascicle": 4,
+    "neuron_A": 0.00021750000000000003,
+    "js_A": 0.00021750000000000003
+   },
+   {
+    "contact": 5,
+    "fibre": 331,
+    "fascicle": 5,
+    "neuron_A": 0.0001475,
+    "js_A": 0.0001475
+   },
+   {
+    "contact": 5,
+    "fibre": 353,
+    "fascicle": 5,
+    "neuron_A": 0.00012000000000000002,
+    "js_A": 0.00012000000000000002
+   },
+   {
+    "contact": 5,
+    "fibre": 311,
+    "fascicle": 5,
+    "neuron_A": 0.00015500000000000003,
+    "js_A": 0.00015500000000000003
+   },
+   {
+    "contact": 5,
+    "fibre": 259,
+    "fascicle": 6,
+    "neuron_A": 0.00018000000000000004,
+    "js_A": 0.00018000000000000004
+   },
+   {
+    "contact": 5,
+    "fibre": 305,
+    "fascicle": 6,
+    "neuron_A": 0.000165,
+    "js_A": 0.000165
+   },
+   {
+    "contact": 5,
+    "fibre": 256,
+    "fascicle": 6,
+    "neuron_A": 0.00018000000000000004,
+    "js_A": 0.00018000000000000004
+   },
+   {
+    "contact": 5,
+    "fibre": 170,
+    "fascicle": 7,
+    "neuron_A": 0.00017,
+    "js_A": 0.00017
+   },
+   {
+    "contact": 5,
+    "fibre": 207,
+    "fascicle": 7,
+    "neuron_A": 0.00016,
+    "js_A": 0.00016
+   },
+   {
+    "contact": 5,
+    "fibre": 145,
+    "fascicle": 7,
+    "neuron_A": 0.00017250000000000002,
+    "js_A": 0.00017250000000000002
+   },
+   {
+    "contact": 5,
+    "fibre": 135,
+    "fascicle": 8,
+    "neuron_A": 0.0002325,
+    "js_A": 0.0002325
+   },
+   {
+    "contact": 5,
+    "fibre": 159,
+    "fascicle": 8,
+    "neuron_A": 0.0002325,
+    "js_A": 0.0002325
+   },
+   {
+    "contact": 5,
+    "fibre": 204,
+    "fascicle": 8,
+    "neuron_A": 0.00022750000000000005,
+    "js_A": 0.00022750000000000005
+   },
+   {
+    "contact": 5,
+    "fibre": 52,
+    "fascicle": 9,
+    "neuron_A": 0.00021500000000000002,
+    "js_A": 0.00021500000000000002
+   },
+   {
+    "contact": 5,
+    "fibre": 72,
+    "fascicle": 9,
+    "neuron_A": 0.00021500000000000002,
+    "js_A": 0.00021500000000000002
+   },
+   {
+    "contact": 5,
+    "fibre": 12,
+    "fascicle": 9,
+    "neuron_A": 0.00021500000000000002,
+    "js_A": 0.00021500000000000002
+   },
+   {
+    "contact": 5,
+    "fibre": 4,
+    "fascicle": 10,
+    "neuron_A": 0.0002325,
+    "js_A": 0.0002325
+   },
+   {
+    "contact": 5,
+    "fibre": 1,
+    "fascicle": 10,
+    "neuron_A": 0.0002325,
+    "js_A": 0.0002325
+   },
+   {
+    "contact": 5,
+    "fibre": 27,
+    "fascicle": 10,
+    "neuron_A": 0.0002325,
+    "js_A": 0.0002325
+   },
+   {
+    "contact": 13,
+    "fibre": 124,
+    "fascicle": 1,
+    "neuron_A": 0.000255,
+    "js_A": 0.000255
+   },
+   {
+    "contact": 13,
+    "fibre": 110,
+    "fascicle": 1,
+    "neuron_A": 0.00027000000000000006,
+    "js_A": 0.00027000000000000006
+   },
+   {
+    "contact": 13,
+    "fibre": 182,
+    "fascicle": 1,
+    "neuron_A": 0.00027000000000000006,
+    "js_A": 0.00027000000000000006
+   },
+   {
+    "contact": 13,
+    "fibre": 376,
+    "fascicle": 2,
+    "neuron_A": 0.000145,
+    "js_A": 0.000145
+   },
+   {
+    "contact": 13,
+    "fibre": 388,
+    "fascicle": 2,
+    "neuron_A": 0.000145,
+    "js_A": 0.000145
+   },
+   {
+    "contact": 13,
+    "fibre": 277,
+    "fascicle": 2,
+    "neuron_A": 0.0001675,
+    "js_A": 0.0001675
+   },
+   {
+    "contact": 13,
+    "fibre": 319,
+    "fascicle": 3,
+    "neuron_A": 2.3750000000000005e-05,
+    "js_A": 2.3750000000000005e-05
+   },
+   {
+    "contact": 13,
+    "fibre": 371,
+    "fascicle": 3,
+    "neuron_A": 2.09375e-05,
+    "js_A": 2.09375e-05
+   },
+   {
+    "contact": 13,
+    "fibre": 294,
+    "fascicle": 3,
+    "neuron_A": 4.0625e-05,
+    "js_A": 4.0625e-05
+   },
+   {
+    "contact": 13,
+    "fibre": 122,
+    "fascicle": 4,
+    "neuron_A": 0.00017250000000000002,
+    "js_A": 0.00017250000000000002
+   },
+   {
+    "contact": 13,
+    "fibre": 118,
+    "fascicle": 4,
+    "neuron_A": 0.00017750000000000003,
+    "js_A": 0.00017750000000000003
+   },
+   {
+    "contact": 13,
+    "fibre": 88,
+    "fascicle": 4,
+    "neuron_A": 0.00017500000000000003,
+    "js_A": 0.00017500000000000003
+   },
+   {
+    "contact": 13,
+    "fibre": 331,
+    "fascicle": 5,
+    "neuron_A": 0.00013000000000000002,
+    "js_A": 0.00013000000000000002
+   },
+   {
+    "contact": 13,
+    "fibre": 353,
+    "fascicle": 5,
+    "neuron_A": 0.00011250000000000002,
+    "js_A": 0.00011250000000000002
+   },
+   {
+    "contact": 13,
+    "fibre": 311,
+    "fascicle": 5,
+    "neuron_A": 0.00013500000000000003,
+    "js_A": 0.00013500000000000003
+   },
+   {
+    "contact": 13,
+    "fibre": 259,
+    "fascicle": 6,
+    "neuron_A": 0.0002475,
+    "js_A": 0.0002475
+   },
+   {
+    "contact": 13,
+    "fibre": 305,
+    "fascicle": 6,
+    "neuron_A": 0.00023750000000000003,
+    "js_A": 0.00023750000000000003
+   },
+   {
+    "contact": 13,
+    "fibre": 256,
+    "fascicle": 6,
+    "neuron_A": 0.000245,
+    "js_A": 0.000245
+   },
+   {
+    "contact": 13,
+    "fibre": 170,
+    "fascicle": 7,
+    "neuron_A": 0.00015000000000000001,
+    "js_A": 0.00015000000000000001
+   },
+   {
+    "contact": 13,
+    "fibre": 207,
+    "fascicle": 7,
+    "neuron_A": 0.0001425,
+    "js_A": 0.0001425
+   },
+   {
+    "contact": 13,
+    "fibre": 145,
+    "fascicle": 7,
+    "neuron_A": 0.00015250000000000002,
+    "js_A": 0.00015250000000000002
+   },
+   {
+    "contact": 13,
+    "fibre": 135,
+    "fascicle": 8,
+    "neuron_A": 0.00027000000000000006,
+    "js_A": 0.00027000000000000006
+   },
+   {
+    "contact": 13,
+    "fibre": 159,
+    "fascicle": 8,
+    "neuron_A": 0.00027000000000000006,
+    "js_A": 0.00027000000000000006
+   },
+   {
+    "contact": 13,
+    "fibre": 204,
+    "fascicle": 8,
+    "neuron_A": 0.00027000000000000006,
+    "js_A": 0.00027000000000000006
+   },
+   {
+    "contact": 13,
+    "fibre": 52,
+    "fascicle": 9,
+    "neuron_A": 0.00018250000000000004,
+    "js_A": 0.00018250000000000004
+   },
+   {
+    "contact": 13,
+    "fibre": 72,
+    "fascicle": 9,
+    "neuron_A": 0.00018500000000000005,
+    "js_A": 0.00018500000000000005
+   },
+   {
+    "contact": 13,
+    "fibre": 12,
+    "fascicle": 9,
+    "neuron_A": 0.00018500000000000005,
+    "js_A": 0.00018500000000000005
+   },
+   {
+    "contact": 13,
+    "fibre": 4,
+    "fascicle": 10,
+    "neuron_A": 0.00021250000000000002,
+    "js_A": 0.00021250000000000002
+   },
+   {
+    "contact": 13,
+    "fibre": 1,
+    "fascicle": 10,
+    "neuron_A": 0.00021500000000000002,
+    "js_A": 0.00021500000000000002
+   },
+   {
+    "contact": 13,
+    "fibre": 27,
+    "fascicle": 10,
+    "neuron_A": 0.00021000000000000004,
+    "js_A": 0.00021000000000000004
+   },
+   {
+    "contact": 20,
+    "fibre": 124,
+    "fascicle": 1,
+    "neuron_A": 0.000165,
+    "js_A": 0.000165
+   },
+   {
+    "contact": 20,
+    "fibre": 110,
+    "fascicle": 1,
+    "neuron_A": 0.00020000000000000004,
+    "js_A": 0.00020000000000000004
+   },
+   {
+    "contact": 20,
+    "fibre": 182,
+    "fascicle": 1,
+    "neuron_A": 0.00020500000000000005,
+    "js_A": 0.00020500000000000005
+   },
+   {
+    "contact": 20,
+    "fibre": 376,
+    "fascicle": 2,
+    "neuron_A": 0.00016,
+    "js_A": 0.00016
+   },
+   {
+    "contact": 20,
+    "fibre": 388,
+    "fascicle": 2,
+    "neuron_A": 0.0001625,
+    "js_A": 0.0001625
+   },
+   {
+    "contact": 20,
+    "fibre": 277,
+    "fascicle": 2,
+    "neuron_A": 0.00015750000000000003,
+    "js_A": 0.00015750000000000003
+   },
+   {
+    "contact": 20,
+    "fibre": 319,
+    "fascicle": 3,
+    "neuron_A": 0.0001225,
+    "js_A": 0.0001225
+   },
+   {
+    "contact": 20,
+    "fibre": 371,
+    "fascicle": 3,
+    "neuron_A": 0.00014000000000000001,
+    "js_A": 0.00014000000000000001
+   },
+   {
+    "contact": 20,
+    "fibre": 294,
+    "fascicle": 3,
+    "neuron_A": 0.00013750000000000004,
+    "js_A": 0.00013750000000000004
+   },
+   {
+    "contact": 20,
+    "fibre": 122,
+    "fascicle": 4,
+    "neuron_A": 0.00015750000000000003,
+    "js_A": 0.00015750000000000003
+   },
+   {
+    "contact": 20,
+    "fibre": 118,
+    "fascicle": 4,
+    "neuron_A": 0.00017,
+    "js_A": 0.00017
+   },
+   {
+    "contact": 20,
+    "fibre": 88,
+    "fascicle": 4,
+    "neuron_A": 0.00015500000000000003,
+    "js_A": 0.00015500000000000003
+   },
+   {
+    "contact": 20,
+    "fibre": 331,
+    "fascicle": 5,
+    "neuron_A": 0.00018500000000000005,
+    "js_A": 0.00018500000000000005
+   },
+   {
+    "contact": 20,
+    "fibre": 353,
+    "fascicle": 5,
+    "neuron_A": 0.00017750000000000003,
+    "js_A": 0.00017750000000000003
+   },
+   {
+    "contact": 20,
+    "fibre": 311,
+    "fascicle": 5,
+    "neuron_A": 0.00018500000000000005,
+    "js_A": 0.00018500000000000005
+   },
+   {
+    "contact": 20,
+    "fibre": 259,
+    "fascicle": 6,
+    "neuron_A": 0.00022250000000000004,
+    "js_A": 0.00022250000000000004
+   },
+   {
+    "contact": 20,
+    "fibre": 305,
+    "fascicle": 6,
+    "neuron_A": 0.00021500000000000002,
+    "js_A": 0.00021500000000000002
+   },
+   {
+    "contact": 20,
+    "fibre": 256,
+    "fascicle": 6,
+    "neuron_A": 0.00022000000000000003,
+    "js_A": 0.00022000000000000003
+   },
+   {
+    "contact": 20,
+    "fibre": 170,
+    "fascicle": 7,
+    "neuron_A": 2.3125000000000006e-05,
+    "js_A": 2.3125000000000006e-05
+   },
+   {
+    "contact": 20,
+    "fibre": 207,
+    "fascicle": 7,
+    "neuron_A": 1.59375e-05,
+    "js_A": 1.59375e-05
+   },
+   {
+    "contact": 20,
+    "fibre": 145,
+    "fascicle": 7,
+    "neuron_A": 2.5625000000000006e-05,
+    "js_A": 2.5625000000000006e-05
+   },
+   {
+    "contact": 20,
+    "fibre": 135,
+    "fascicle": 8,
+    "neuron_A": 0.00023000000000000003,
+    "js_A": 0.00023000000000000003
+   },
+   {
+    "contact": 20,
+    "fibre": 159,
+    "fascicle": 8,
+    "neuron_A": 0.00023000000000000003,
+    "js_A": 0.00023000000000000003
+   },
+   {
+    "contact": 20,
+    "fibre": 204,
+    "fascicle": 8,
+    "neuron_A": 0.00023000000000000003,
+    "js_A": 0.00023000000000000003
+   },
+   {
+    "contact": 20,
+    "fibre": 52,
+    "fascicle": 9,
+    "neuron_A": 0.00012125,
+    "js_A": 0.00012125
+   },
+   {
+    "contact": 20,
+    "fibre": 72,
+    "fascicle": 9,
+    "neuron_A": 0.00011750000000000001,
+    "js_A": 0.00011750000000000001
+   },
+   {
+    "contact": 20,
+    "fibre": 12,
+    "fascicle": 9,
+    "neuron_A": 0.000125,
+    "js_A": 0.000125
+   },
+   {
+    "contact": 20,
+    "fibre": 4,
+    "fascicle": 10,
+    "neuron_A": 0.0001425,
+    "js_A": 0.0001425
+   },
+   {
+    "contact": 20,
+    "fibre": 1,
+    "fascicle": 10,
+    "neuron_A": 0.000145,
+    "js_A": 0.000145
+   },
+   {
+    "contact": 20,
+    "fibre": 27,
+    "fascicle": 10,
+    "neuron_A": 0.00013750000000000004,
+    "js_A": 0.00013750000000000004
+   },
+   {
+    "contact": 38,
+    "fibre": 124,
+    "fascicle": 1,
+    "neuron_A": 8.750000000000001e-05,
+    "js_A": 8.750000000000001e-05
+   },
+   {
+    "contact": 38,
+    "fibre": 110,
+    "fascicle": 1,
+    "neuron_A": 0.00014000000000000001,
+    "js_A": 0.00014000000000000001
+   },
+   {
+    "contact": 38,
+    "fibre": 182,
+    "fascicle": 1,
+    "neuron_A": 0.0001425,
+    "js_A": 0.0001425
+   },
+   {
+    "contact": 38,
+    "fibre": 376,
+    "fascicle": 2,
+    "neuron_A": 0.00011500000000000002,
+    "js_A": 0.00011500000000000002
+   },
+   {
+    "contact": 38,
+    "fibre": 388,
+    "fascicle": 2,
+    "neuron_A": 0.00011875000000000001,
+    "js_A": 0.00011875000000000001
+   },
+   {
+    "contact": 38,
+    "fibre": 277,
+    "fascicle": 2,
+    "neuron_A": 8.875000000000002e-05,
+    "js_A": 8.875000000000002e-05
+   },
+   {
+    "contact": 38,
+    "fibre": 319,
+    "fascicle": 3,
+    "neuron_A": 0.00014000000000000001,
+    "js_A": 0.00014000000000000001
+   },
+   {
+    "contact": 38,
+    "fibre": 371,
+    "fascicle": 3,
+    "neuron_A": 0.00015500000000000003,
+    "js_A": 0.00015500000000000003
+   },
+   {
+    "contact": 38,
+    "fibre": 294,
+    "fascicle": 3,
+    "neuron_A": 0.000165,
+    "js_A": 0.000165
+   },
+   {
+    "contact": 38,
+    "fibre": 122,
+    "fascicle": 4,
+    "neuron_A": 0.00019000000000000004,
+    "js_A": 0.00019000000000000004
+   },
+   {
+    "contact": 38,
+    "fibre": 118,
+    "fascicle": 4,
+    "neuron_A": 0.00020000000000000004,
+    "js_A": 0.00020000000000000004
+   },
+   {
+    "contact": 38,
+    "fibre": 88,
+    "fascicle": 4,
+    "neuron_A": 0.00018500000000000005,
+    "js_A": 0.00018500000000000005
+   },
+   {
+    "contact": 38,
+    "fibre": 331,
+    "fascicle": 5,
+    "neuron_A": 0.00021750000000000003,
+    "js_A": 0.00021750000000000003
+   },
+   {
+    "contact": 38,
+    "fibre": 353,
+    "fascicle": 5,
+    "neuron_A": 0.00021000000000000004,
+    "js_A": 0.00021000000000000004
+   },
+   {
+    "contact": 38,
+    "fibre": 311,
+    "fascicle": 5,
+    "neuron_A": 0.00021750000000000003,
+    "js_A": 0.00021750000000000003
+   },
+   {
+    "contact": 38,
+    "fibre": 259,
+    "fascicle": 6,
+    "neuron_A": 0.000165,
+    "js_A": 0.000165
+   },
+   {
+    "contact": 38,
+    "fibre": 305,
+    "fascicle": 6,
+    "neuron_A": 0.00015500000000000003,
+    "js_A": 0.00015500000000000003
+   },
+   {
+    "contact": 38,
+    "fibre": 256,
+    "fascicle": 6,
+    "neuron_A": 0.0001625,
+    "js_A": 0.0001625
+   },
+   {
+    "contact": 38,
+    "fibre": 170,
+    "fascicle": 7,
+    "neuron_A": 6.125e-05,
+    "js_A": 6.125e-05
+   },
+   {
+    "contact": 38,
+    "fibre": 207,
+    "fascicle": 7,
+    "neuron_A": 6.0625e-05,
+    "js_A": 6.0625e-05
+   },
+   {
+    "contact": 38,
+    "fibre": 145,
+    "fascicle": 7,
+    "neuron_A": 5.6875000000000014e-05,
+    "js_A": 5.6875000000000014e-05
+   },
+   {
+    "contact": 38,
+    "fibre": 135,
+    "fascicle": 8,
+    "neuron_A": 0.00017750000000000003,
+    "js_A": 0.00017750000000000003
+   },
+   {
+    "contact": 38,
+    "fibre": 159,
+    "fascicle": 8,
+    "neuron_A": 0.00017750000000000003,
+    "js_A": 0.00017750000000000003
+   },
+   {
+    "contact": 38,
+    "fibre": 204,
+    "fascicle": 8,
+    "neuron_A": 0.00017750000000000003,
+    "js_A": 0.00017750000000000003
+   },
+   {
+    "contact": 38,
+    "fibre": 52,
+    "fascicle": 9,
+    "neuron_A": 0.00011750000000000001,
+    "js_A": 0.00011750000000000001
+   },
+   {
+    "contact": 38,
+    "fibre": 72,
+    "fascicle": 9,
+    "neuron_A": 0.00010750000000000001,
+    "js_A": 0.00010750000000000001
+   },
+   {
+    "contact": 38,
+    "fibre": 12,
+    "fascicle": 9,
+    "neuron_A": 0.0001225,
+    "js_A": 0.0001225
+   },
+   {
+    "contact": 38,
+    "fibre": 4,
+    "fascicle": 10,
+    "neuron_A": 0.00012000000000000002,
+    "js_A": 0.00012000000000000002
+   },
+   {
+    "contact": 38,
+    "fibre": 1,
+    "fascicle": 10,
+    "neuron_A": 0.0001225,
+    "js_A": 0.0001225
+   },
+   {
+    "contact": 38,
+    "fibre": 27,
+    "fascicle": 10,
+    "neuron_A": 0.00011250000000000002,
+    "js_A": 0.00011250000000000002
+   },
+   {
+    "contact": 44,
+    "fibre": 124,
+    "fascicle": 1,
+    "neuron_A": 0.00011750000000000001,
+    "js_A": 0.00011750000000000001
+   },
+   {
+    "contact": 44,
+    "fibre": 110,
+    "fascicle": 1,
+    "neuron_A": 0.00017250000000000002,
+    "js_A": 0.00017250000000000002
+   },
+   {
+    "contact": 44,
+    "fibre": 182,
+    "fascicle": 1,
+    "neuron_A": 0.00017250000000000002,
+    "js_A": 0.00017250000000000002
+   },
+   {
+    "contact": 44,
+    "fibre": 376,
+    "fascicle": 2,
+    "neuron_A": 0.00010250000000000002,
+    "js_A": 0.00010250000000000002
+   },
+   {
+    "contact": 44,
+    "fibre": 388,
+    "fascicle": 2,
+    "neuron_A": 0.00010750000000000001,
+    "js_A": 0.00010750000000000001
+   },
+   {
+    "contact": 44,
+    "fibre": 277,
+    "fascicle": 2,
+    "neuron_A": 8.625000000000001e-05,
+    "js_A": 8.625000000000001e-05
+   },
+   {
+    "contact": 44,
+    "fibre": 319,
+    "fascicle": 3,
+    "neuron_A": 0.00010250000000000002,
+    "js_A": 0.00010250000000000002
+   },
+   {
+    "contact": 44,
+    "fibre": 371,
+    "fascicle": 3,
+    "neuron_A": 0.0001275,
+    "js_A": 0.0001275
+   },
+   {
+    "contact": 44,
+    "fibre": 294,
+    "fascicle": 3,
+    "neuron_A": 0.000145,
+    "js_A": 0.000145
+   },
+   {
+    "contact": 44,
+    "fibre": 122,
+    "fascicle": 4,
+    "neuron_A": 0.00020250000000000004,
+    "js_A": 0.00020250000000000004
+   },
+   {
+    "contact": 44,
+    "fibre": 118,
+    "fascicle": 4,
+    "neuron_A": 0.00021250000000000002,
+    "js_A": 0.00021250000000000002
+   },
+   {
+    "contact": 44,
+    "fibre": 88,
+    "fascicle": 4,
+    "neuron_A": 0.00019750000000000003,
+    "js_A": 0.00019750000000000003
+   },
+   {
+    "contact": 44,
+    "fibre": 331,
+    "fascicle": 5,
+    "neuron_A": 0.00022000000000000003,
+    "js_A": 0.00022000000000000003
+   },
+   {
+    "contact": 44,
+    "fibre": 353,
+    "fascicle": 5,
+    "neuron_A": 0.00020750000000000006,
+    "js_A": 0.00020750000000000006
+   },
+   {
+    "contact": 44,
+    "fibre": 311,
+    "fascicle": 5,
+    "neuron_A": 0.00022250000000000004,
+    "js_A": 0.00022250000000000004
+   },
+   {
+    "contact": 44,
+    "fibre": 259,
+    "fascicle": 6,
+    "neuron_A": 0.00017750000000000003,
+    "js_A": 0.00017750000000000003
+   },
+   {
+    "contact": 44,
+    "fibre": 305,
+    "fascicle": 6,
+    "neuron_A": 0.000165,
+    "js_A": 0.000165
+   },
+   {
+    "contact": 44,
+    "fibre": 256,
+    "fascicle": 6,
+    "neuron_A": 0.00017500000000000003,
+    "js_A": 0.00017500000000000003
+   },
+   {
+    "contact": 44,
+    "fibre": 170,
+    "fascicle": 7,
+    "neuron_A": 6.375e-05,
+    "js_A": 6.375e-05
+   },
+   {
+    "contact": 44,
+    "fibre": 207,
+    "fascicle": 7,
+    "neuron_A": 5.6875000000000014e-05,
+    "js_A": 5.6875000000000014e-05
+   },
+   {
+    "contact": 44,
+    "fibre": 145,
+    "fascicle": 7,
+    "neuron_A": 6.1875e-05,
+    "js_A": 6.1875e-05
+   },
+   {
+    "contact": 44,
+    "fibre": 135,
+    "fascicle": 8,
+    "neuron_A": 0.00019500000000000002,
+    "js_A": 0.00019500000000000002
+   },
+   {
+    "contact": 44,
+    "fibre": 159,
+    "fascicle": 8,
+    "neuron_A": 0.00019500000000000002,
+    "js_A": 0.00019500000000000002
+   },
+   {
+    "contact": 44,
+    "fibre": 204,
+    "fascicle": 8,
+    "neuron_A": 0.00019250000000000002,
+    "js_A": 0.00019250000000000002
+   },
+   {
+    "contact": 44,
+    "fibre": 52,
+    "fascicle": 9,
+    "neuron_A": 0.00013750000000000004,
+    "js_A": 0.00013750000000000004
+   },
+   {
+    "contact": 44,
+    "fibre": 72,
+    "fascicle": 9,
+    "neuron_A": 0.00013000000000000002,
+    "js_A": 0.00013000000000000002
+   },
+   {
+    "contact": 44,
+    "fibre": 12,
+    "fascicle": 9,
+    "neuron_A": 0.0001425,
+    "js_A": 0.0001425
+   },
+   {
+    "contact": 44,
+    "fibre": 4,
+    "fascicle": 10,
+    "neuron_A": 0.0001425,
+    "js_A": 0.0001425
+   },
+   {
+    "contact": 44,
+    "fibre": 1,
+    "fascicle": 10,
+    "neuron_A": 0.000145,
+    "js_A": 0.000145
+   },
+   {
+    "contact": 44,
+    "fibre": 27,
+    "fascicle": 10,
+    "neuron_A": 0.00013750000000000004,
+    "js_A": 0.00013750000000000004
+   }
+  ]
+ },
+ "sampling4": {
+  "ratio_median": 1.0,
+  "p10": 1.0,
+  "p90": 1.0
+ },
+ "anodal": [
+  {
+   "contact": 38,
+   "fibre": 145,
+   "anode_uA": 10.0,
+   "neuron_APs": 0,
+   "js_APs": 0
+  },
+  {
+   "contact": 38,
+   "fibre": 145,
+   "anode_uA": 30.0,
+   "neuron_APs": 0,
+   "js_APs": 0
+  },
+  {
+   "contact": 38,
+   "fibre": 145,
+   "anode_uA": 100.0,
+   "neuron_APs": 21,
+   "js_APs": 21
+  },
+  {
+   "contact": 38,
+   "fibre": 145,
+   "anode_uA": 300.0,
+   "neuron_APs": 55,
+   "js_APs": 55
+  },
+  {
+   "contact": 44,
+   "fibre": 145,
+   "anode_uA": 10.0,
+   "neuron_APs": 0,
+   "js_APs": 0
+  },
+  {
+   "contact": 44,
+   "fibre": 145,
+   "anode_uA": 30.0,
+   "neuron_APs": 0,
+   "js_APs": 0
+  },
+  {
+   "contact": 44,
+   "fibre": 145,
+   "anode_uA": 100.0,
+   "neuron_APs": 60,
+   "js_APs": 60
+  },
+  {
+   "contact": 44,
+   "fibre": 145,
+   "anode_uA": 300.0,
+   "neuron_APs": 55,
+   "js_APs": 55
+  },
+  {
+   "contact": 2,
+   "fibre": 145,
+   "anode_uA": 10.0,
+   "neuron_APs": 0,
+   "js_APs": 0
+  },
+  {
+   "contact": 2,
+   "fibre": 145,
+   "anode_uA": 30.0,
+   "neuron_APs": 0,
+   "js_APs": 0
+  },
+  {
+   "contact": 2,
+   "fibre": 145,
+   "anode_uA": 100.0,
+   "neuron_APs": 61,
+   "js_APs": 61
+  },
+  {
+   "contact": 2,
+   "fibre": 145,
+   "anode_uA": 300.0,
+   "neuron_APs": 55,
+   "js_APs": 55
+  },
+  {
+   "contact": 5,
+   "fibre": 7,
+   "anode_uA": 10.0,
+   "neuron_APs": 0,
+   "js_APs": 0
+  },
+  {
+   "contact": 5,
+   "fibre": 7,
+   "anode_uA": 30.0,
+   "neuron_APs": 0,
+   "js_APs": 0
+  },
+  {
+   "contact": 5,
+   "fibre": 7,
+   "anode_uA": 100.0,
+   "neuron_APs": 59,
+   "js_APs": 59
+  },
+  {
+   "contact": 5,
+   "fibre": 7,
+   "anode_uA": 300.0,
+   "neuron_APs": 59,
+   "js_APs": 59
+  }
+ ]
+}

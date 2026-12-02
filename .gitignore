@@ -20,6 +20,11 @@ results/viewer/*
 results/viewer/*/*
 !results/viewer/*/*.js
 # and the figures of the 3D run (not the .mat solution: 50 MB now, ~150 MB with all 48 contacts)
+# the check of the in-browser fibre model against NEURON (scripts/validate_mrg_js.py), used by viewer/figure.html
+!results/block/
+results/block/*
+!results/block/validate_mrg_js.png
+!results/block/validate_mrg_js.json
 !results/main3d/
 results/main3d/*
 !results/main3d/*.png

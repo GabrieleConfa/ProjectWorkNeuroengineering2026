@@ -398,6 +398,23 @@ Outputs: `results/block/model_check/`.
   0–18 % of the centre peak. The returns go to proximal contacts (AS 3, 8, 13, 20), and the static ratio
   falls to 0.4–1.3 for K = 2, against 1.4–2.8 unbalanced.
 
+## 6b. Live simulation in the viewer and its validation (2026-12-02)
+
+After the 30 mm device (D-02 update) the block study can be repeated with `export_block_profiles` on the new solution
+(`results/block/UA01_fibre_profiles.h5`). The first part of the study, the NEURON runs of sections 5-6, was done on the 50 mm device
+and its numbers are NOT valid for the 30 mm device (the sleeve ends are now at ±15 mm, closer to the contacts at ±10.3 mm; the
+old runs are kept in `results/viewer/UA01/old_volleys_50mm_device/`).
+
+To let the user try any pattern, `viewer/mrg_fibre.js` ports the MRG fibre of `src/block/mrg_fibre.py` to JavaScript (same
+equations, node channels of AXNODE.mod, double cable with the periaxonal layer, backward Euler 5 µs, channel states advanced with
+the new voltage as NEURON's staggered scheme does) and `index.html` runs it for ~400 fibres on Web Workers. Validation
+(`scripts/validate_mrg_js.py`, figure `results/block/validate_mrg_js.png`) on the same FEM potentials: conduction velocity of a
+10 µm fibre 51.3 m/s (NEURON) and 51.3 m/s (JS); 240 cathodic thresholds (8 contacts x 30 fibres of all fascicles) JS/NEURON = 1.000
+with identical ranks; storing the potential every internode/4 instead of every 50 µm changes no threshold; anodal 1 ms pulses of
+10-300 µA on 4 contact/fibre pairs: the same number of AP crossings (the anode fires the fibre from 100 µA in both). A first
+nodes-only (SENN-type) model was tried and rejected: it gave thresholds 12 times lower than NEURON and ranks that agreed only at
+0.69 (the periaxonal space and myelin of the double cable cannot be replaced by one calibration factor).
+
 ## 7. Limitations and next steps
 
 Final state (review of 2026-11-28). Conclusion of the five rounds of §6: **with this electrode and the
