@@ -189,7 +189,7 @@
       <button data-q="A" title="activating function: where fibres are depolarised (pushed towards firing)">AF+</button>
       <button data-q="N" title="activating function: where fibres are hyperpolarised (pattern only; e.g. block under an anode)">AF−</button>
     </div>
-    <label class="line" id="lCurrent">Current <input id="inI" type="number" min="0.01" step="any" value="1"><span class="val">µA</span></label>
+    <label class="line" id="lCurrent">Current <input id="inI" type="number" min="0.01" step="any" value="70"><span class="val">µA</span></label>
     <label class="line">Window lo <input id="rLo" type="range" min="0" max="0.98" step="0.01"><span class="val" id="vLo"></span></label>
     <label class="line">Window hi <input id="rHi" type="range" min="0.02" max="1" step="0.01"><span class="val" id="vHi"></span></label>
     <label class="line">Glow <input id="rOp" type="range" min="0.05" max="6" step="0.05" value="2"><span class="val" id="vOp"></span></label>
@@ -464,7 +464,7 @@ const Q_INFO = {
   N: { name: 'Activating function, hyperpolarisation', short: 'AF−' },
 };
 const state = {
-  siteId: null, heatOn: false, quantity: 'A', cmap: 'turbo', current_uA: 1,
+  siteId: null, heatOn: false, quantity: 'A', cmap: 'turbo', current_uA: 70,
   lo: { V: 0.25, E: 0.60, J: 0.60, A: 0.50, N: 0.50 }, hi: { V: 1, E: 1, J: 1, A: 1, N: 1 }, glow: 2, pulse: false,
   cut: 'none', cutZ: 0, cutAngle: 90, cutOffset: 0, flip: false, keepContacts: true,
   show: { nerve: true, fascicles: true, cuff: true, leads: true, contacts: true, labels: true }, fullLength: false,
@@ -1538,7 +1538,7 @@ function initUI() {
   document.querySelectorAll('#segQ button').forEach((b) => b.addEventListener('click', () => setQuantity(b.dataset.q)));
   $('inI').addEventListener('input', () => {
     const v = parseFloat($('inI').value);
-    if (v > 0) { state.current_uA = v; updateColorbar(); }
+    if (v > 0) { state.current_uA = v; updateColorbar(); syncLive(); }
   });
   $('rLo').addEventListener('input', () => {
     state.lo[state.quantity] = Math.min(+$('rLo').value, state.hi[state.quantity] - 0.02);
@@ -1721,6 +1721,7 @@ function currentFieldId() {
   return state.siteId != null && NV.fields[state.siteId] && NV.fields[state.siteId].bytes ? state.siteId : null;
 }
 function updateAll() {
+  try { syncLive(); } catch (e) { console.warn(e); }
   const fid = currentFieldId();
   const field = fid != null ? NV.fields[fid] : null;
   // a quantity the field does not have (J for a pattern, AF− for a single contact): fall back
@@ -1904,7 +1905,28 @@ async function initVolleys() {
    superposition as for the patterns). The work is spread over Web Workers. The AP events feed the same playback, chart and
    table as the NEURON volleys. Model and its comparison with NEURON: scripts/validate_mrg_js.py, docs/block.md.
    ====================================================================================== */
-const LIVE = { data: null, q: null, row: {}, busy: false };
+const LIVE = { data: null, q: null, row: {}, busy: false, ready: false, lastSync: '' };
+
+// ---- the panel on top drives the live simulation: single contact = cathode A at the chosen current; pattern table = every negative
+// entry is a cathode (A), every positive entry an anode (B). Any change of the selection re-runs the simulation (if 're-run' is on).
+let liveTimer = null;
+function scheduleLive() {
+  if (!$('cbLiveAuto').checked) return;
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => { if (LIVE.busy) LIVE.pending = true; else runLive(); }, 400);
+}
+function syncLive() {
+  if (!LIVE.data || !LIVE.ready) return;
+  const A = {}, B = {};
+  if (state.mode === 'pattern') { for (const [id, I] of patternEntries()) (I < 0 ? A : B)[id] = I; }
+  else if (state.siteId != null) A[state.siteId] = -Math.abs(state.current_uA);
+  const fmt = (o) => Object.entries(o).map(([k, v]) => `${k}:${v}`).join(',');
+  const a = fmt(A), b = fmt(B), key = a + '|' + b;
+  if (key === LIVE.lastSync) return;
+  LIVE.lastSync = key;
+  $('liveA').value = a; $('liveB').value = b;
+  scheduleLive();
+}
 
 async function initLive() {
   if (typeof MRGFibre === 'undefined') return;
@@ -1921,7 +1943,7 @@ async function initLive() {
   $('btnLiveRun').addEventListener('click', () => runLive());
   let autoTimer = null;                                          // re-run on every change (debounced), so that currents and contacts act at once
   for (const id of ['liveA', 'liveB', 'liveAw', 'liveAt', 'liveBt', 'liveBr', 'liveBd', 'liveBf', 'liveBmode', 'liveStride']) {
-    $(id).addEventListener('change', () => { if (!$('cbLiveAuto').checked) return; clearTimeout(autoTimer); autoTimer = setTimeout(() => { if (LIVE.busy) LIVE.pending = true; else runLive(); }, 400); });
+    $(id).addEventListener('change', scheduleLive);
   }
   const setMode = () => { $('liveBfWrap').hidden = $('liveBmode').value !== 'hf'; };
   $('liveBmode').addEventListener('change', setMode);
@@ -1945,6 +1967,7 @@ async function initLive() {
   // first run on opening, so that the propagation is visible at once: A = AS 2 cathode (-70 uA), every 3rd fibre (a few seconds)
   if (!urlParams.get('liveA') && !urlParams.get('liveRun')) { $('liveA').value = '2:-70'; $('liveStride').value = 3; $('liveAw').value = 100; $('liveAt').value = 1.2; runLive(); }
   if (urlParams.get('liveRun') === '1') runLive();
+  LIVE.ready = true;
 }
 
 // "2:-20, 44:10"  ->  {2: -20, 44: 10}  (µA; empty or 0 = off; unknown contacts ignored)
@@ -2158,6 +2181,7 @@ function prepVolley(v) {
   return v.prep;
 }
 
+let volSpriteHard = null;
 function volleyPointMaterial() {
   if (!volSprite) {                          // soft round dot
     const c = document.createElement('canvas');
@@ -2169,6 +2193,15 @@ function volleyPointMaterial() {
     g.fillStyle = grd;
     g.fillRect(0, 0, 64, 64);
     volSprite = new THREE.CanvasTexture(c);
+  }
+  if (VOL.cur && VOL.cur.name === 'live') {                 // live run: small crisp dots (one AP = one dot at its fibre), no glow
+    if (!volSpriteHard) {
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 28, 0, 2 * Math.PI); g.fill();
+      volSpriteHard = new THREE.CanvasTexture(c);
+    }
+    return new THREE.PointsMaterial({ size: 0.12, sizeAttenuation: true, map: volSpriteHard, vertexColors: true, transparent: true,
+      alphaTest: 0.3, depthWrite: false });
   }
   return new THREE.PointsMaterial({ size: 0.22, sizeAttenuation: true, map: volSprite, vertexColors: true,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -2340,14 +2373,16 @@ function drawVolleyWave() {
 function buildVolleyBase() {
   if (!VOL.cur) return;
   if (VOL.base) { VOL.group.remove(VOL.base); VOL.base.geometry.dispose(); VOL.base = null; }
-  if (!VOL.quiet) return;
+  const live = VOL.cur.name === 'live';                     // live run: only the fibres that fire are drawn (no background of all fibres)
+  if (!VOL.quiet && !live) return;
   const v = VOL.cur, P = v.prep, half = viewHalf();
   const z0 = Math.max(v.z_nodes[0], -half), z1 = Math.min(v.z_nodes[P.nN - 1], half);
   const pos = [], col = [];
   for (let f = 0; f < P.nF; f++) {
     const k = v.fibres.fascicle[f];
     if (VOL.targetOnly && v.target != null && k !== v.target) continue;
-    const c = P.rgb[k], w = P.active[f] ? 0.06 : 0.012;     // additive: hundreds of lines overlap in the view
+    if (live && !P.active[f]) continue;
+    const c = P.rgb[k], w = P.active[f] ? (live ? 0.35 : 0.06) : 0.012;     // additive: hundreds of lines overlap in the view
     pos.push(v.fibres.x[f], v.fibres.y[f], z0, v.fibres.x[f], v.fibres.y[f], z1);
     col.push(c[0] * w, c[1] * w, c[2] * w, c[0] * w, c[1] * w, c[2] * w);
   }
@@ -2385,6 +2420,7 @@ function drawVolleyFrame() {
   const v = VOL.cur;
   if (!v || !VOL.points) return;
   const P = v.prep, t = VOL.t, half = viewHalf();
+  const liveRun = v.name === 'live', tau = liveRun ? 0.03 : VOL_TAU, gain = liveRun ? 1.0 : 1.5;   // live: an AP is a dot, not a glow
   const col = VOL.points.geometry.attributes.color.array;
   const prof = {};
   P.fasList.forEach((k) => { prof[k] = new Float32Array(P.nN); });
@@ -2398,12 +2434,12 @@ function drawVolleyFrame() {
         for (let j = P.cnt[idx]; j < P.cnt[idx + 1]; j++) {
           const d = t - P.times[j];
           if (d < 0) break;                                   // times are sorted
-          a = Math.max(a, Math.exp(-d / VOL_TAU));
+          a = Math.max(a, Math.exp(-d / tau));
           if (d < VOL_WINDOW) prof[k][n] += 1;
         }
       }
       if (hide || Math.abs(v.z_nodes[n]) > half) a = 0;
-      col[3 * idx] = 1.5 * c[0] * a; col[3 * idx + 1] = 1.5 * c[1] * a; col[3 * idx + 2] = 1.5 * c[2] * a;
+      col[3 * idx] = gain * c[0] * a; col[3 * idx + 1] = gain * c[1] * a; col[3 * idx + 2] = gain * c[2] * a;
     }
   }
   VOL.points.geometry.attributes.color.needsUpdate = true;
