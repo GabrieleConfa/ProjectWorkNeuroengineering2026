@@ -2087,7 +2087,7 @@ async function runLive() {
     const sel = $('selVolley');
     if (![...sel.options].some((o) => o.value === 'live')) { const o = document.createElement('option'); o.value = 'live'; o.textContent = 'live simulation'; sel.appendChild(o); }
     VOL.list = Object.keys(NV.volleys);
-    if (!LIVE.ran) { LIVE.ran = true; VOL.colour = 'fascicle'; $('selVColour').value = 'fascicle'; }   // each fascicle's APs in its own colour
+    if (!LIVE.ran) { LIVE.ran = true; VOL.colour = 'fascicle'; $('selVColour').value = 'fascicle'; VOL.style = 'dots'; $('selVStyle').value = 'dots'; }   // dots: each AP at the position of its own fibre, inside its fascicle   // each fascicle's APs in its own colour
     selectVolley('live');
     showVolley(true);
     VOL.t = v.tStart;
