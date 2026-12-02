@@ -69,6 +69,7 @@
   #panel section:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
   /* one control per line: label | input | value with unit (fixed 70 px label column) */
   label.line { display: grid; grid-template-columns: 70px 1fr auto; align-items: center; gap: 6px; margin: 4px 0; }
+  #volleyInfo tr.dim { opacity: .5; }
   .lrow { display: flex; align-items: center; gap: 5px; margin: 5px 0; flex-wrap: wrap; color: var(--text); }
   .lrow input[type=number] { width: 4.2em; } .lrow input[type=text] { flex: 1; min-width: 7em; box-sizing: border-box; background: #0b1016; color: var(--text); border: 1px solid var(--line, #2a3340); border-radius: 4px; padding: 3px 5px; }
   label.line span.val { color: var(--muted); min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -208,11 +209,11 @@
       before A; APs are scored outside the field, at the far ends). Result: the volley panel
       below (APs travelling inside their fascicles, table per fascicle, chart).</div>
     <div class="lrow"><b>A</b> stimulus <input id="liveA" type="text" placeholder="2:-20" title="contacts and currents of the stimulus, e.g. 2:-20 or 2:-15,3:-15"></div>
-    <div class="lrow">pulse <input id="liveAw" type="number" min="5" step="5" value="50"> µs, at <input id="liveAt" type="number" min="0" step="0.1" value="0.5"> ms</div>
+    <div class="lrow">pulse <input id="liveAw" type="number" min="5" step="5" value="50"> µs, at <input id="liveAt" type="number" min="0" step="0.1" value="1.2"> ms</div>
     <div class="lrow"><b>B</b> block <input id="liveB" type="text" placeholder="38:30,44:30" title="contacts and currents of the block, e.g. 38:30,44:30 (anodes); in kHz mode the current is the amplitude of the sinusoid"></div>
     <div class="lrow">waveform <select id="liveBmode" title="slow pulse: ramps and a plateau (DC); kHz: high-frequency sinusoid (KHFAC), the established conduction block"><option value="dc">slow pulse (DC)</option><option value="hf">kHz sinusoid</option></select>
       <span id="liveBfWrap" hidden><input id="liveBf" type="number" min="1" step="1" value="20"> kHz</span></div>
-    <div class="lrow">from <input id="liveBt" type="number" min="0" step="0.1" value="0.2"> ms, ramp <input id="liveBr" type="number" min="0" step="0.1" value="0.3"> ms, hold <input id="liveBd" type="number" min="0.05" step="0.1" value="1"> ms</div>
+    <div class="lrow">from <input id="liveBt" type="number" min="0" step="0.1" value="0.2"> ms, ramp <input id="liveBr" type="number" min="0" step="0.1" value="0.3"> ms, hold <input id="liveBd" type="number" min="0.05" step="0.1" value="2"> ms</div>
     <div class="lrow">presets <button id="btnPreHF1" title="kHz block on contact 29 (500 µA, 20 kHz) against a stimulus on AS2 (−70 µA): F7 blocked toward the muscle with the brain side kept, F1/F2 only partly (every 3rd fibre). 1000 µA blocks every fibre, both directions">HF 1 contact</button>
       <button id="btnPreHF2" title="kHz block, bipolar between the rings at +4.3 and +10.3 mm (300 µA, 20 kHz): F2 blocked, F1 mostly, brain side of F2 also blocked">HF 2 rings</button>
       <button id="btnPreCat1" title="CATHODIC block: contact 29 as a long cathode (−300 µA, 14 ms) against A on AS2: the AP of A is blocked toward the muscle (15 of 15 fibres), the brain side is kept; the nerve fires once when the block switches on (onset)">Cathode block</button>
@@ -223,6 +224,7 @@
       <button id="btnLiveFromPat" title="copy the pattern table into A (Shift: into B)">← pattern</button>
       <button id="btnLiveRun">▶ Simulate</button>
     </div>
+    <div class="checks"><label title="re-run the simulation by itself whenever you change a contact, a current or a time (a few seconds)"><input type="checkbox" id="cbLiveAuto" checked> re-run when I change something</label></div>
     <div class="checks"><label title="also simulate A alone and report how many of its APs the block B stopped"><input type="checkbox" id="cbLiveRef" checked> block analysis (extra run without B)</label></div>
     <div class="hint" id="liveInfo"></div>
   </section>
@@ -1915,6 +1917,10 @@ async function initLive() {
   d.contacts.forEach((c, k) => { LIVE.row[c] = k; });
   $('liveSec').hidden = false; $('btnLiveRun').disabled = false; $('liveInfo').textContent = 'Ready: choose A / B (or a preset) and press Simulate.';
   $('btnLiveRun').addEventListener('click', () => runLive());
+  let autoTimer = null;                                          // re-run on every change (debounced), so that currents and contacts act at once
+  for (const id of ['liveA', 'liveB', 'liveAw', 'liveAt', 'liveBt', 'liveBr', 'liveBd', 'liveBf', 'liveBmode', 'liveStride']) {
+    $(id).addEventListener('change', () => { if (!$('cbLiveAuto').checked) return; clearTimeout(autoTimer); autoTimer = setTimeout(() => { if (LIVE.busy) LIVE.pending = true; else runLive(); }, 400); });
+  }
   const setMode = () => { $('liveBfWrap').hidden = $('liveBmode').value !== 'hf'; };
   $('liveBmode').addEventListener('change', setMode);
   // verified presets (scripts/block_hfac_fem.py, MRG fibre, 30 mm device): A = AS2 -70 uA at 16 ms; kHz block from 0.2 ms
@@ -1924,7 +1930,7 @@ async function initLive() {
   $('btnPreHF2').addEventListener('click', () => preset('2:-70', '25:50,26:50,27:50,28:50,29:50,30:50,43:-50,44:-50,45:-50,46:-50,47:-50,48:-50', 'hf', 20, 2, 18, 16));
   $('btnPreCat1').addEventListener('click', () => preset('2:-70', '29:-300', 'dc', 20, 1, 14, 7.2));
   $('btnPreCat2').addEventListener('click', () => preset('2:-70', '25:-300,26:-300,27:-300,28:-300,29:-300,30:-300', 'dc', 20, 1, 14, 7.2));
-  $('btnPreDC').addEventListener('click', () => { $('liveA').value = '2:-70'; $('liveB').value = ''; $('liveBmode').value = 'dc'; $('liveAw').value = 100; $('liveAt').value = 0.5; setMode(); });
+  $('btnPreDC').addEventListener('click', () => { $('liveA').value = '2:-70'; $('liveB').value = ''; $('liveBmode').value = 'dc'; $('liveAw').value = 100; $('liveAt').value = 1.2; $('liveBd').value = 2; setMode(); });
   $('btnLiveFromPat').addEventListener('click', (ev) => {
     const txt = patternEntries().map(([id, I]) => `${id}:${I}`).join(',');
     $(ev.shiftKey ? 'liveB' : 'liveA').value = txt;
@@ -1932,7 +1938,7 @@ async function initLive() {
   for (const k of ['liveA', 'liveB']) if (urlParams.get(k)) $(k).value = urlParams.get(k);   // ?liveA=2:-20&liveB=38:30,44:30
   if (urlParams.get('liveStride')) $('liveStride').value = urlParams.get('liveStride');
   // first run on opening, so that the propagation is visible at once: A = AS 2 cathode (-70 uA), every 3rd fibre (a few seconds)
-  if (!urlParams.get('liveA') && !urlParams.get('liveRun')) { $('liveA').value = '2:-70'; $('liveStride').value = 3; $('liveAw').value = 100; $('liveAt').value = 0.5; runLive(); }
+  if (!urlParams.get('liveA') && !urlParams.get('liveRun')) { $('liveA').value = '2:-70'; $('liveStride').value = 3; $('liveAw').value = 100; $('liveAt').value = 1.2; runLive(); }
   if (urlParams.get('liveRun') === '1') runLive();
 }
 
@@ -2076,7 +2082,7 @@ async function runLive() {
           if (refM.has(f)) { nref++; if (reachM.has(f)) still++; } else if (reachM.has(f)) extra++;
           if (refB.has(f)) { brainRef++; if (reachB.has(f)) brainStill++; }
         });
-        if (nref || extra || brainRef || onset) rows.push(`<tr><td>F${k}</td><td>A alone → muscle ${nref}</td><td class="${still ? 'hi' : ''}">with B ${still}</td>` +
+        rows.push(`<tr><td>F${k}</td><td>A alone → muscle ${nref}</td><td class="${still ? 'hi' : ''}">with B ${still}</td>` +
           `<td>blocked ${nref ? Math.round(100 * (nref - still) / nref) : 0}%</td><td>extra ${extra}</td><td>brain ${brainRef}→${brainStill}</td>${hasB ? `<td>onset ${onset}/${ntot}</td>` : ''}</tr>`);
       }
       msg = '<b>Block analysis</b> (fibres reaching the muscle end: A alone → with B; extra = fibres fired by B itself; brain = sensation, A alone → with B' + '; onset = fibres that B itself sends to the muscle before A (the block switching on)' + '):' +
@@ -2096,6 +2102,7 @@ async function runLive() {
     $('liveInfo').textContent = `${v.events.f.length} AP events; ${new Set(v.events.f).size} of ${fibres.length} simulated fibres fire. Playing…`;
   } catch (e) { console.error(e); $('liveInfo').textContent = 'Simulation failed: ' + e.message; }
   LIVE.busy = false; $('btnLiveRun').disabled = false;
+  if (LIVE.pending) { LIVE.pending = false; runLive(); }
 }
 
 // nerve time per second of screen time [ms/s]: slider 0..1 -> 0.02 ... 2 ms/s (log)
@@ -2140,7 +2147,9 @@ function prepVolley(v) {
   // time bins (0.05 ms) in which an AP is travelling (+-0.15 ms): the live playback fast-forwards the idle stretches
   const nB = Math.max(1, Math.ceil((v.tEnd - v.tStart) / 0.05)), busy = new Uint8Array(nB);
   for (let e = 0; e < nE; e++) { const b = Math.floor((E.t[e] - v.tStart) / 0.05); for (let d = -3; d <= 3; d++) if (b + d >= 0 && b + d < nB) busy[b + d] = 1; }
-  v.prep = { nF, nN, cnt, times, brainT, muscleT, active, fasList, nPer, recruited, yMax, rgb, busy };
+  const firstT = {}; fasList.forEach((k) => { firstT[k] = Infinity; });                  // earliest AP of each fascicle (latency)
+  for (let e = 0; e < nE; e++) { const k = fas[E.f[e]]; if (E.t[e] < firstT[k]) firstT[k] = E.t[e]; }
+  v.prep = { nF, nN, cnt, times, brainT, muscleT, active, fasList, nPer, recruited, yMax, rgb, busy, firstT };
   return v.prep;
 }
 
@@ -2425,13 +2434,13 @@ function updateVolleyPanel() {
       if (Number.isFinite(P.brainT[f])) nbEnd++;
       if (Number.isFinite(P.muscleT[f])) nmEnd++;
     }
-    if (!nbEnd && !nmEnd && !P.recruited[k]) return;          // fascicles that never fire: not listed
-    const pc = (x) => `${Math.round(100 * x / P.nPer[k])}%`;
-    rows.push(`<tr><td>F${k}${k === v.target ? '★' : ''}</td><td>brain ${nb} (${pc(nb)})</td>` +
-      `<td class="${nm / P.nPer[k] >= 0.1 ? 'hi' : ''}">muscle ${nm} (${pc(nm)})</td><td>of ${P.nPer[k]}</td></tr>`);
+    const pc = (x) => `${Math.round(100 * x / P.nPer[k])}%`;                  // every fascicle is listed, also those that do not fire
+    const lat = Number.isFinite(P.firstT[k]) ? `first AP ${P.firstT[k].toFixed(2)} ms` : 'does not fire';
+    rows.push(`<tr class="${P.recruited[k] ? '' : 'dim'}"><td>F${k}${k === v.target ? '★' : ''}</td><td>fired ${P.recruited[k]}/${P.nPer[k]}</td><td>${lat}</td><td>brain ${nb} (${pc(nb)})</td>` +
+      `<td class="${nm / P.nPer[k] >= 0.1 ? 'hi' : ''}">muscle ${nm} (${pc(nm)})</td></tr>`);
   });
   $('volleyInfo').innerHTML = (v.note ? `${v.note}<br>` : '') +
-    'Fibres that delivered an AP so far (★ target; orange = 10 % or more reached the muscle):' +
+    'All fascicles: fibres that fired (whole run), time of the first AP, and fibres that delivered an AP to the brain / muscle end so far (★ target; orange = 10 % or more reached the muscle):' +
     `<table>${rows.join('') || '<tr><td>no fibre fires in this run</td></tr>'}</table>`;
 }
 
