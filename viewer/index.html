@@ -1927,6 +1927,10 @@ function syncLive() {
   if (key === LIVE.lastSync) return;
   LIVE.lastSync = key;
   $('liveA').value = a; $('liveB').value = b;
+  // anodes of the pattern = slow DC block B (ramp 0.3 ms, plateau 2 ms from 0.5 ms); A is applied 1.3 ms after the plateau starts,
+  // when the fibres have recovered from the onset volley of the block (earlier, the onset makes them refractory and A cannot fire)
+  $('liveBmode').value = 'dc'; $('liveBt').value = 0.2; $('liveBr').value = 0.3; $('liveBd').value = 2;
+  $('liveAw').value = 100; $('liveAt').value = b ? 1.8 : 1.2;
   scheduleLive();
 }
 
@@ -2088,17 +2092,22 @@ async function runLive() {
     const ev = await simulateFibres(profs, shapes, tStop, fibres, hasA && hasB ? 'A + B' : (hasA ? 'A' : 'B'));
     // the switch-on of B (onset) is not drawn unless asked: the APs that B alone produces are removed from the picture
     // (the block analysis and the "onset" column still use every AP)
-    let evShow = ev;
-    if (hasA && hasB && !$('cbLiveOnset').checked) {
+    let evShow = ev, evClean = ev;
+    if (hasA && hasB) {
       const bOnly = await simulateFibres([profB], [shB], tStop, fibres, 'B alone (its switch-on is hidden)');
-      const key = new Map();
-      for (let k = 0; k < bOnly.f.length; k++) { const id = bOnly.f[k] * 4096 + bOnly.n[k]; if (!key.has(id)) key.set(id, []); key.get(id).push(bOnly.t[k]); }
+      const aOnly = ref || await simulateFibres([profA], [shA], tStop, fibres, 'A alone');
+      const mkKey = (e) => { const m = new Map(); for (let k = 0; k < e.f.length; k++) { const id = e.f[k] * 4096 + e.n[k]; if (!m.has(id)) m.set(id, []); m.get(id).push(e.t[k]); } return m; };
+      const key = mkKey(bOnly), keyA = mkKey(aOnly);
       evShow = { f: [], n: [], t: [] };
       for (let k = 0; k < ev.f.length; k++) {
-        const ts = key.get(ev.f[k] * 4096 + ev.n[k]);
-        if (ts && ts.some((x) => Math.abs(x - ev.t[k]) < 0.03)) continue;
+        const ts = [].concat(...[-2, -1, 0, 1, 2].map((dn) => key.get(ev.f[k] * 4096 + ev.n[k] + dn) || []));   // +-2 nodes: the onset AP is born one node apart when A is added
+        const tsA = keyA.get(ev.f[k] * 4096 + ev.n[k]);
+        const fromA = tsA && tsA.some((x) => ev.t[k] - x > -0.05 && ev.t[k] - x < 0.6);          // the AP of the stimulus itself (possibly delayed)
+        if (!fromA && ts && ts.some((x) => Math.abs(x - ev.t[k]) < 0.4)) continue;   // the AP born at the switch-on of B
         evShow.f.push(ev.f[k]); evShow.n.push(ev.n[k]); evShow.t.push(ev.t[k]);
       }
+      evClean = evShow;
+      if ($('cbLiveOnset').checked) evShow = ev;
     }
     // remap to the simulated fibres
     const pos = new Map(fibres.map((f, k) => [f, k]));
@@ -2117,8 +2126,8 @@ async function runLive() {
     // block analysis: per fascicle, fibres that A alone sends to the muscle, and how many still do with B
     // block B: its own onset (before A) is reported apart; only APs after A count as 'reaching'
     const tMin = hasA && hasB ? tA : -Infinity;
-    const evAll = remap(ev);
-    const reachM = firedAt(evAll, nodeMuscle, tMin), reachB = firedAt(evAll, nodeBrain, tMin), onsetM = hasA && hasB ? firedAt(evAll, nodeMuscle, -Infinity, tA) : new Set();
+    const evAll = remap(evClean), evOn = remap(ev);   // arrivals are scored without the APs that B itself launches (switch-on/off of the block)
+    const reachM = firedAt(evAll, nodeMuscle, tMin), reachB = firedAt(evAll, nodeBrain, tMin), onsetM = hasA && hasB ? firedAt(evOn, nodeMuscle, -Infinity, tA) : new Set();
     let msg = '';
     if (ref) {
       const r = remap(ref), refM = firedAt(r, nodeMuscle, tMin), refB = firedAt(r, nodeBrain, tMin), rows = [];
