@@ -30,6 +30,7 @@ import anode_design as ad  # noqa: E402
 import validate_mrg_js as vj  # noqa: E402
 
 H5, PAR, DIAM = vj.H5, vj.PAR, vj.DIAM
+T_A = 1.2                                          # ms: A is launched while the block B is on its plateau
 
 
 def main():
@@ -64,14 +65,14 @@ def main():
     fib = np.unique(np.concatenate([tgt, samp]))
     # ---- 2. reference: which fibres A fires and sends to the muscle ----------------------------------------------------------
     def drive_job(q, drives):
-        return {"kind": "run", "drives": drives, "fibre": q, "tStop_ms": 5.0}
+        return {"kind": "run", "drives": drives, "fibre": q, "tStop_ms": 6.0}
     profs = {"a": np.concatenate([V[row[2], i].astype(float) for i in fib]).tolist()}
     nm = int(np.argmin(np.abs(zn - 0.029)))
     nb = int(np.argmin(np.abs(zn + 0.029)))
     ref = vj.run_js({**base, "nZ": len(z), "zProf_mm": (z * 1e3).tolist(), "profiles": profs,
-                     "jobs": [drive_job(q, [{"profile": "a", "pulses": [[0.5, 0.55, -I_A]]}]) for q in range(len(fib))]}, "ex_ref")
-    def reached(ev, n):
-        return any(nn == n for nn in ev["n"])
+                     "jobs": [drive_job(q, [{"profile": "a", "pulses": [[T_A, T_A + 0.05, -I_A]]}]) for q in range(len(fib))]}, "ex_ref")
+    def reached(ev, n):                                  # only APs after A: those born at the flanks of B during its ramp do not count
+        return any(nn == n and t > T_A for nn, t in zip(ev["n"], ev["t"]))
     fired_to_muscle = np.array([reached(e, nm) for e in ref])
     is_t = np.isin(fib, tgt)
     print(f"A alone: {int((fired_to_muscle & is_t).sum())} of {int(is_t.sum())} target fibres reach the muscle end;"
@@ -95,9 +96,9 @@ def main():
                 profB = {**profs, **bprof}
                 # currents: scale of the largest contact (A) 5 ... 400 uA
                 for s in (5e-6, 10e-6, 20e-6, 40e-6, 80e-6, 160e-6, 320e-6):
-                    stair = [[0.2 + 0.3 * j / 6, 0.2 + 0.3 * (j + 1) / 6, s * (j + 1) / 6] for j in range(6)] + [[0.5, 1.5, s]] + \
-                            [[1.5 + 0.3 * j / 6, 1.5 + 0.3 * (j + 1) / 6, s * (6 - j - 1) / 6] for j in range(6)]
-                    jobs = [drive_job(q, [{"profile": "a", "pulses": [[0.5, 0.55, -I_A]]}, {"profile": "b", "pulses": stair}]) for q in tfib_idx]
+                    stair = [[0.2 + 0.3 * j / 6, 0.2 + 0.3 * (j + 1) / 6, s * (j + 1) / 6] for j in range(6)] + [[0.5, 2.5, s]] + \
+                            [[2.5 + 0.3 * j / 6, 2.5 + 0.3 * (j + 1) / 6, s * (6 - j - 1) / 6] for j in range(6)]
+                    jobs = [drive_job(q, [{"profile": "a", "pulses": [[T_A, T_A + 0.05, -I_A]]}, {"profile": "b", "pulses": stair}]) for q in tfib_idx]
                     jobs += [drive_job(q, [{"profile": "b", "pulses": stair}]) for q in range(len(fib))]
                     out = vj.run_js({**base, "nZ": len(z), "zProf_mm": (z * 1e3).tolist(), "profiles": profB, "jobs": jobs}, "ex_b")
                     with_b = out[:len(tfib_idx)]; alone = out[len(tfib_idx):]

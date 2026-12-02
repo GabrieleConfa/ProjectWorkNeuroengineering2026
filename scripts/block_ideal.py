@@ -25,7 +25,7 @@ zn = ad.node_positions(10.0, 0.068, -10.3e-3)
 z = np.linspace(-34.5, 34.5, 1381)
 base = {"nNodes": len(zn), "diam": 10.0, "zFirstNode_mm": float(zn[0] * 1e3), "nZ": len(z), "zProf_mm": z.tolist()}
 nm = int(np.argmin(np.abs(zn - 0.025)))
-def reach(ev, n): return any(k == n for k in ev["n"])
+def reach(ev, n, t_min=-1.0): return any(k == n and t > t_min for k, t in zip(ev["n"], ev["t"]))   # only APs after t_min: those born at the flanks of the anode during its ramp are not the volley of A
 for r in (0.4,):
     prof = {"a": pot(z * 1e-3, -20e-3, r * 1e-3).tolist(), "b": (sum(pot(z * 1e-3, zs * 1e-3, r * 1e-3) for zs in LINE) / len(LINE)).tolist()}
     # cathode threshold for a 0.1 ms pulse at z=-20
@@ -33,15 +33,15 @@ for r in (0.4,):
           "tStop_ms": 4, "startA": 1e-5, "maxA": 1e-1, "tol": 0.02}]}, "id")[0]
     IA = 1.5 * th
     print(f"\nr = {r} mm: cathode threshold (0.1 ms) {th*1e6:.0f} uA; stimulus A = {IA*1e6:.0f} uA", flush=True)
-    for name, wf in (("ramp 50 / plateau 20 ms", (50.0, 20.0)), ("ramp 200 / plateau 40 ms", (200.0, 40.0))):
-        for s in (0.2e-3, 0.5e-3, 1e-3, 2e-3, 5e-3, 10e-3):
+    for name, wf in (("ramp 1 / plateau 8 ms", (1.0, 8.0)), ("ramp 5 / plateau 10 ms", (5.0, 10.0))):
+        for s in (0.2e-3, 0.5e-3, 1e-3, 2e-3, 5e-3, 10e-3, 20e-3):
             t0 = 0.2; ramp, plat = wf
             tA = t0 + ramp + 1.0   # volley launched 1 ms after the plateau begins
             jobs = [{"kind": "run", "drives": [{"profile": "a", "pulses": step(tA, tA + 0.1, -IA)}, {"profile": "b", "pulses": trap(t0, ramp, plat, s)}],
-                     "fibre": 0, "tStop_ms": t0 + 2 * ramp + plat + 4, "dt_ms": 0.01},
-                    {"kind": "run", "drives": [{"profile": "b", "pulses": trap(t0, ramp, plat, s)}], "fibre": 0, "tStop_ms": t0 + 2 * ramp + plat + 4, "dt_ms": 0.01}]
+                     "fibre": 0, "tStop_ms": t0 + 2 * ramp + plat + 4, "dt_ms": 0.005},
+                    {"kind": "run", "drives": [{"profile": "b", "pulses": trap(t0, ramp, plat, s)}], "fibre": 0, "tStop_ms": t0 + 2 * ramp + plat + 4, "dt_ms": 0.005}]
             e_ab, e_b = vj.run_js({**base, "profiles": prof, "jobs": jobs}, "id")
             # anode: negative amplitude in "pulses" means cathodic in the driver (V = amp * prof) -> anode is +s with prof>0
-            print(f"  {name:26s} anode {s*1e3:5.1f} mA : A+B reaches the muscle: {reach(e_ab, nm)}   B alone fires: {len(e_b['t'])>0}"
+            print(f"  {name:26s} anode {s*1e3:5.1f} mA : A+B reaches the muscle (after A): {reach(e_ab, nm, tA)}   B alone fires: {len(e_b['t'])>0}"
                   f" (first at z = {zn[e_b['n'][int(np.argmin(e_b['t']))]]*1e3:.1f} mm)" if len(e_b['t']) else
-                  f"  {name:26s} anode {s*1e3:5.1f} mA : A+B reaches the muscle: {reach(e_ab, nm)}   B alone fires: False", flush=True)
+                  f"  {name:26s} anode {s*1e3:5.1f} mA : A+B reaches the muscle (after A): {reach(e_ab, nm, tA)}   B alone fires: False", flush=True)

@@ -1931,6 +1931,8 @@ async function initLive() {
   });
   for (const k of ['liveA', 'liveB']) if (urlParams.get(k)) $(k).value = urlParams.get(k);   // ?liveA=2:-20&liveB=38:30,44:30
   if (urlParams.get('liveStride')) $('liveStride').value = urlParams.get('liveStride');
+  // first run on opening, so that the propagation is visible at once: A = AS 2 cathode (-70 uA), every 3rd fibre (a few seconds)
+  if (!urlParams.get('liveA') && !urlParams.get('liveRun')) { $('liveA').value = '2:-70'; $('liveStride').value = 3; $('liveAw').value = 100; $('liveAt').value = 0.5; runLive(); }
   if (urlParams.get('liveRun') === '1') runLive();
 }
 
