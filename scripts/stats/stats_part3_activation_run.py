@@ -62,10 +62,20 @@ def af_at_nodes(V_fib: np.ndarray, z_m: np.ndarray, z_nodes: np.ndarray) -> np.n
 
 
 def calibrate_k(prof: dict, runner) -> float:
-    """k in threshold ~ k / AFmax, from the cached AS 2 thresholds (same fibre settings), median over fibres."""
-    th = pd.read_csv(ROOT / "results" / "block" / "volley" / "UA01_AS2_D10_thresholds.csv")["threshold_A"].to_numpy()
+    """k in threshold ~ k / AFmax (median over fibres), from AS 2 thresholds with the same fibre settings.
+
+    Uses the cache results/block/volley/ if it exists; otherwise (the cache belonged to the previous device length) the thresholds of
+    40 fibres evenly spread over the nerve are searched here (doubling from 50 uA); only the speed of the later searches depends on it."""
+    cache = ROOT / "results" / "block" / "volley" / "UA01_AS2_D10_thresholds.csv"
     c = list(prof["contact"]).index(2)
-    af = af_at_nodes(prof["V"][c], prof["z_m"], runner.fibre.z_node_m)
+    if cache.exists():
+        th = pd.read_csv(cache)["threshold_A"].to_numpy()
+        af = af_at_nodes(prof["V"][c], prof["z_m"], runner.fibre.z_node_m)
+    else:
+        fib = np.linspace(0, len(prof["fascicle"]) - 1, 40).astype(int)
+        jobs = [(int(i), {2: -1.0}, T_ON_S, 50e-6, T_ON_S + 50e-6 + T_AFTER_S, 50e-6, MAX_A, TOL) for i in fib]
+        th = np.asarray(runner.map(fibre_jobs.threshold_job, jobs, chunksize=2), dtype=float)
+        af = af_at_nodes(prof["V"][c][fib], prof["z_m"], runner.fibre.z_node_m)
     ok = np.isfinite(th)
     return float(np.median(th[ok] * af[ok]))
 

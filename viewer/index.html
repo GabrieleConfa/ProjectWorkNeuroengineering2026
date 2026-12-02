@@ -1901,14 +1901,16 @@ const LIVE = { data: null, q: null, row: {}, busy: false };
 
 async function initLive() {
   if (typeof MRGFibre === 'undefined') return;
-  try { await loadScript(DATA_DIR + 'fibres.js'); } catch (e) { return; }
+  $('liveSec').hidden = false; $('btnLiveRun').disabled = true;       // visible at once: the 7 MB of fibre data take a few seconds
+  $('liveInfo').textContent = 'Loading the fibre data (7 MB)… the buttons work in a few seconds.';
+  try { await loadScript(DATA_DIR + 'fibres.js'); } catch (e) { $('liveSec').hidden = true; return; }
   const d = NV.fibres;
-  if (!d) return;
+  if (!d) { $('liveSec').hidden = true; return; }
   const raw = await b64ToBytes(d.data, d.gz);
   LIVE.q = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
   LIVE.data = d;
   d.contacts.forEach((c, k) => { LIVE.row[c] = k; });
-  $('liveSec').hidden = false;
+  $('liveSec').hidden = false; $('btnLiveRun').disabled = false; $('liveInfo').textContent = 'Ready: choose A / B (or a preset) and press Simulate.';
   $('btnLiveRun').addEventListener('click', () => runLive());
   const setMode = () => { $('liveBfWrap').hidden = $('liveBmode').value !== 'hf'; };
   $('liveBmode').addEventListener('change', setMode);
