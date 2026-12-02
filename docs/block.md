@@ -415,6 +415,44 @@ with identical ranks; storing the potential every internode/4 instead of every 5
 nodes-only (SENN-type) model was tried and rejected: it gave thresholds 12 times lower than NEURON and ranks that agreed only at
 0.69 (the periaxonal space and myelin of the double cable cannot be replaced by one calibration factor).
 
+## 6c. Why a DC anode does not block, and the kHz block that does (2026-12-02)
+
+Question: the anode raises the firing threshold and the cathode lowers it, so a pattern of anodes should stop an action potential (AP).
+The first part is true and is what the model shows under every anode; the second is not, and the tests below say why
+(`scripts/block_diagnose.py`, `scripts/block_ideal.py`, `scripts/block_hfac_ideal.py`, `scripts/block_hfac_fem.py`; MRG fibre of
+`viewer/mrg_fibre.js`, validated against NEURON in 6b).
+
+**Where an anode fires the fibre.** With one anodic contact of the 30 mm device the first AP does not start under the contact
+but at the end of the sleeve (z = +15 mm, 10.7-13 mm from the contact, `block_diagnose.py`): the current leaves the insulating
+sleeve there and the potential bends (d²V/dz² = 26 mV/mm² per 40 uA against 8 under the contact). Lengthening the ramp
+(0.05 -> 10 ms) does not change this.
+
+**Idealised test, no sleeve** (point sources in an infinite medium, fibre 0.4 mm from the anode, `block_ideal.py`): the flanks
+of the anode (2-5 mm away) fire at about 0.2 mA, twice the cathodic threshold of a 0.1 ms pulse, while the volley is still not
+stopped; a row of 6 or 11 anodes over 10-20 mm moves the firing point but not the order; ramps of 50 and 200 ms (accommodation
+of the Na channels) change nothing. So for the MRG node the depolarisation that an anode necessarily produces next to its
+hyperpolarisation (the activating function integrates to zero along the nerve) fires the fibre before the hyperpolarisation is
+deep enough to stop a propagating AP. Anodal block exists in experiments, but with large electrodes, ms-s waveforms and currents the
+present contacts (0.04 mm², charge limit 8-40 nC) cannot deliver, and its onset firing is a known problem.
+
+**What blocks: a kHz sinusoid (KHFAC, the established conduction block).** The nodes under the field are held depolarised (mean
+Vm about -8 mV at 1 mA) and the AP cannot cross; the block is bidirectional and is preceded by an *onset volley* that reaches
+the ends. Ideal case: block at 0.1-0.15 mA (10-20 kHz), nothing below 0.07 mA. 30 mm device, A = AS2 -70 uA at 16 ms (sinusoid 20 kHz,
+ramp 2 ms, 0.2-22 ms; far nodes score the APs because under the field the membrane just follows the sinusoid):
+
+| pattern | amplitude | fibres fired by A that still reach the muscle | note |
+|---|---|---|---|
+| contact 29 | 0.5 mA | 6 of 15 (60 % blocked) | selective: F7 fully blocked toward the muscle, brain side kept |
+| contact 29 | 1 mA | 0 of 15 | both directions blocked |
+| rings at +4.3 / +10.3 mm, bipolar | 0.3 mA | 0 of 15 | |
+| every other case with A on, 0.05 mA | | 15 of 15 | below the block threshold |
+
+Between the thresholds the block is partial and depends on the distance of the fibre from the contacts, so it is fascicle selective
+in a window (preset buttons of the viewer). Limits: the onset volley (the whole nerve fires when the kHz is switched on: start it before
+the stimulus, a few ms are enough here), amplitude of the order of 1 mA at 1-3 V in this geometry, and the model is quasi-static
+FEM (the tissue is resistive at 20 kHz). Not measured: the thermal and charge safety of the kHz waveform, the real onset duration (here
+14 ms windows), other fibre diameters.
+
 ## 7. Limitations and next steps
 
 Final state (review of 2026-11-28). Conclusion of the five rounds of §6: **with this electrode and the

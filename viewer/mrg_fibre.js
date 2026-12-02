@@ -124,6 +124,7 @@
     const gna = 3.0, gnap = 0.01, gk = 0.08, gl = 0.007, ena = 50, ek = -90, el = -90, epas = -80;   // mho/cm2, mV
     const chans = opts.channels, nC = chans.length, nSteps = Math.round(tStop / dt);
     const events = { f: [], n: [], t: [] };
+    const trN = opts.traceNodes || [], trEvery = opts.traceEvery || 10; if (trN.length) events.trace = { t: [], v: trN.map(() => []) };
     const tmp = new Float64Array(8);
     // state
     const v = new Float64Array(N), w = new Float64Array(N);
@@ -133,7 +134,8 @@
     // block-tridiagonal work arrays: D' blocks (a b / b d, symmetric), their inverses and the modified right-hand sides
     const Ia = new Float64Array(N), Ib = new Float64Array(N), Id = new Float64Array(N), R1 = new Float64Array(N), R2 = new Float64Array(N);
     const amps = new Float64Array(nC), ampPrev = new Float64Array(nC);
-    const up = new Uint8Array(nN);
+    const mask = new Uint8Array(nN), hfMask_mV = opts.hfMask_mV === undefined ? 100 : opts.hfMask_mV;   // nodes under a strong kHz field: not scored
+    const up = new Uint8Array(nN), vThr = opts.vThr_mV === undefined ? 0 : opts.vThr_mV;   // spike detection level [mV]
     // linear interpolation weights from the profile samples to the compartment centres
     const zP = opts.zProf_mm, nZ = zP.length, seg = new Int32Array(N), frac = new Float64Array(N);
     for (let k = 0; k < N; k++) {
@@ -150,6 +152,13 @@
       if (big < 5e-5) continue;
       for (let c = 0; c < nC; c++) for (let n = 0; n < nZ; n++) Pc[c * nZ + n] = chans[c].prof[i * nZ + n];
       // initial state: v = -80 mV everywhere, gates at their steady state, w = 0
+      // nodes where a kHz channel (chans[c].hf) is so strong (> hfMask_mV: the membrane then swings by more than 100 mV) that they are not scored: there the potential follows the
+      // field (it crosses the detection level at every cycle) and is not an AP; APs are scored outside the field (the far nodes)
+      mask.fill(0);
+      for (let c = 0; c < nC; c++) if (chans[c].hf) for (let q = 0; q < nN; q++) {
+        const k = nodeIdx[q], j = seg[k], a = Pc[c * nZ + j] * (1 - frac[k]) + Pc[c * nZ + j + 1] * frac[k];
+        if (Math.abs(a) * 1e3 > hfMask_mV) mask[q] = 1;
+      }
       v.fill(-80); w.fill(0); e.fill(0); ePrev.fill(0); ampPrev.fill(0); up.fill(0);
       lookup(-80, tmp); mp.fill(tmp[0]); m.fill(tmp[2]); h.fill(tmp[4]); s.fill(tmp[6]);
       for (let step = 0; step < nSteps; step++) {
@@ -215,8 +224,9 @@
           h[q] += (tmp[4] - h[q]) * (1 - Math.exp(-dt / tmp[5]));
           s[q] += (tmp[6] - s[q]) * (1 - Math.exp(-dt / tmp[7]));
         }
+        if (trN.length && step % trEvery === 0) { events.trace.t.push(+t1.toFixed(4)); trN.forEach((q, a) => events.trace.v[a].push(+v[nodeIdx[q]].toFixed(2))); }
         for (let q = 0; q < nN; q++) {
-          const u = v[nodeIdx[q]] >= 0 ? 1 : 0;
+          const u = !mask[q] && v[nodeIdx[q]] >= vThr ? 1 : 0;
           if (u && !up[q]) { events.f.push(i); events.n.push(q); events.t.push(+t1.toFixed(4)); }
           up[q] = u;
         }

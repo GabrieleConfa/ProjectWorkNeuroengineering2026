@@ -201,12 +201,20 @@
     <div class="hint">Simulates the fibres of the nerve with the FEM potential of the contacts you choose: the MRG myelinated fibre
       (double cable, as in NEURON; same thresholds and anodal firing as NEURON on this nerve, see
       <code>scripts/validate_mrg_js.py</code>). Contacts as <code>id:µA</code>, negative = cathode, positive = anode.
-      <b>A</b> = stimulus (rectangular pulse), <b>B</b> = block (long pulse with ramps, e.g. anodes). Result: the volley panel
+      <b>A</b> = stimulus (rectangular pulse), <b>B</b> = block: a slow pulse with ramps (anodes raise the threshold of the fibres under them,
+      cathodes lower it; but a DC anode never blocked in the tests of docs/block.md: its flanks fire first) or a <b>kHz sinusoid</b> (the
+      conduction block of the literature: the nodes under the field are held depolarised; it fires an onset volley first, so start it a few ms
+      before A; APs are scored outside the field, at the far ends). Result: the volley panel
       below (APs travelling inside their fascicles, table per fascicle, chart).</div>
     <div class="lrow"><b>A</b> stimulus <input id="liveA" type="text" placeholder="2:-20" title="contacts and currents of the stimulus, e.g. 2:-20 or 2:-15,3:-15"></div>
     <div class="lrow">pulse <input id="liveAw" type="number" min="5" step="5" value="50"> µs, at <input id="liveAt" type="number" min="0" step="0.1" value="0.5"> ms</div>
-    <div class="lrow"><b>B</b> block <input id="liveB" type="text" placeholder="38:30,44:30" title="contacts and currents of the block, e.g. 38:30,44:30 (anodes)"></div>
+    <div class="lrow"><b>B</b> block <input id="liveB" type="text" placeholder="38:30,44:30" title="contacts and currents of the block, e.g. 38:30,44:30 (anodes); in kHz mode the current is the amplitude of the sinusoid"></div>
+    <div class="lrow">waveform <select id="liveBmode" title="slow pulse: ramps and a plateau (DC); kHz: high-frequency sinusoid (KHFAC), the established conduction block"><option value="dc">slow pulse (DC)</option><option value="hf">kHz sinusoid</option></select>
+      <span id="liveBfWrap" hidden><input id="liveBf" type="number" min="1" step="1" value="20"> kHz</span></div>
     <div class="lrow">from <input id="liveBt" type="number" min="0" step="0.1" value="0.2"> ms, ramp <input id="liveBr" type="number" min="0" step="0.1" value="0.3"> ms, hold <input id="liveBd" type="number" min="0.05" step="0.1" value="1"> ms</div>
+    <div class="lrow">presets <button id="btnPreHF1" title="kHz block on contact 29 (500 µA, 20 kHz) against a stimulus on AS2 (−70 µA): F7 blocked toward the muscle with the brain side kept, F1/F2 only partly (every 3rd fibre). 1000 µA blocks every fibre, both directions">HF 1 contact</button>
+      <button id="btnPreHF2" title="kHz block, bipolar between the rings at +4.3 and +10.3 mm (300 µA, 20 kHz): F2 blocked, F1 mostly, brain side of F2 also blocked">HF 2 rings</button>
+      <button id="btnPreDC" title="anode as a selectivity filter: A alone, then A + anode">A only</button></div>
     <div class="lrow" title="simulate every n-th fibre only (1 = all ≈ 400 fibres, about 20 s; larger = faster)">fibres: every <input id="liveStride" type="number" min="1" step="1" value="1"> th &nbsp; target fascicle <input id="liveTarget" type="number" min="1" step="1" placeholder="–" title="fascicle marked with a star in the table (optional)"></div>
     <div class="seg">
       <button id="btnLiveFromPat" title="copy the pattern table into A (Shift: into B)">← pattern</button>
@@ -1902,6 +1910,14 @@ async function initLive() {
   d.contacts.forEach((c, k) => { LIVE.row[c] = k; });
   $('liveSec').hidden = false;
   $('btnLiveRun').addEventListener('click', () => runLive());
+  const setMode = () => { $('liveBfWrap').hidden = $('liveBmode').value !== 'hf'; };
+  $('liveBmode').addEventListener('change', setMode);
+  // verified presets (scripts/block_hfac_fem.py, MRG fibre, 30 mm device): A = AS2 -70 uA at 16 ms; kHz block from 0.2 ms
+  const preset = (A, B, mode, f, r, hold, tA) => { $('liveA').value = A; $('liveB').value = B; $('liveBmode').value = mode; $('liveBf').value = f;
+    $('liveBt').value = 0.2; $('liveBr').value = r; $('liveBd').value = hold; $('liveAt').value = tA; $('liveAw').value = 100; setMode(); };
+  $('btnPreHF1').addEventListener('click', () => preset('2:-70', '29:500', 'hf', 20, 2, 18, 16));
+  $('btnPreHF2').addEventListener('click', () => preset('2:-70', '25:50,26:50,27:50,28:50,29:50,30:50,43:-50,44:-50,45:-50,46:-50,47:-50,48:-50', 'hf', 20, 2, 18, 16));
+  $('btnPreDC').addEventListener('click', () => { $('liveA').value = '2:-70'; $('liveB').value = ''; $('liveBmode').value = 'dc'; $('liveAw').value = 100; $('liveAt').value = 0.5; setMode(); });
   $('btnLiveFromPat').addEventListener('click', (ev) => {
     const txt = patternEntries().map(([id, I]) => `${id}:${I}`).join(',');
     $(ev.shiftKey ? 'liveB' : 'liveA').value = txt;
@@ -1934,6 +1950,12 @@ function channelProfile(cur) {
 
 // pulse shapes (0..1): rectangular, or trapezoid with ramps; the same functions run in the workers (shapeFn is stringified)
 function shapeFn(sh) {
+  if (sh.type === 'sine') return (t) => {                       // kHz sinusoid with linear ramps (rise = fall), sh.f in kHz = cycles/ms
+    const T = 2 * sh.rise + sh.hold;
+    if (t < sh.t0 || t > sh.t0 + T) return 0;
+    const env = Math.min(1, sh.rise > 0 ? (t - sh.t0) / sh.rise : 1, sh.rise > 0 ? (sh.t0 + T - t) / sh.rise : 1);
+    return env * Math.sin(2 * Math.PI * sh.f * (t - sh.t0));
+  };
   if (sh.type === 'rect') return (t) => (t >= sh.t0 && t < sh.t0 + sh.w ? 1 : 0);
   return (t) => {
     if (t < sh.t0 || t > sh.t0 + sh.rise + sh.hold + sh.fall) return 0;
@@ -1948,15 +1970,15 @@ const MRG = (${MRGFibre.workerSource})();
 ${shapeFn.toString()}
 self.onmessage = (ev) => {
   const m = ev.data;
-  const channels = m.profs.map((p, i) => ({ prof: p, amp: shapeFn(m.shapes[i]) }));
+  const channels = m.profs.map((p, i) => ({ prof: p, amp: shapeFn(m.shapes[i]), hf: m.shapes[i].type === 'sine' }));
   const r = MRG.run({ nFibres: m.nFibres, nNodes: m.nNodes, channels, tStop_ms: m.tStop, diam_um: m.diam, zProf_mm: m.zProf,
-                      zFirstNode_mm: m.zFirst, fibres: m.fibres, maxAmps: m.profs.map(() => 1) });
+                      zFirstNode_mm: m.zFirst, fibres: m.fibres, maxAmps: m.profs.map(() => 1), dt_ms: m.dt, vThr_mV: m.vThr });
   self.postMessage({ events: r.events, n: m.fibres.length });
 };`;
 
 // Simulate the listed fibres with the given channels on a pool of Web Workers (or in this thread if workers are not available).
 async function simulateFibres(profs, shapes, tStop, fibres, label) {
-  const d = LIVE.data, ev = { f: [], n: [], t: [] }, base = { profs, shapes, tStop, diam: d.diam_um, nFibres: d.nFibres, nNodes: d.nNodes, zProf: d.zProf_mm, zFirst: d.zFirstNode_mm };
+  const d = LIVE.data, ev = { f: [], n: [], t: [] }, hf = shapes.some((q) => q.type === 'sine'), base = { dt: hf ? 0.002 : undefined, vThr: hf ? 20 : 0, profs, shapes, tStop, diam: d.diam_um, nFibres: d.nFibres, nNodes: d.nNodes, zProf: d.zProf_mm, zFirst: d.zFirstNode_mm };
   const queue = []; for (let i = 0; i < fibres.length; i += 4) queue.push(fibres.slice(i, i + 4));
   let done = 0; const total = fibres.length, add = (r) => { for (let k = 0; k < r.f.length; k++) { ev.f.push(r.f[k]); ev.n.push(r.n[k]); ev.t.push(r.t[k]); } };
   const progress = () => { $('liveInfo').textContent = `${label}: ${done} / ${total} fibres…`; };
@@ -1978,10 +2000,10 @@ async function simulateFibres(profs, shapes, tStop, fibres, label) {
       workers.forEach((w) => { w.onerror = (e) => reject(new Error(e.message || 'worker error')); active++; next(w); });
     }).finally(() => workers.forEach((w) => w.terminate()));
   } else {
-    const channels = profs.map((p, i) => ({ prof: p, amp: shapeFn(shapes[i]) }));
+    const channels = profs.map((p, i) => ({ prof: p, amp: shapeFn(shapes[i]), hf: shapes[i].type === 'sine' }));
     while (queue.length) {
       const job = queue.shift();
-      add(MRGFibre.run({ nFibres: d.nFibres, nNodes: d.nNodes, channels, tStop_ms: tStop, diam_um: d.diam_um, zProf_mm: d.zProf_mm, zFirstNode_mm: d.zFirstNode_mm, fibres: job, maxAmps: profs.map(() => 1) }).events);
+      add(MRGFibre.run({ nFibres: d.nFibres, nNodes: d.nNodes, channels, tStop_ms: tStop, diam_um: d.diam_um, zProf_mm: d.zProf_mm, zFirstNode_mm: d.zFirstNode_mm, fibres: job, maxAmps: profs.map(() => 1), dt_ms: base.dt, vThr_mV: base.vThr }).events);
       done += job.length; progress();
       await new Promise((r2) => setTimeout(r2, 0));
     }
@@ -1990,7 +2012,7 @@ async function simulateFibres(profs, shapes, tStop, fibres, label) {
 }
 
 // fibres that carry an AP at node n (set)
-function firedAt(ev, n) { const s = new Set(); for (let k = 0; k < ev.f.length; k++) if (ev.n[k] === n) s.add(ev.f[k]); return s; }
+function firedAt(ev, n, tMin = -Infinity, tMax = Infinity) { const s = new Set(); for (let k = 0; k < ev.f.length; k++) if (ev.n[k] === n && ev.t[k] >= tMin && ev.t[k] < tMax) s.add(ev.f[k]); return s; }
 
 async function runLive() {
   if (!LIVE.data || LIVE.busy) return;
@@ -2002,7 +2024,8 @@ async function runLive() {
     const tB = +$('liveBt').value, dB = +$('liveBd').value, rB = +$('liveBr').value;
     const stride = Math.max(1, Math.round(+$('liveStride').value || 1));
     const hasA = Object.keys(A).length > 0, hasB = Object.keys(B).length > 0;
-    const shA = { type: 'rect', t0: tA, w: wA }, shB = { type: 'trap', t0: tB, rise: rB, hold: dB, fall: rB };
+    const hfB = $('liveBmode').value === 'hf', fB = +$('liveBf').value || 20;
+    const shA = { type: 'rect', t0: tA, w: wA }, shB = hfB ? { type: 'sine', t0: tB, rise: rB, hold: dB, f: fB } : { type: 'trap', t0: tB, rise: rB, hold: dB, fall: rB };
     const end = Math.max(hasA ? tA + wA : 0, hasB ? tB + 2 * rB + dB : 0);
     const tStop = end + 2.5;                                         // time for the APs to reach the fibre ends
     const fibres = []; for (let i = 0; i < d.nFibres; i += stride) fibres.push(i);
@@ -2030,21 +2053,24 @@ async function runLive() {
       fibres: { x: fx, y: fy, fascicle: ffas }, z_nodes: d.z_nodes_mm, node_brain: nodeBrain, node_muscle: nodeMuscle,
       z_sites: stations, events: remap(ev), channels: chans };
     // block analysis: per fascicle, fibres that A alone sends to the muscle, and how many still do with B
-    const reachM = firedAt(v.events, nodeMuscle), reachB = firedAt(v.events, nodeBrain);
+    // kHz block: the onset volley (before A) is reported apart; only APs after A count as 'reaching'
+    const tMin = hfB ? tA : -Infinity;
+    const reachM = firedAt(v.events, nodeMuscle, tMin), reachB = firedAt(v.events, nodeBrain, tMin), onsetM = hfB ? firedAt(v.events, nodeMuscle, -Infinity, tA) : new Set();
     let msg = '';
     if (ref) {
-      const r = remap(ref), refM = firedAt(r, nodeMuscle), refB = firedAt(r, nodeBrain), rows = [];
+      const r = remap(ref), refM = firedAt(r, nodeMuscle, tMin), refB = firedAt(r, nodeBrain, tMin), rows = [];
       for (const k of [...new Set(ffas)].sort((a, b) => a - b)) {
-        let nref = 0, still = 0, extra = 0, brainRef = 0, brainStill = 0;
+        let nref = 0, still = 0, extra = 0, brainRef = 0, brainStill = 0, onset = 0, ntot = 0;
         ffas.forEach((fk, f) => {
           if (fk !== k) return;
+          ntot++; if (onsetM.has(f)) onset++;
           if (refM.has(f)) { nref++; if (reachM.has(f)) still++; } else if (reachM.has(f)) extra++;
           if (refB.has(f)) { brainRef++; if (reachB.has(f)) brainStill++; }
         });
-        if (nref || extra || brainRef) rows.push(`<tr><td>F${k}</td><td>A alone → muscle ${nref}</td><td class="${still ? 'hi' : ''}">with B ${still}</td>` +
-          `<td>blocked ${nref ? Math.round(100 * (nref - still) / nref) : 0}%</td><td>extra ${extra}</td><td>brain ${brainRef}→${brainStill}</td></tr>`);
+        if (nref || extra || brainRef || onset) rows.push(`<tr><td>F${k}</td><td>A alone → muscle ${nref}</td><td class="${still ? 'hi' : ''}">with B ${still}</td>` +
+          `<td>blocked ${nref ? Math.round(100 * (nref - still) / nref) : 0}%</td><td>extra ${extra}</td><td>brain ${brainRef}→${brainStill}</td>${hfB ? `<td>onset ${onset}/${ntot}</td>` : ''}</tr>`);
       }
-      msg = '<b>Block analysis</b> (fibres reaching the muscle end: A alone → with B; extra = fibres fired by B itself; brain = sensation, A alone → with B):' +
+      msg = '<b>Block analysis</b> (fibres reaching the muscle end: A alone → with B; extra = fibres fired by B itself; brain = sensation, A alone → with B' + (hfB ? '; onset = fibres that the kHz onset volley sends to the muscle before A' : '') + '):' +
         `<table>${rows.join('') || '<tr><td>no fibre fires</td></tr>'}</table>`;
     }
     v.note = msg; v.prep = null;

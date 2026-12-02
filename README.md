@@ -139,6 +139,11 @@ The **Fibre simulation · live** section simulates the fibres of the nerve in th
 (APs travelling inside their fascicles, in the fascicle colour; table of the fibres that reach the brain and the muscle; chart), and
 with *block analysis* ticked an extra run without B tells how many of the APs that reach the muscle B stops, and how many fibres B
 fires by itself (extra).
+`B` can be a **slow pulse** (anodes raise the threshold of the fibres under them, cathodes lower it; a DC anode alone never blocked,
+see docs/block.md 6c) or a **kHz sinusoid**, the established conduction block (blocks the AP under the field, preceded by an onset
+volley, so start it a few ms before A). The buttons *HF 1 contact* / *HF 2 rings* / *A only* load tested examples. With a kHz waveform
+a run takes about 10 times longer (dt 2 µs): use *every n-th fibre*. `scripts/check_viewer_live.js` repeats the same analysis in Node
+(`node scripts/check_viewer_live.js "2:-70" "29:500" hf 20 0.2 2 18 16 100 3`).
 
 How it works: `viewer/mrg_fibre.js` is a port to JavaScript of the MRG fibre of NEURON (`src/block/mrg_fibre.py`: double cable,
 nodal channels of AXNODE.mod, backward Euler 5 µs). The FEM potential of the 48 contacts along ~400 fibres is in
