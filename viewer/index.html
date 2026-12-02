@@ -204,7 +204,7 @@
       <code>scripts/validate_mrg_js.py</code>). Contacts as <code>id:µA</code>, negative = cathode, positive = anode.
       <b>A</b> = stimulus (rectangular pulse), <b>B</b> = block: a slow pulse with ramps (anodes raise the threshold of the fibres under them,
       cathodes lower it; a long, strong <b>cathodic</b> pulse blocks: the nodes under the cathode stay depolarised and inactivate, after an onset
-      volley when it switches on; a DC anode alone never blocked in the tests of docs/block.md: its flanks fire first) or a <b>kHz sinusoid</b> (the
+      volley when it switches on; <b>anodes block</b> too, by hyperpolarising the nodes under them, but they fire the whole nerve once when they switch on: presets <i>Anode ring → muscle</i> and <i>Anode rings both sides</i>) or a <b>kHz sinusoid</b> (the
       conduction block of the literature: the nodes under the field are held depolarised; it fires an onset volley first, so start it a few ms
       before A; APs are scored outside the field, at the far ends). Result: the volley panel
       below (APs travelling inside their fascicles, table per fascicle, chart).</div>
@@ -218,6 +218,8 @@
       <button id="btnPreHF2" title="kHz block, bipolar between the rings at +4.3 and +10.3 mm (300 µA, 20 kHz): F2 blocked, F1 mostly, brain side of F2 also blocked">HF 2 rings</button>
       <button id="btnPreCat1" title="CATHODIC block: contact 29 as a long cathode (−300 µA, 14 ms) against A on AS2: the AP of A is blocked toward the muscle (15 of 15 fibres), the brain side is kept; the nerve fires once when the block switches on (onset)">Cathode block</button>
       <button id="btnPreCat2" title="CATHODIC block with the whole ring at +4.3 mm (6 contacts, −300 µA each): no onset volley, A blocked toward the muscle, brain side partly blocked too">Cathode ring</button>
+      <button id="btnPreAn1" title="ANODE block toward the muscle: A = contact 20 (−70 µA); anode ring at +6.3 mm (contacts 31-36, +80 µA each). Measured (every 3rd fibre): muscle 9 → 0, brain 9 → 9, 5 fibres fired by the anodes themselves">Anode ring → muscle</button>
+      <button id="btnPreAn2" title="ANODE block on both sides: A = contact 20 (−70 µA); anode rings at −8.3 mm (7-12) and +6.3 mm (31-36), +80 µA each. Measured: muscle 9 → 0, brain 9 → 0, no fibre fired by the anodes">Anode rings both sides</button>
       <button id="btnPreDC" title="anode as a selectivity filter: A alone, then A + anode">A only</button></div>
     <div class="lrow" title="simulate every n-th fibre only (1 = all ≈ 400 fibres, about 20 s; larger = faster)">fibres: every <input id="liveStride" type="number" min="1" step="1" value="1"> th &nbsp; target fascicle <input id="liveTarget" type="number" min="1" step="1" placeholder="–" title="fascicle marked with a star in the table (optional)"></div>
     <div class="seg">
@@ -1930,6 +1932,9 @@ async function initLive() {
   $('btnPreHF2').addEventListener('click', () => preset('2:-70', '25:50,26:50,27:50,28:50,29:50,30:50,43:-50,44:-50,45:-50,46:-50,47:-50,48:-50', 'hf', 20, 2, 18, 16));
   $('btnPreCat1').addEventListener('click', () => preset('2:-70', '29:-300', 'dc', 20, 1, 14, 7.2));
   $('btnPreCat2').addEventListener('click', () => preset('2:-70', '25:-300,26:-300,27:-300,28:-300,29:-300,30:-300', 'dc', 20, 1, 14, 7.2));
+  const ringA = (c0, I) => [0, 1, 2, 3, 4, 5].map((k) => `${c0 + k}:${I}`).join(',');
+  $('btnPreAn1').addEventListener('click', () => preset('20:-70', ringA(31, 80), 'dc', 20, 0.3, 2, 1.2));
+  $('btnPreAn2').addEventListener('click', () => preset('20:-70', ringA(7, 80) + ',' + ringA(31, 80), 'dc', 20, 0.3, 2, 1.2));
   $('btnPreDC').addEventListener('click', () => { $('liveA').value = '2:-70'; $('liveB').value = ''; $('liveBmode').value = 'dc'; $('liveAw').value = 100; $('liveAt').value = 1.2; $('liveBd').value = 2; setMode(); });
   $('btnLiveFromPat').addEventListener('click', (ev) => {
     const txt = patternEntries().map(([id, I]) => `${id}:${I}`).join(',');

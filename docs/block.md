@@ -415,7 +415,29 @@ with identical ranks; storing the potential every internode/4 instead of every 5
 nodes-only (SENN-type) model was tried and rejected: it gave thresholds 12 times lower than NEURON and ranks that agreed only at
 0.69 (the periaxonal space and myelin of the double cable cannot be replaced by one calibration factor).
 
-## 6c. Why a DC anode does not block, and the cathodic and kHz blocks that do (2026-12-02)
+## 6c. Anodal, cathodic and kHz block (2026-12-02)
+
+**Correction (same day).** The paragraphs below that say a DC anode never blocks are wrong: the tests counted as "reaching the muscle" any AP,
+including those born at the flanks of the anode during its ramp. Counting only the APs that arrive after the stimulus A (as
+`scripts/block_ideal.py`, `scripts/explore_block_js.py` and the viewer now do) the anode blocks. 30 mm device, A = contact 20 at -70 uA
+(1.2 ms), anodes from 0.2 ms (ramp 0.3 ms, hold 2 ms), every 3rd fibre, 9 fibres reach each end with A alone
+(`scripts/check_viewer_live.js`, same engine and analysis as the viewer):
+
+| anodes (each contact) | muscle side | brain side | fibres fired by the anodes after A |
+|---|---|---|---|
+| ring +6.3 mm (contacts 31-36), +40 uA | 9 -> 9 | 9 -> 9 | many |
+| ring +6.3 mm, +60 uA | 9 -> 3 | 9 -> 9 | 57 |
+| ring +6.3 mm, +80 uA | 9 -> 0 | 9 -> 9 | 5 |
+| rings -8.3 mm (7-12) and +6.3 mm, +80 uA | 9 -> 0 | 9 -> 0 | 0 |
+| ring -6.3 mm (13-18), +80 uA | 9 -> 9 | 9 -> 0 | 122 |
+
+Cost: whatever the ramp (0.3, 3, 10 ms), every fibre fires once when the anodes switch on (onset, 131 of 131 fibres at the muscle end before A);
+the block itself (hyperpolarisation, A stopped) holds afterwards. A single contact blocks at 40 uA too (`explore_block_js.py`, 6 designs) but
+it fires 61-63 of 63 fibres at onset. In the idealised test (point sources, no sleeve) one anode blocks only at 10-20 mA and a row of 11 anodes at 1 mA total.
+
+
+(Original text, partly superseded:)
+
 
 Question: the anode raises the firing threshold and the cathode lowers it, so a pattern of anodes should stop an action potential (AP).
 The first part is true and is what the model shows under every anode; the second is not, and the tests below say why
