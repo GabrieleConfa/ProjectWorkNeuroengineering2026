@@ -226,6 +226,7 @@
       <button id="btnLiveFromPat" title="copy the pattern table into A (Shift: into B)">← pattern</button>
       <button id="btnLiveRun">▶ Simulate</button>
     </div>
+    <div class="checks"><label title="draw also the APs that the block B fires by itself when it switches on (the whole nerve lights up for a moment)"><input type="checkbox" id="cbLiveOnset"> show the switch-on of B</label></div>
     <div class="checks"><label title="re-run the simulation by itself whenever you change a contact, a current or a time (a few seconds)"><input type="checkbox" id="cbLiveAuto" checked> re-run when I change something</label></div>
     <div class="checks"><label title="also simulate A alone and report how many of its APs the block B stopped"><input type="checkbox" id="cbLiveRef" checked> block analysis (extra run without B)</label></div>
     <div class="hint" id="liveInfo"></div>
@@ -1913,7 +1914,8 @@ let liveTimer = null;
 function scheduleLive() {
   if (!$('cbLiveAuto').checked) return;
   clearTimeout(liveTimer);
-  liveTimer = setTimeout(() => { if (LIVE.busy) LIVE.pending = true; else runLive(); }, 400);
+  $('liveInfo').textContent = 'Selection changed… the simulation restarts in a moment.';
+  liveTimer = setTimeout(() => { if (LIVE.busy) LIVE.pending = true; else runLive(); }, 900);
 }
 function syncLive() {
   if (!LIVE.data || !LIVE.ready) return;
@@ -1944,6 +1946,9 @@ async function initLive() {
   let autoTimer = null;                                          // re-run on every change (debounced), so that currents and contacts act at once
   for (const id of ['liveA', 'liveB', 'liveAw', 'liveAt', 'liveBt', 'liveBr', 'liveBd', 'liveBf', 'liveBmode', 'liveStride']) {
     $(id).addEventListener('change', scheduleLive);
+  }
+  {
+    $('cbLiveOnset').addEventListener('change', scheduleLive);
   }
   const setMode = () => { $('liveBfWrap').hidden = $('liveBmode').value !== 'hf'; };
   $('liveBmode').addEventListener('change', setMode);
@@ -2081,6 +2086,20 @@ async function runLive() {
     let ref = null;
     if ($('cbLiveRef').checked && hasA && hasB) ref = await simulateFibres([profA], [shA], tStop, fibres, 'reference (A alone)');
     const ev = await simulateFibres(profs, shapes, tStop, fibres, hasA && hasB ? 'A + B' : (hasA ? 'A' : 'B'));
+    // the switch-on of B (onset) is not drawn unless asked: the APs that B alone produces are removed from the picture
+    // (the block analysis and the "onset" column still use every AP)
+    let evShow = ev;
+    if (hasA && hasB && !$('cbLiveOnset').checked) {
+      const bOnly = await simulateFibres([profB], [shB], tStop, fibres, 'B alone (its switch-on is hidden)');
+      const key = new Map();
+      for (let k = 0; k < bOnly.f.length; k++) { const id = bOnly.f[k] * 4096 + bOnly.n[k]; if (!key.has(id)) key.set(id, []); key.get(id).push(bOnly.t[k]); }
+      evShow = { f: [], n: [], t: [] };
+      for (let k = 0; k < ev.f.length; k++) {
+        const ts = key.get(ev.f[k] * 4096 + ev.n[k]);
+        if (ts && ts.some((x) => Math.abs(x - ev.t[k]) < 0.03)) continue;
+        evShow.f.push(ev.f[k]); evShow.n.push(ev.n[k]); evShow.t.push(ev.t[k]);
+      }
+    }
     // remap to the simulated fibres
     const pos = new Map(fibres.map((f, k) => [f, k]));
     const remap = (e) => ({ f: e.f.map((x) => pos.get(x)), n: e.n, t: e.t });
@@ -2094,11 +2113,12 @@ async function runLive() {
     const fx = fibres.map((f) => d.x_mm[f]), fy = fibres.map((f) => d.y_mm[f]), ffas = fibres.map((f) => d.fascicle[f]);
     const v = { name: 'live', title: 'live simulation', note: '', target: Number.isFinite(tgt) ? tgt : null,
       fibres: { x: fx, y: fy, fascicle: ffas }, z_nodes: d.z_nodes_mm, node_brain: nodeBrain, node_muscle: nodeMuscle,
-      z_sites: stations, events: remap(ev), channels: chans };
+      z_sites: stations, events: remap(evShow), channels: chans };
     // block analysis: per fascicle, fibres that A alone sends to the muscle, and how many still do with B
     // block B: its own onset (before A) is reported apart; only APs after A count as 'reaching'
     const tMin = hasA && hasB ? tA : -Infinity;
-    const reachM = firedAt(v.events, nodeMuscle, tMin), reachB = firedAt(v.events, nodeBrain, tMin), onsetM = hasA && hasB ? firedAt(v.events, nodeMuscle, -Infinity, tA) : new Set();
+    const evAll = remap(ev);
+    const reachM = firedAt(evAll, nodeMuscle, tMin), reachB = firedAt(evAll, nodeBrain, tMin), onsetM = hasA && hasB ? firedAt(evAll, nodeMuscle, -Infinity, tA) : new Set();
     let msg = '';
     if (ref) {
       const r = remap(ref), refM = firedAt(r, nodeMuscle, tMin), refB = firedAt(r, nodeBrain, tMin), rows = [];
@@ -2121,13 +2141,13 @@ async function runLive() {
     const sel = $('selVolley');
     if (![...sel.options].some((o) => o.value === 'live')) { const o = document.createElement('option'); o.value = 'live'; o.textContent = 'live simulation'; sel.appendChild(o); }
     VOL.list = Object.keys(NV.volleys);
-    if (!LIVE.ran) { LIVE.ran = true; VOL.colour = 'fascicle'; $('selVColour').value = 'fascicle'; VOL.style = 'dots'; $('selVStyle').value = 'dots'; }   // dots: each AP at the position of its own fibre, inside its fascicle   // each fascicle's APs in its own colour
+    if (!LIVE.ran) { LIVE.ran = true; VOL.colour = 'fascicle'; $('selVColour').value = 'fascicle'; VOL.style = 'dots'; $('selVStyle').value = 'dots'; VOL.speed = 0.35; $('rVS').value = 0.35; }   // dots: each AP at the position of its own fibre, inside its fascicle   // each fascicle's APs in its own colour
     selectVolley('live');
     showVolley(true);
     VOL.t = v.tStart;
     drawVolleyFrame();
     toggleVolleyPlay(true);
-    $('liveInfo').textContent = `${v.events.f.length} AP events; ${new Set(v.events.f).size} of ${fibres.length} simulated fibres fire. Playing…`;
+    $('liveInfo').textContent = `${new Set(v.events.f).size} of ${fibres.length} simulated fibres carry an AP of the stimulus${hasB && !$('cbLiveOnset').checked ? ' (the switch-on of B is hidden)' : ''}. Playing…`;
   } catch (e) { console.error(e); $('liveInfo').textContent = 'Simulation failed: ' + e.message; }
   LIVE.busy = false; $('btnLiveRun').disabled = false;
   if (LIVE.pending) { LIVE.pending = false; runLive(); }
@@ -2200,8 +2220,8 @@ function volleyPointMaterial() {
       const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 28, 0, 2 * Math.PI); g.fill();
       volSpriteHard = new THREE.CanvasTexture(c);
     }
-    return new THREE.PointsMaterial({ size: 0.12, sizeAttenuation: true, map: volSpriteHard, vertexColors: true, transparent: true,
-      alphaTest: 0.3, depthWrite: false });
+    return new THREE.PointsMaterial({ size: 0.34, sizeAttenuation: true, map: volSpriteHard, vertexColors: true, transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });   // additive: nodes without an AP are black = invisible
   }
   return new THREE.PointsMaterial({ size: 0.22, sizeAttenuation: true, map: volSprite, vertexColors: true,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -2251,7 +2271,7 @@ function selectVolley(name) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(P.nF * P.nN * 3), 3).setUsage(THREE.DynamicDrawUsage));
   VOL.points = new THREE.Points(g, volleyPointMaterial());
-  VOL.points.frustumCulled = false;
+  VOL.points.frustumCulled = false; VOL.points.renderOrder = 20;
   VOL.group.add(VOL.points);
   buildVolleyBase();
   buildVolleyWave();
@@ -2627,13 +2647,20 @@ function animate() {
   });
 
   if (VOL.playing && VOL.cur) {              // volley playback: advance the nerve clock, loop at the end
-    let sp = volleySpeed();
-    if (VOL.cur.name === 'live' && VOL.cur.prep.busy) {                  // live run: skip the stretches with no AP travelling (x25)
-      const b = Math.floor((VOL.t - VOL.cur.tStart) / 0.05);
-      if (!VOL.cur.prep.busy[Math.min(Math.max(b, 0), VOL.cur.prep.busy.length - 1)]) sp *= 25;
+    const nowMs = performance.now();
+    if (VOL.holdUntil && nowMs < VOL.holdUntil) { /* short pause at the end of a pass */ }
+    else {
+      VOL.holdUntil = 0;
+      if (VOL.cur.name === 'live' && VOL.cur.prep.busy) {                // live run: jump over the stretches in which no AP travels
+        const bz = VOL.cur.prep.busy, b0 = Math.floor((VOL.t - VOL.cur.tStart) / 0.05);
+        if (b0 >= 0 && b0 < bz.length && !bz[b0]) {
+          let j = b0; while (j < bz.length && !bz[j]) j++;
+          VOL.t = j < bz.length ? VOL.cur.tStart + j * 0.05 : VOL.cur.tEnd + 1e-6;
+        }
+      }
+      VOL.t += dt * volleySpeed();
+      if (VOL.t > VOL.cur.tEnd) { VOL.t = VOL.cur.tStart; VOL.holdUntil = nowMs + 700; }
     }
-    VOL.t += dt * sp;
-    if (VOL.t > VOL.cur.tEnd) VOL.t = VOL.cur.tStart;
     drawVolleyFrame();
   }
 
