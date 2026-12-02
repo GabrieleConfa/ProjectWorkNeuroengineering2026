@@ -21,11 +21,11 @@ const sim = (profs, shapes) => MRG.run({ nFibres: d.nFibres, nNodes: d.nNodes, c
   tStop_ms: tStop, diam_um: d.diam_um, zProf_mm: d.zProf_mm, zFirstNode_mm: d.zFirstNode_mm, fibres, maxAmps: profs.map(() => 1), dt_ms: hf ? 0.002 : undefined, vThr_mV: hf ? 20 : 0 }).events;
 const nodeAt = (z) => d.z_nodes_mm.reduce((b, zz, i) => (Math.abs(zz - z) < Math.abs(d.z_nodes_mm[b] - z) ? i : b), 0);
 const nM = nodeAt(29), nBr = nodeAt(-29);
-const tMin = hf ? +tA : -Infinity;
+const tMin = Object.keys(B).length ? +tA : -Infinity;
 const set = (e, n, a = tMin, b = Infinity) => { const s = new Set(); for (let k = 0; k < e.f.length; k++) if (e.n[k] === n && e.t[k] >= a && e.t[k] < b) s.add(e.f[k]); return s; };
 const pA = prof(A), ref = sim([pA], [shA]);
 const ev = Object.keys(B).length ? sim([pA, prof(B)], [shA, shB]) : ref;
-const onsetM = hf ? set(ev, nM, -Infinity, +tA) : new Set();
+const onsetM = Object.keys(B).length ? set(ev, nM, -Infinity, +tA) : new Set();
 const rm = set(ref, nM), em = set(ev, nM), rb = set(ref, nBr), eb = set(ev, nBr);
 const fas = [...new Set(fibres.map((f) => d.fascicle[f]))].sort((a, b) => a - b);
 console.log('fascicle: A alone -> muscle | with B | extra (fired by B) | brain A alone -> with B');

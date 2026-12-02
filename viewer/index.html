@@ -202,7 +202,8 @@
       (double cable, as in NEURON; same thresholds and anodal firing as NEURON on this nerve, see
       <code>scripts/validate_mrg_js.py</code>). Contacts as <code>id:µA</code>, negative = cathode, positive = anode.
       <b>A</b> = stimulus (rectangular pulse), <b>B</b> = block: a slow pulse with ramps (anodes raise the threshold of the fibres under them,
-      cathodes lower it; but a DC anode never blocked in the tests of docs/block.md: its flanks fire first) or a <b>kHz sinusoid</b> (the
+      cathodes lower it; a long, strong <b>cathodic</b> pulse blocks: the nodes under the cathode stay depolarised and inactivate, after an onset
+      volley when it switches on; a DC anode alone never blocked in the tests of docs/block.md: its flanks fire first) or a <b>kHz sinusoid</b> (the
       conduction block of the literature: the nodes under the field are held depolarised; it fires an onset volley first, so start it a few ms
       before A; APs are scored outside the field, at the far ends). Result: the volley panel
       below (APs travelling inside their fascicles, table per fascicle, chart).</div>
@@ -214,6 +215,8 @@
     <div class="lrow">from <input id="liveBt" type="number" min="0" step="0.1" value="0.2"> ms, ramp <input id="liveBr" type="number" min="0" step="0.1" value="0.3"> ms, hold <input id="liveBd" type="number" min="0.05" step="0.1" value="1"> ms</div>
     <div class="lrow">presets <button id="btnPreHF1" title="kHz block on contact 29 (500 µA, 20 kHz) against a stimulus on AS2 (−70 µA): F7 blocked toward the muscle with the brain side kept, F1/F2 only partly (every 3rd fibre). 1000 µA blocks every fibre, both directions">HF 1 contact</button>
       <button id="btnPreHF2" title="kHz block, bipolar between the rings at +4.3 and +10.3 mm (300 µA, 20 kHz): F2 blocked, F1 mostly, brain side of F2 also blocked">HF 2 rings</button>
+      <button id="btnPreCat1" title="CATHODIC block: contact 29 as a long cathode (−300 µA, 14 ms) against A on AS2: the AP of A is blocked toward the muscle (15 of 15 fibres), the brain side is kept; the nerve fires once when the block switches on (onset)">Cathode block</button>
+      <button id="btnPreCat2" title="CATHODIC block with the whole ring at +4.3 mm (6 contacts, −300 µA each): no onset volley, A blocked toward the muscle, brain side partly blocked too">Cathode ring</button>
       <button id="btnPreDC" title="anode as a selectivity filter: A alone, then A + anode">A only</button></div>
     <div class="lrow" title="simulate every n-th fibre only (1 = all ≈ 400 fibres, about 20 s; larger = faster)">fibres: every <input id="liveStride" type="number" min="1" step="1" value="1"> th &nbsp; target fascicle <input id="liveTarget" type="number" min="1" step="1" placeholder="–" title="fascicle marked with a star in the table (optional)"></div>
     <div class="seg">
@@ -1919,6 +1922,8 @@ async function initLive() {
     $('liveBt').value = 0.2; $('liveBr').value = r; $('liveBd').value = hold; $('liveAt').value = tA; $('liveAw').value = 100; setMode(); };
   $('btnPreHF1').addEventListener('click', () => preset('2:-70', '29:500', 'hf', 20, 2, 18, 16));
   $('btnPreHF2').addEventListener('click', () => preset('2:-70', '25:50,26:50,27:50,28:50,29:50,30:50,43:-50,44:-50,45:-50,46:-50,47:-50,48:-50', 'hf', 20, 2, 18, 16));
+  $('btnPreCat1').addEventListener('click', () => preset('2:-70', '29:-300', 'dc', 20, 1, 14, 7.2));
+  $('btnPreCat2').addEventListener('click', () => preset('2:-70', '25:-300,26:-300,27:-300,28:-300,29:-300,30:-300', 'dc', 20, 1, 14, 7.2));
   $('btnPreDC').addEventListener('click', () => { $('liveA').value = '2:-70'; $('liveB').value = ''; $('liveBmode').value = 'dc'; $('liveAw').value = 100; $('liveAt').value = 0.5; setMode(); });
   $('btnLiveFromPat').addEventListener('click', (ev) => {
     const txt = patternEntries().map(([id, I]) => `${id}:${I}`).join(',');
@@ -2055,9 +2060,9 @@ async function runLive() {
       fibres: { x: fx, y: fy, fascicle: ffas }, z_nodes: d.z_nodes_mm, node_brain: nodeBrain, node_muscle: nodeMuscle,
       z_sites: stations, events: remap(ev), channels: chans };
     // block analysis: per fascicle, fibres that A alone sends to the muscle, and how many still do with B
-    // kHz block: the onset volley (before A) is reported apart; only APs after A count as 'reaching'
-    const tMin = hfB ? tA : -Infinity;
-    const reachM = firedAt(v.events, nodeMuscle, tMin), reachB = firedAt(v.events, nodeBrain, tMin), onsetM = hfB ? firedAt(v.events, nodeMuscle, -Infinity, tA) : new Set();
+    // block B: its own onset (before A) is reported apart; only APs after A count as 'reaching'
+    const tMin = hasA && hasB ? tA : -Infinity;
+    const reachM = firedAt(v.events, nodeMuscle, tMin), reachB = firedAt(v.events, nodeBrain, tMin), onsetM = hasA && hasB ? firedAt(v.events, nodeMuscle, -Infinity, tA) : new Set();
     let msg = '';
     if (ref) {
       const r = remap(ref), refM = firedAt(r, nodeMuscle, tMin), refB = firedAt(r, nodeBrain, tMin), rows = [];
@@ -2070,9 +2075,9 @@ async function runLive() {
           if (refB.has(f)) { brainRef++; if (reachB.has(f)) brainStill++; }
         });
         if (nref || extra || brainRef || onset) rows.push(`<tr><td>F${k}</td><td>A alone → muscle ${nref}</td><td class="${still ? 'hi' : ''}">with B ${still}</td>` +
-          `<td>blocked ${nref ? Math.round(100 * (nref - still) / nref) : 0}%</td><td>extra ${extra}</td><td>brain ${brainRef}→${brainStill}</td>${hfB ? `<td>onset ${onset}/${ntot}</td>` : ''}</tr>`);
+          `<td>blocked ${nref ? Math.round(100 * (nref - still) / nref) : 0}%</td><td>extra ${extra}</td><td>brain ${brainRef}→${brainStill}</td>${hasB ? `<td>onset ${onset}/${ntot}</td>` : ''}</tr>`);
       }
-      msg = '<b>Block analysis</b> (fibres reaching the muscle end: A alone → with B; extra = fibres fired by B itself; brain = sensation, A alone → with B' + (hfB ? '; onset = fibres that the kHz onset volley sends to the muscle before A' : '') + '):' +
+      msg = '<b>Block analysis</b> (fibres reaching the muscle end: A alone → with B; extra = fibres fired by B itself; brain = sensation, A alone → with B' + '; onset = fibres that B itself sends to the muscle before A (the block switching on)' + '):' +
         `<table>${rows.join('') || '<tr><td>no fibre fires</td></tr>'}</table>`;
     }
     v.note = msg; v.prep = null;
@@ -2130,7 +2135,10 @@ function prepVolley(v) {
   const yMax = Math.max(0.15, 1.1 * Math.max(...fasList.map((k) => recruited[k] / nPer[k])));
   const rgb = {};
   fasList.forEach((k) => { rgb[k] = fascRGB(k); });
-  v.prep = { nF, nN, cnt, times, brainT, muscleT, active, fasList, nPer, recruited, yMax, rgb };
+  // time bins (0.05 ms) in which an AP is travelling (+-0.15 ms): the live playback fast-forwards the idle stretches
+  const nB = Math.max(1, Math.ceil((v.tEnd - v.tStart) / 0.05)), busy = new Uint8Array(nB);
+  for (let e = 0; e < nE; e++) { const b = Math.floor((E.t[e] - v.tStart) / 0.05); for (let d = -3; d <= 3; d++) if (b + d >= 0 && b + d < nB) busy[b + d] = 1; }
+  v.prep = { nF, nN, cnt, times, brainT, muscleT, active, fasList, nPer, recruited, yMax, rgb, busy };
   return v.prep;
 }
 
@@ -2567,7 +2575,12 @@ function animate() {
   });
 
   if (VOL.playing && VOL.cur) {              // volley playback: advance the nerve clock, loop at the end
-    VOL.t += dt * volleySpeed();
+    let sp = volleySpeed();
+    if (VOL.cur.name === 'live' && VOL.cur.prep.busy) {                  // live run: skip the stretches with no AP travelling (x25)
+      const b = Math.floor((VOL.t - VOL.cur.tStart) / 0.05);
+      if (!VOL.cur.prep.busy[Math.min(Math.max(b, 0), VOL.cur.prep.busy.length - 1)]) sp *= 25;
+    }
+    VOL.t += dt * sp;
     if (VOL.t > VOL.cur.tEnd) VOL.t = VOL.cur.tStart;
     drawVolleyFrame();
   }

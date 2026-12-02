@@ -415,7 +415,7 @@ with identical ranks; storing the potential every internode/4 instead of every 5
 nodes-only (SENN-type) model was tried and rejected: it gave thresholds 12 times lower than NEURON and ranks that agreed only at
 0.69 (the periaxonal space and myelin of the double cable cannot be replaced by one calibration factor).
 
-## 6c. Why a DC anode does not block, and the kHz block that does (2026-12-02)
+## 6c. Why a DC anode does not block, and the cathodic and kHz blocks that do (2026-12-02)
 
 Question: the anode raises the firing threshold and the cathode lowers it, so a pattern of anodes should stop an action potential (AP).
 The first part is true and is what the model shows under every anode; the second is not, and the tests below say why
@@ -435,7 +435,23 @@ hyperpolarisation (the activating function integrates to zero along the nerve) f
 deep enough to stop a propagating AP. Anodal block exists in experiments, but with large electrodes, ms-s waveforms and currents the
 present contacts (0.04 mm², charge limit 8-40 nC) cannot deliver, and its onset firing is a known problem.
 
-**What blocks: a kHz sinusoid (KHFAC, the established conduction block).** The nodes under the field are held depolarised (mean
+**What blocks (1): a long cathodic pulse** (`scripts/block_cathodic_fem.py`, viewer presets *Cathode block* / *Cathode ring*): the nodes under
+a strong cathode stay depolarised, the Na channels inactivate and the AP of A cannot cross. A = AS2 -70 uA, B on from 0.2 ms, ramp 1 ms, plateau
+14 ms, A at 7.2 ms; fibres sampled 6 per fascicle:
+
+| B | A reaching the muscle | brain side (sensation) | onset volley when B switches on |
+|---|---|---|---|
+| contact 29, -0.1 mA | 6 of 15 | 15 of 15 | 60 of 60 fibres |
+| contact 29, -0.3 mA | 0 of 15 | 15 of 15 | 60 of 60 fibres |
+| contact 29, -1 mA | 0 of 15 | 0 of 15 | 27 of 60 |
+| ring at +4.3 mm (6 contacts), -0.3 mA each | 0 of 15 | 6 of 15 | 0 of 60 |
+
+The viewer reproduces the 0.3 mA single-contact case (A alone 38 fibres to the muscle, 38 -> 0 with B, brain side kept, every fibre fires once at
+the switch-on) and the ring case. Cost: the onset volley (the nerve fires once when the block starts) and, at larger amplitude, the block
+spreads to the brain side. A larger anodic current next to A also raises the threshold of the fibres near it (5:+100 uA: 38 -> 26 fibres reach
+the muscle) but fires other fibres by itself.
+
+**What blocks: a kHz sinusoid (2) (KHFAC, the established conduction block).** The nodes under the field are held depolarised (mean
 Vm about -8 mV at 1 mA) and the AP cannot cross; the block is bidirectional and is preceded by an *onset volley* that reaches
 the ends. Ideal case: block at 0.1-0.15 mA (10-20 kHz), nothing below 0.07 mA. 30 mm device, A = AS2 -70 uA at 16 ms (sinusoid 20 kHz,
 ramp 2 ms, 0.2-22 ms; far nodes score the APs because under the field the membrane just follows the sinusoid):
