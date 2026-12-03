@@ -59,7 +59,7 @@
   #title .sub { color: var(--muted); margin-top: 2px; }
   /* border-box: max-height includes padding and border, so the panel never runs past the window bottom
      (272 px of content + 2 x 12 px padding + 2 x 1 px border = 298 px) */
-  #panel { position: fixed; right: 16px; top: 14px; width: 298px; box-sizing: border-box; max-height: calc(100vh - 28px);
+  #panel { position: fixed; right: 16px; top: 14px; width: 340px; box-sizing: border-box; max-height: calc(100vh - 28px);
     overflow-y: auto; padding: 10px 12px; }
   /* panel sections: small caps headings, thin separator lines */
   #panel h3 { margin: 10px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
@@ -87,9 +87,22 @@
   #stimOpts .lrow { margin: 3px 0; font-size: 12px; } #stimOpts input { width: 58px; }
   #stimInfo { margin: 4px 0 8px; font-size: 12px; line-height: 1.45; }
   #stimInfo b { color: #ffb070; }
+  #stimInfo .safety { margin: 5px 0; font-size: 11px; line-height: 1.4; }
+  #stimInfo .ok { color: #4ee08a; } #stimInfo .warn { color: #ffc857; } #stimInfo .bad { color: #ff6b5a; }
+  .fasTab { width: 100%; border-collapse: collapse; font-size: 11px; margin: 4px 0; }
+  .fasTab th { text-align: left; font-weight: 500; opacity: .65; padding: 1px 3px; }
+  .fasTab td { padding: 2px 3px; vertical-align: middle; white-space: nowrap; }
+  .fasTab tr.off { opacity: .38; }
+  .fasTab i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+  .fasTab .bar { display: inline-block; width: 38px; height: 6px; background: rgba(255,255,255,.1); border-radius: 3px; margin-right: 4px; vertical-align: middle; overflow: hidden; }
+  .fasTab .bar span { display: block; height: 100%; }
+  .fasTab small { opacity: .6; }
+  #stimInfo .bl, #volleyInfo .bl { color: #4ee08a; font-weight: 600; } #stimInfo .si { color: #aaa; } #stimInfo .ex { color: #ff7a5c; } #stimInfo .leg { font-size: 10.5px; opacity: .85; }
+  #volleyInfo .pa { color: #6cb6ff; } #volleyInfo .bl { color: #4ee08a; font-weight: 600; } #volleyInfo .si { color: #aaa; } #volleyInfo .ex { color: #ff7a5c; }
   #btnField { width: 100%; margin: 2px 0 8px; }
   #btnField.on { background: rgba(80, 160, 255, 0.25); border-color: #5aa0ff; }
   #btnStim { width: 100%; margin: 6px 0; padding: 8px; font-size: 13px; font-weight: 600; }
+  #btnStim.busy { opacity: .7; }
   #btnStim.on { background: rgba(255, 120, 60, 0.28); border-color: #ff8a50; }
   /* .seg: row of equal buttons (segmented control); .checks: two columns of checkboxes; .stations: grid of
      station buttons; kbd: key hints; .hint: small grey explanations */
@@ -1929,14 +1942,43 @@ function scheduleLive() {
   $('liveInfo').textContent = 'Selection changed… the simulation restarts in a moment.';
   liveTimer = setTimeout(() => { if (LIVE.busy) LIVE.pending = true; else runLive(); }, 900);
 }
-// timing of the anodes (B) chosen in the top panel. DC: ramp 0.3 ms, plateau 2 ms from 0.5 ms; A 1.3 ms into the plateau, when the
+// timing of the anodes (B) chosen in the top panel. DC: ramp 5 ms (the scan found fewer APs fired by the anodes than with 0.3 ms), A 1.3 ms
+// into the plateau; the plateau lasts until the APs of A have left the nerve. Older note: A 1.3 ms into the plateau, when the
 // fibres have recovered from the onset volley of the anodes (earlier, the onset leaves them refractory and A cannot fire).
 // kHz: 2 ms ramp, 18 ms on; A at 16 ms, after the onset volley has passed (scripts/block_hfac_fem.py).
 function liveTiming() {
   const b = $('liveB').value.trim();
   if (!b) { $('liveAt').value = 1.2; return; }
   if ($('liveBmode').value === 'hf') { $('liveBt').value = 0.2; $('liveBr').value = 2; $('liveBd').value = 18; $('liveAt').value = 16; }
-  else { $('liveBt').value = 0.2; $('liveBr').value = 0.3; $('liveBd').value = 2.8; $('liveAt').value = 1.8; }
+  else { $('liveBt').value = 0.2; $('liveBr').value = 5; $('liveBd').value = 2.8; $('liveAt').value = 6.5; }   // 5 ms ramp: fewer APs fired by the anodes (scripts/anode_block_scan.js)
+}
+// Stimulation limits of a contact (face 0.2 x 0.2 mm = 4e-4 cm2, docs/parameters.md; the same limits as scripts/stats/stats_part1_analyse.py):
+// charge per phase Q and charge density D = Q / area against the platinum charge-injection capacity (20 / 100 / 300 uC/cm2, low / mid / high)
+// and the Shannon criterion log D = k - log Q with k = 1.75 (fitted on macro-electrodes: indicative for these contacts).
+// Pulse: Q = I * width. kHz sinusoid: Q per half cycle = I / (pi f). DC: the charge keeps growing for the whole plateau and is never
+// recovered: a metal contact cannot pass it reversibly (gas, corrosion, tissue damage) - a real DC block needs a charge-balanced or
+// separated-interface electrode, which this device does not have.
+const AS_AREA_CM2 = 0.02 * 0.02, PT_CIC = [20, 100, 300], SHANNON_K = 1.75;
+function safetyReport(A, B, wA_ms, bMode, fB_kHz, bDur_ms) {
+  const qShannon = Math.sqrt(Math.pow(10, SHANNON_K) * AS_AREA_CM2) * 1e3;          // nC
+  const rows = [];
+  for (const [id, I] of Object.entries(A)) rows.push({ id, kind: 'pulse', q: Math.abs(I) * wA_ms });                 // uA * ms = nC
+  for (const [id, I] of Object.entries(B)) rows.push({ id, kind: bMode, q: bMode === 'hf' ? Math.abs(I) / (Math.PI * fB_kHz) : Math.abs(I) * bDur_ms });
+  if (!rows.length) return '';
+  const worst = rows.reduce((a, b) => (b.q > a.q ? b : a));
+  const D = (q) => q * 1e-3 / AS_AREA_CM2;                                            // uC/cm2
+  const lvl = (q) => (D(q) <= PT_CIC[0] ? ['ok', 'within the conservative platinum limit (20 µC/cm²)'] : D(q) <= PT_CIC[1] ? ['warn', 'above 20 µC/cm² (conservative Pt limit), within 100'] :
+    D(q) <= PT_CIC[2] && q <= qShannon ? ['warn', 'above 100 µC/cm²: only the most optimistic Pt limit (300) holds'] : ['bad', 'above the platinum charge-injection capacity' + (q > qShannon ? ' and the Shannon limit (k = 1.75)' : '')]);
+  const pulse = rows.filter((r) => r.kind === 'pulse'), pw = pulse.length ? pulse.reduce((a, b) => (b.q > a.q ? b : a)) : null;
+  let h = '<div class="safety"><b>Stimulation limits</b> (contact 0.2 × 0.2 mm): ';
+  if (pw) { const [c, t] = lvl(pw.q); h += `stimulus AS${pw.id} <span class="${c}">${pw.q.toFixed(1)} nC/phase, ${D(pw.q).toFixed(0)} µC/cm² — ${t}</span>. `; }
+  const bw = rows.filter((r) => r.kind !== 'pulse');
+  if (bw.length) {
+    const w = bw.reduce((a, b) => (b.q > a.q ? b : a));
+    if (bMode === 'hf') { const [c, t] = lvl(w.q); h += `kHz block AS${w.id}: <span class="${c}">${w.q.toFixed(1)} nC per half cycle, ${D(w.q).toFixed(0)} µC/cm² — ${t}</span> (charge-balanced).`; }
+    else h += `DC anodes AS${w.id}: <span class="bad">${w.q.toFixed(0)} nC (${D(w.q).toFixed(0)} µC/cm²) in one direction, never recovered</span> — a metal contact cannot pass DC safely: here it shows the physics; a real DC block needs a charge-balanced or separated-interface electrode.`;
+  }
+  return h + '</div>';
 }
 // the Stimulate button: simulate the selection of the top panel now and play it
 async function stimulateAPs() {
@@ -1947,7 +1989,7 @@ async function stimulateAPs() {
   if (!Object.keys(parseContacts($('liveA').value)).length) {
     $('stimInfo').innerHTML = 'No cathode: in a pattern, give at least one contact a <b>negative</b> current (anodes alone only block).'; return;
   }
-  if (LIVE.busy) { LIVE.pending = true; return; }
+  if (LIVE.busy) { LIVE.pending = true; $('stimInfo').textContent = 'A simulation is running: yours starts as soon as it ends…'; return; }
   await runLive();
 }
 function syncLive() {
@@ -2114,7 +2156,7 @@ async function runLive() {
   if (!LIVE.data || LIVE.busy) return;
   const d = LIVE.data, A = parseContacts($('liveA').value), B = parseContacts($('liveB').value);
   if (!Object.keys(A).length && !Object.keys(B).length) { $('liveInfo').textContent = 'Enter contacts and currents in A and/or B (id:µA).'; return; }
-  LIVE.busy = true; $('btnLiveRun').disabled = true; $('btnStim').disabled = true;
+  LIVE.busy = true; $('btnLiveRun').disabled = true; $('btnStim').classList.add('busy');
   $('stimInfo').textContent = 'Simulating the fibres (MRG model on the FEM field)…';
   try {
     const wA = +$('liveAw').value / 1000, tA = +$('liveAt').value;
@@ -2141,10 +2183,10 @@ async function runLive() {
     const ev = await simulateFibres(profs, shapes, tStop, fibres, hasA && hasB ? 'A + B' : (hasA ? 'A' : 'B'));
     // the switch-on of B (onset) is not drawn unless asked: the APs that B alone produces are removed from the picture
     // (the block analysis and the "onset" column still use every AP)
-    let evShow = ev, evClean = ev;
+    let evShow = ev, evClean = ev, bOnly = null, aOnly = null;
     if (hasA && hasB) {
-      const bOnly = await simulateFibres([profB], [shB], tStop, fibres, 'B alone (its switch-on is hidden)');
-      const aOnly = ref || await simulateFibres([profA], [shA], tStop, fibres, 'A alone');
+      bOnly = await simulateFibres([profB], [shB], tStop, fibres, 'B alone (its switch-on is hidden)');
+      aOnly = ref || await simulateFibres([profA], [shA], tStop, fibres, 'A alone');
       const mkKey = (e) => { const m = new Map(); for (let k = 0; k < e.f.length; k++) { const id = e.f[k] * 4096 + e.n[k]; if (!m.has(id)) m.set(id, []); m.get(id).push(e.t[k]); } return m; };
       const key = mkKey(bOnly), keyA = mkKey(aOnly);
       evShow = { f: [], n: [], t: [] };
@@ -2185,22 +2227,38 @@ async function runLive() {
     const tMin = hasA && hasB ? tA : -Infinity;
     const evAll = remap(evClean), evOn = remap(ev);   // arrivals are scored without the APs that B itself launches (switch-on/off of the block)
     const reachM = firedAt(evAll, nodeMuscle, tMin), reachB = firedAt(evAll, nodeBrain, tMin), onsetM = hasA && hasB ? firedAt(evOn, nodeMuscle, -Infinity, tA) : new Set();
+    // per fibre and per end (muscle, brain), what B did to the APs of A - the rules of scripts/anode_block_scan.js:
+    // excite = B alone sends an AP to that end around A; pass = an AP arrives with A + B; block = A fired the fibre at the cathode and
+    // the AP did not arrive; silent = A no longer fires the fibre (threshold raised by the anodes, or refractory after their switch-on)
+    const cls = {};
+    if (hasA && hasB && aOnly) {
+      const tHi = tA + (nA - 1) * perA + 1.2, zc = Object.keys(A).map((id) => d.contact_z_mm[LIVE.row[id]]);
+      const near = new Set(d.z_nodes_mm.map((z, n) => (zc.some((c) => Math.abs(z - c) < 4) ? n : -1)).filter((n) => n >= 0));
+      const idx = (e) => { const m = new Map(); for (let k = 0; k < e.f.length; k++) { if (!m.has(e.f[k])) m.set(e.f[k], []); m.get(e.f[k]).push([e.n[k], e.t[k]]); } return m; };
+      const iA = idx(aOnly), iB = idx(bOnly), iAB = idx(ev);
+      const at = (m, f, n, lo, hi) => (m.get(f) || []).some(([nn, t]) => nn === n && t >= lo && t < hi);
+      const firedNear = (m, f) => new Set((m.get(f) || []).filter(([n, t]) => t >= tA && t < tA + 0.4 && near.has(n)).map(([n]) => n)).size;
+      fibres.forEach((f, j) => {
+        const k = d.fascicle[f];
+        for (const [dir, n] of [['muscle', nodeMuscle], ['brain', nodeBrain]]) {
+          if (!at(iA, f, n, tA, tHi)) continue;
+          const c = ((cls[k] = cls[k] || {})[dir] = cls[k][dir] || { n: 0, pass: 0, block: 0, silent: 0, excite: 0 });
+          c.n++;
+          if (at(iB, f, n, tA, tHi)) c.excite++;
+          else if (at(iAB, f, n, tA, tHi)) c.pass++;
+          else if (firedNear(iAB, f) >= 3) c.block++;
+          else c.silent++;
+        }
+      });
+    }
+    LIVE.cls = cls;
     let msg = '';
-    if (ref) {
-      const r = remap(ref), refM = firedAt(r, nodeMuscle, tMin), refB = firedAt(r, nodeBrain, tMin), rows = [];
-      for (const k of [...new Set(ffas)].sort((a, b) => a - b)) {
-        let nref = 0, still = 0, extra = 0, brainRef = 0, brainStill = 0, onset = 0, ntot = 0;
-        ffas.forEach((fk, f) => {
-          if (fk !== k) return;
-          ntot++; if (onsetM.has(f)) onset++;
-          if (refM.has(f)) { nref++; if (reachM.has(f)) still++; } else if (reachM.has(f)) extra++;
-          if (refB.has(f)) { brainRef++; if (reachB.has(f)) brainStill++; }
-        });
-        rows.push(`<tr><td>F${k}</td><td>A alone → muscle ${nref}</td><td class="${still ? 'hi' : ''}">with B ${still}</td>` +
-          `<td>blocked ${nref ? Math.round(100 * (nref - still) / nref) : 0}%</td><td>extra ${extra}</td><td>brain ${brainRef}→${brainStill}</td>${hasB ? `<td>onset ${onset}/${ntot}</td>` : ''}</tr>`);
-      }
-      msg = '<b>Block analysis</b> (fibres reaching the muscle end: A alone → with B; extra = fibres fired by B itself; brain = sensation, A alone → with B' + '; onset = fibres that B itself sends to the muscle before A (the block switching on)' + '):' +
-        `<table>${rows.join('') || '<tr><td>no fibre fires</td></tr>'}</table>`;
+    if (hasA && hasB && Object.keys(cls).length) {
+      const cell = (c) => (c ? `${c.n}: <span class="pa">${c.pass} pass</span> · <span class="bl">${c.block} blocked</span>` + (c.silent ? ` · <span class="si">${c.silent} silent</span>` : '') + (c.excite ? ` · <span class="ex">${c.excite} fired by B</span>` : '') : '–');
+      const rows = Object.keys(cls).map(Number).sort((a, b) => a - b).map((k) => `<tr><td>F${k}</td><td>→ muscle ${cell(cls[k].muscle)}</td><td>→ brain ${cell(cls[k].brain)}</td></tr>`);
+      msg = '<b>What the anodes do to the APs of the stimulus</b> (fibres that the stimulus alone sends to each end): <i>pass</i> = the AP still arrives, ' +
+        '<i>blocked</i> = it starts at the cathode and dies at the anode, <i>silent</i> = the stimulus no longer fires the fibre (threshold raised by the anodes, or refractory after their switch-on), ' +
+        '<i>fired by B</i> = the anodes fire the fibre themselves (virtual cathodes): too strong or too close.' + `<table>${rows.join('')}</table>`;
     }
     v.note = msg; v.prep = null;
     NV.volleys.live = v;
@@ -2214,25 +2272,42 @@ async function runLive() {
     drawVolleyFrame();
     toggleVolleyPlay(true);
     {
-      const fas = [...new Set(ffas)].sort((x, y) => x - y), firedF = new Set(evAll.f), parts = [], blkM = [], blkB = [], silenced = [];
-      const refR = ref ? remap(ref) : null, refM = refR ? firedAt(refR, nodeMuscle, tMin) : null, refB = refR ? firedAt(refR, nodeBrain, tMin) : null;
-      for (const k of fas) {
-        const idx = ffas.map((fk, f) => (fk === k ? f : -1)).filter((f) => f >= 0);
-        const nf = idx.filter((f) => firedF.has(f)).length;
-        if (nf) parts.push(`F${k} ${nf}/${idx.length}`);
-        if (refM) { const a0 = idx.filter((f) => refM.has(f)).length, a1 = idx.filter((f) => refM.has(f) && reachM.has(f)).length; if (a0 && a1 < a0) blkM.push(`F${k} ${a0 - a1}/${a0}`); }
-        if (refR) { const fr = new Set(refR.f), s0 = idx.filter((f) => fr.has(f)).length, s1 = idx.filter((f) => fr.has(f) && !firedF.has(f)).length; if (s1) silenced.push(`F${k} ${s1}/${s0}`); }
-        if (refB) { const b0 = idx.filter((f) => refB.has(f)).length, b1 = idx.filter((f) => refB.has(f) && reachB.has(f)).length; if (b0 && b1 < b0) blkB.push(`F${k} ${b0 - b1}/${b0}`); }
+      // per fascicle: activation (fibres with an AP of the stimulus), latency, APs arriving at the brain end and at the muscle end,
+      // and with anodes what they did (blocked / silent / fired by the anodes) - one row per fascicle, all 10 always listed
+      const fas = [...new Set(ffas)].sort((x, y) => x - y), firedF = new Set(evAll.f);
+      const first = {}, arrB = {}, arrM = {};
+      for (let k = 0; k < evAll.f.length; k++) {
+        const f = evAll.f[k], fk = ffas[f], t = evAll.t[k];
+        if (t < (hasB ? tA : -Infinity)) continue;
+        if (first[fk] === undefined || t < first[fk]) first[fk] = t;
+        if (evAll.n[k] === nodeBrain && (arrB[fk] === undefined || t < arrB[fk])) arrB[fk] = t;
+        if (evAll.n[k] === nodeMuscle && (arrM[fk] === undefined || t < arrM[fk])) arrM[fk] = t;
       }
-      let h = parts.length ? `<b>Fire:</b> ${parts.join(' · ')}` : '<b>No fibre fires</b> (raise the current or move the cathode closer to a fascicle).';
-      if (hasB) h += `<br><b>Blocked → muscle:</b> ${blkM.join(' · ') || 'none'}<br><b>Blocked → brain:</b> ${blkB.join(' · ') || 'none'}` +
-        (silenced.length ? `<br><b>Not fired at all</b> (the anodes raise the threshold under the cathode): ${silenced.join(' · ')}` : '');
-      h += `<br><span style="opacity:.7">${fibres.length} fibres simulated (every ${stride}th) · details in the volley panel below</span>`;
+      const hue = (k) => `hsl(${(((k - 1) * 0.1 + 0.02) % 1) * 360}, 100%, 60%)`;
+      const ms = (t) => (t === undefined ? '' : `<small>${(t - tA).toFixed(2)} ms</small>`);
+      const eff = (c) => (!c ? '' : [c.block ? `<span class="bl">■ ${c.block} blocked</span>` : '', c.silent ? `<span class="si">${c.silent} silent</span>` : '',
+        c.excite ? `<span class="ex">${c.excite} fired by anodes</span>` : ''].filter(Boolean).join(' '));
+      let nAct = 0;
+      const rows = fas.map((k) => {
+        const idx = ffas.map((fk, f) => (fk === k ? f : -1)).filter((f) => f >= 0);
+        const nf = idx.filter((f) => firedF.has(f)).length, pct = Math.round(100 * nf / idx.length);
+        const nb = idx.filter((f) => reachB.has(f)).length, nm = idx.filter((f) => reachM.has(f)).length;
+        if (nf) nAct++;
+        const C = cls[k] || {};
+        return `<tr class="${nf || C.muscle || C.brain ? '' : 'off'}"><td><i style="background:${hue(k)}"></i>F${k}</td>` +
+          `<td><div class="bar"><span style="width:${pct}%;background:${hue(k)}"></span></div>${nf}/${idx.length}</td><td>${nf ? ms(first[k]) : '–'}</td>` +
+          `<td>${nb ? `← ${nb} ${ms(arrB[k])}` : '–'} ${eff(C.brain)}</td><td>${nm ? `${nm} → ${ms(arrM[k])}` : '–'} ${eff(C.muscle)}</td></tr>`;
+      }).join('');
+      let h = `<table class="fasTab"><tr><th>fascicle</th><th>activated</th><th>AP at</th><th>← brain</th><th>muscle →</th></tr>${rows}</table>`;
+      h += nAct ? '' : '<b>No fibre fires</b>: raise the current, add cathodes or move them closer to a fascicle.<br>';
+      if (hasB) h += '<span class="leg"><span class="bl">blocked</span>: starts at the cathode, dies at the anode · <span class="si">silent</span>: the stimulus no longer fires it (threshold raised by the anodes, or refractory after their switch-on) · <span class="ex">fired by anodes</span>: virtual cathodes, too strong or too close</span><br>';
+      h += safetyReport(A, hasB ? B : {}, wA, hfB ? 'hf' : 'dc', fB, 2 * rB + dB);
+      h += `<span style="opacity:.7">${fibres.length} fibres simulated (every ${stride}th) · times from the stimulus · the APs play in the 3D view</span>`;
       $('stimInfo').innerHTML = h;
     }
     $('liveInfo').textContent = `${new Set(v.events.f).size} of ${fibres.length} simulated fibres carry an AP of the stimulus${hasB && !$('cbLiveOnset').checked ? ' (the switch-on of B is hidden)' : ''}. Playing…`;
   } catch (e) { console.error(e); $('liveInfo').textContent = 'Simulation failed: ' + e.message; $('stimInfo').textContent = 'Simulation failed: ' + e.message; }
-  LIVE.busy = false; $('btnLiveRun').disabled = false; $('btnStim').disabled = false;
+  LIVE.busy = false; $('btnLiveRun').disabled = false; $('btnStim').classList.remove('busy');
   if (LIVE.pending) { LIVE.pending = false; runLive(); }
 }
 

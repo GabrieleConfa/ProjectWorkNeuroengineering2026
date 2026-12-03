@@ -76,7 +76,8 @@ Firefox, from disk, also offline.
 |---|---|
 | drag with the left / right button, scroll | rotate / pan / zoom the nerve |
 | hover a gold contact | see where it is (fascicle or epineurium) and its access resistance |
-| click a contact, or press **Space** | stimulate it: its field appears as a glowing heatmap (Space again = off) |
+| choose a contact (or a pattern), press **Stimulate** or **Space** | simulate every fibre with the MRG model and play the action potentials inside the fascicles that fire (see *Live fibre simulation*) |
+| click a contact, *Field map* or **H** | show its field as a glowing heatmap (again = off) |
 | **← →** | previous / next solved contact |
 | **1 2 3 4 5** or the buttons | show V, \|E\|, \|J\|, **AF+** (activating function, depolarisation, the default) or **AF−** (hyperpolarisation, patterns only) |
 | *Pattern* button, or **Shift+click** contacts | stimulate **several contacts at once** with their own currents (see *Patterns* below) |
@@ -132,6 +133,19 @@ of each station (*leads* checkbox) and the PDMS sleeve (*cuff / sleeve*); the cu
 Data exported before 2026-11-26 still open (single contacts, circles), but patterns need a new `export_viewer_data`.
 
 #### Live fibre simulation in the viewer (2026-12-02)
+
+**Since 2026-12-03 the big *Stimulate* button runs it** with the selection of the top panel: one contact (its current as a cathode)
+or a pattern (negative currents = cathodes = stimulus A, positive = anodes = block B). Pulse width, number of pulses and rate, and the
+kind of anode (DC, or kHz sinusoid) are in the same panel; the timing is set for you (DC: ramp 0.3 ms, the stimulus 1.3 ms into the
+plateau, the anodes stay on until its APs have left the nerve; kHz: 2 ms ramp, stimulus at 16 ms). Under the button, per fascicle:
+fibres that fire, and with anodes what they do to the APs of the stimulus, with the rules of `scripts/anode_block_scan.js`: *pass*,
+*blocked* (the AP starts at the cathode and dies at the anode), *silent* (the stimulus no longer fires the fibre: threshold raised by
+the anodes, or refractory after their switch-on volley), *fired by the anodes* (virtual cathodes). APs launched by the anodes
+themselves are not drawn unless *show the switch-on of B* is ticked. The section below (now *advanced*) keeps the free A / B fields
+and the presets. `node scripts/test_viewer_live.js` drives the page like a user (contact list, pattern table, Stimulate) in headless
+Chrome and checks the results. Where a DC anode blocks, and where it fires the fibres instead: `scripts/anode_block_scan.js` and
+`scripts/plot_anode_scan.py` (figures in the figure page, section 4).
+
 
 The **Fibre simulation · live** section simulates the fibres of the nerve in the browser, for any contacts and currents you type:
 `A stimulus` (rectangular pulse, e.g. `2:-100` = AS 2 as a 100 µA cathode) and `B block` (long pulse with ramps, e.g. `38:50,44:50`

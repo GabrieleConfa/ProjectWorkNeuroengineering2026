@@ -23,7 +23,7 @@ const PAGE = `(async()=>{
  const stim=async()=>{await sleep(1200);G('btnStim').click();await done();
   const rows=[...document.querySelectorAll('#volleyInfo tr')].map(r=>r.textContent.replace(/\\s+/g,' '));
   const blk=(f)=>{const r=rows.find(t=>t.startsWith('F'+f+'A alone'));if(!r)return null;const m=r.match(/muscle (\\d+)with B (\\d+)blocked (\\d+)%.*brain (\\d+)→(\\d+)/);return m?{mus:+m[1],musB:+m[2],brain:+m[4],brainB:+m[5]}:null};
-  const all={};rows.forEach(t=>{const m=t.match(/^F(\\d+)A alone → muscle (\\d+)with B (\\d+)blocked (\\d+)%.*brain (\\d+)→(\\d+)/);if(m)all[m[1]]={mus:+m[2],musB:+m[3],brain:+m[5],brainB:+m[6]};});
+  const all=JSON.parse(JSON.stringify(LIVE.cls||{}));
   return {all,A:G('liveA').value,B:G('liveB').value,tA:G('liveAt').value,fibres:new Set(VOL.cur.events.f).size,events:VOL.cur.events.f.length,playing:VOL.playing,info:G('stimInfo').textContent.slice(0,160),f7:blk(7)}};
  for(let i=0;i<200&&!LIVE.ready;i++)await sleep(1000);
  await done();
