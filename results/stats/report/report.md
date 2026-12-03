@@ -3,6 +3,32 @@
 *Generated 2026-11-28 (`results/stats/report/`). Every number below comes from the
 spreadsheets listed in each section; the scripts that produce them are in `scripts/stats/`.*
 
+> **Update 2026-12-03: re-run on the 30 mm device.** The text below was written for the 50 mm device. Parts 1, 3, 4
+> and the uncertainty table were re-run on the 30 mm device (sleeve ends at ±15 mm). The spreadsheets and figures in
+> `results/stats/` are now those of the 30 mm device. Part 2 (generated patients) was not re-run. The new device also has a
+> new shank layout: 32 of 48 contacts sit at another radius / angle. So contact-by-contact changes mix the length and the layout.
+> Side by side: `results/stats/compare_30_vs_50mm.xlsx` (`scripts/stats/stats_compare_device_length.py`). Main changes
+> (30 mm vs 50 mm):
+>
+> - **Impedance**, same ordering by tissue:
+>   - shank in a fascicle 10.2 ± 1.7 kΩ (n = 14) vs 11.0 ± 1.3 (n = 16);
+>   - shank in the epineurium 15.6 ± 2.1 vs 16.5 ± 1.0;
+>   - cuff 29.2 ± 2.5 vs 32.6 ± 3.8 kΩ.
+> - **Activation:** th10 of the target 0.46–2.79 nC, median 1.62 nC (was 0.56–2.42, median 1.52). Activating function and NEURON
+>   agree on the target on 44 of 48 contacts (was 48); median Spearman ρ 0.99.
+> - **Coverage**, single contact:
+>   - every fascicle, F9 included, is now the target of at least one contact. F9 is recruited 100 % selectively by AS10;
+>     it was the target of none before;
+>   - F4, F5 and F6 drop to 25 %, 32 % and 25 % (all 100 % before). No shank tip of the new layout lies inside F4, F5, F6, F8 or F10
+>     (the tips are in F1, F2, F3, F7 and F9);
+>   - so 7 of 10 fascicles are fully selective (was 9 of 10).
+> - **Patterns (part 4)** recover F4 at 40 nC (100 %). They do not recover F5 (8 %) or F6 (0 %): mean selective recruitment at 8 nC 0.76
+>   (was 0.84).
+> - **Safety:** 90 % recruitment needs at most 6.1 nC (was 5.9), still below the 8 nC Pt limit. At 90 % recruitment the perineurium
+>   field exceeds 1000 V/cm on AS7, AS12, AS42 and AS43 (was AS23 and AS29).
+>
+> The conclusion "the limit is geometric" holds even more: which fascicles are selective depends on where the shank tips land.
+
 ## Summary
 
 - **Impedance.** The access resistance of a contact depends almost only on the tissue it sits in. It is

@@ -348,3 +348,7 @@ runs is at the end of the report. Results (Excel workbooks with a README sheet, 
 profiles, which the scripts regenerate). The report is in `results/stats/report/`: `report.md`, a
 self-contained `report.html`, and a LaTeX version in `latex/` (`report.tex` with its `figures/`; `Report.pdf` is the compiled report). Requirements: the NEURON set-up of
 the block study above, plus `openpyxl` and `markdown`.
+
+Parts 1, 3, 4 and the uncertainty table were re-run on the 30 mm device on 2026-12-03 (part 2 was not).
+`scripts/stats/stats_compare_device_length.py` writes `results/stats/compare_30_vs_50mm.xlsx`, the comparison with the 50 mm backup.
+The update note at the top of `report.md` summarises it. The LaTeX report and its PDF still describe the 50 mm device.
