@@ -13,6 +13,8 @@
 //            the switch-on volley of the anodes)
 // Anode sets: the 6 contacts of one station (ring), the 2 contacts of the cathode's lead and its neighbour at that station (pair),
 // the contact of the cathode's lead at that station (single). Currents per contact.
+// With SCAN=local every anode gets a local return (same lead, next station away from the cathode, opposite current; the viewer's
+// default), ramp 2 ms, stimulus 4 ms into the plateau.
 // With SCAN=cuff the anodes are the 2 cuff pads of a station (contacts 5-6 of each station, on the nerve surface) at 40-640 uA.
 // Output: results/block/anode_scan.csv, anode_scan_cuff.csv (one line per configuration and fascicle).
 // Run: node scripts/anode_block_scan.js [workers]      SCAN=cuff node scripts/anode_block_scan.js [workers]
@@ -71,8 +73,8 @@ if (!isMainThread) {
   const L = load(), { d } = L;
   const station = (c) => Math.floor((c - 1) / 6), idx = (c) => (c - 1) % 6;
   const CATH = [[20, -70], [2, -70], [25, -100]];
-  const CUFF = process.env.SCAN === 'cuff';               // SCAN=cuff: anodes = the 2 cuff pads (surface) of a station, or of all stations on one side
-  const CUR = CUFF ? [40, 80, 160, 320, 640] : [10, 20, 40, 80, 160], RAMP = [0.3, 5], DELAY = [1.3, 4];
+  const CUFF = process.env.SCAN === 'cuff', LOCAL = process.env.SCAN === 'local';   // SCAN=local: every anode with a local return (as the viewer)               // SCAN=cuff: anodes = the 2 cuff pads (surface) of a station, or of all stations on one side
+  const CUR = CUFF ? [40, 80, 160, 320, 640] : LOCAL ? [20, 40, 80, 160, 320] : [10, 20, 40, 80, 160], RAMP = LOCAL ? [2] : [0.3, 5], DELAY = LOCAL ? [4] : [1.3, 4];
   const tasks = [];
   for (const [c, IA] of CATH) {
     // fibres that A alone fires (one pulse at 1.2 ms), all 392 fibres
@@ -83,15 +85,26 @@ if (!isMainThread) {
     for (let s = 0; s < 8; s++) {
       if (s === station(c)) continue;
       const base = 6 * s + 1, same = base + idx(c), nb = base + ((idx(c) + 1) % 6);
-      const sets = CUFF ? { cuff2: [base + 4, base + 5] } : { single: [same], pair: [same, nb], ring: [0, 1, 2, 3, 4, 5].map((k) => base + k) };
+      const sets = CUFF ? { cuff2: [base + 4, base + 5] } : LOCAL ? { single_local: [same], pair_local: [same, nb] } : { single: [same], pair: [same, nb], ring: [0, 1, 2, 3, 4, 5].map((k) => base + k) };
       for (const [kind, ids] of Object.entries(sets)) for (const I of CUR) for (const ramp of RAMP) for (const delay of DELAY)
-        tasks.push({ id: tasks.length, cathode: c, I_A: IA, station: s, z_anode_mm: d.contact_z_mm[L.row[base]], kind, anodes: Object.fromEntries(ids.map((i) => [i, I])), I, ramp, delay, fibres });
+      {
+        const anodes = Object.fromEntries(ids.map((i) => [i, I]));
+        if (LOCAL) {                          // return of each anode: same lead, next station away from the cathode, opposite current (viewer rule)
+          const dir = d.contact_z_mm[L.row[base]] >= d.contact_z_mm[L.row[c]] ? 1 : -1;
+          for (const id of ids) {
+            let r = null;
+            for (const sgn of [dir, -dir]) { for (let s2 = s + sgn; s2 >= 0 && s2 <= 7; s2 += sgn) { const cc = 6 * s2 + idx(id) + 1; if (anodes[cc] === undefined && cc !== c) { r = cc; break; } } if (r) break; }
+            if (r) anodes[r] = (anodes[r] || 0) - I;
+          }
+        }
+        tasks.push({ id: tasks.length, cathode: c, I_A: IA, station: s, z_anode_mm: d.contact_z_mm[L.row[base]], kind, anodes, I, ramp, delay, fibres });
+      }
     }
   }
   if (process.env.LIMIT) tasks.splice(+process.env.LIMIT);
   console.log(`${tasks.length} configurations, ${nW} workers`);
   const out = [], t0 = Date.now(); let next = 0, done = 0;
-  const csv = path.join(ROOT, 'results', 'block', CUFF ? 'anode_scan_cuff.csv' : 'anode_scan.csv');
+  const csv = path.join(ROOT, 'results', 'block', CUFF ? 'anode_scan_cuff.csv' : LOCAL ? 'anode_scan_local.csv' : 'anode_scan.csv');
   const write = () => {
     const head = 'cathode,I_cathode_uA,anode_station,z_anode_mm,z_cathode_mm,anodes,n_anodes,I_anode_uA,ramp_ms,delay_ms,fascicle,direction,n,pass,block,silent,excite';
     const lines = [head];

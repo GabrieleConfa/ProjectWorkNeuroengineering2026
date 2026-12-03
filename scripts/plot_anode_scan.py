@@ -25,7 +25,7 @@ COL = {"pass": "#4c9be8", "block": "#2fae66", "silent": "#b8b8b8", "excite": "#e
 
 
 def load():
-    df = pd.concat([pd.read_csv(f) for f in [OUT / "anode_scan.csv", OUT / "anode_scan_cuff.csv"] if f.exists()], ignore_index=True)
+    df = pd.concat([pd.read_csv(f) for f in [OUT / "anode_scan.csv", OUT / "anode_scan_cuff.csv", OUT / "anode_scan_local.csv"] if f.exists()], ignore_index=True)
     g = df.groupby(["cathode", "I_cathode_uA", "anode_station", "z_anode_mm", "z_cathode_mm", "anodes", "n_anodes", "I_anode_uA",
                     "ramp_ms", "delay_ms", "direction"], as_index=False)[["n", "pass", "block", "silent", "excite"]].sum()
     for k in ["pass", "block", "silent", "excite"]:
@@ -50,7 +50,7 @@ def fig_block(g, ramp, delay, kind="ring"):
             a.set_xscale("log"); a.set_ylim(-0.03, 1.03); a.grid(alpha=0.3)
             a.set_title(f"cathode AS{c} ({s.I_cathode_uA.iloc[0] if len(s) else ''} µA, z {zc:+.1f} mm) → {d}", fontsize=10)
             if j == 0: a.set_ylabel(f"fraction blocked toward the {d}\n(dotted: fired by the anodes)")
-            if i == 1: a.set_xlabel("anode current per contact [µA] (" + ("ring of 6 contacts" if kind == "ring" else "2 cuff pads on the surface") + ")")
+            if i == 1: a.set_xlabel("anode current per contact [µA] (" + {"ring": "ring of 6 contacts", "cuff2": "2 cuff pads on the surface", "single_local": "1 anode + local return"}.get(kind, kind) + ")")
             if i == 0 and j == len(cats) - 1: a.legend(fontsize=7, loc="upper left")
     fig.suptitle(f"DC anodal block of the stimulus AP (MRG fibre, FEM field; ramp {ramp} ms, stimulus {delay} ms into the plateau)", fontsize=11)
     fig.tight_layout()
@@ -59,10 +59,11 @@ def fig_block(g, ramp, delay, kind="ring"):
 
 def fig_outcomes(g, ramp, delay):
     cats = sorted(g.cathode.unique())
-    kinds = [k for k in ["single", "pair", "ring", "cuff2"] if k in set(g.anodes)]
+    kinds = [k for k in ["single", "ring", "cuff2", "single_local", "pair_local"] if k in set(g.anodes)]
     fig, ax = plt.subplots(len(cats), len(kinds), figsize=(4 * len(kinds), 3.1 * len(cats)), sharey=True, squeeze=False)
     for i, c in enumerate(cats):
-        s0 = g[(g.cathode == c) & (g.ramp_ms == ramp) & (g.delay_ms == delay) & (g.direction == "muscle")]
+        tm = ((g.ramp_ms == ramp) & (g.delay_ms == delay)) | g.anodes.str.endswith("_local")      # local-return runs have their own timing
+        s0 = g[(g.cathode == c) & tm & (g.direction == "muscle")]
         zc = s0.z_cathode_mm.iloc[0]
         zs = sorted(z for z in s0.z_anode_mm.unique() if z > zc)
         if not zs: continue
@@ -86,14 +87,15 @@ def fig_outcomes(g, ramp, delay):
 if __name__ == "__main__":
     g = load()
     # choose the timing with the most clean blocks over the whole scan (the viewer uses it too)
-    best = g.groupby(["ramp_ms", "delay_ms"]).apply(lambda t: (t.block.sum() / t.n.sum())).sort_values(ascending=False)
+    best = g[~g.anodes.str.endswith("_local")].groupby(["ramp_ms", "delay_ms"]).apply(lambda t: (t.block.sum() / t.n.sum())).sort_values(ascending=False)
     print("block fraction by timing:\n", best.round(3).to_string())
     ramp, delay = best.index[0]
     print(fig_block(g, ramp, delay)); print(fig_outcomes(g, ramp, delay))
     if "cuff2" in set(g.anodes): print(fig_block(g, ramp, delay, "cuff2"))
+    if "single_local" in set(g.anodes): print(fig_block(g, 2, 4, "single_local"))
     # summary table: smallest ring current that blocks >= 80 % in each direction, with excite < 20 %
     rows = []
-    for (c, z, kind, d), t in g[(g.ramp_ms == ramp) & (g.delay_ms == delay)].groupby(["cathode", "z_anode_mm", "anodes", "direction"]):
+    for (c, z, kind, d), t in g[((g.ramp_ms == ramp) & (g.delay_ms == delay)) | g.anodes.str.endswith('_local')].groupby(["cathode", "z_anode_mm", "anodes", "direction"]):
         ok = t[(t.block_f >= 0.8) & (t.excite_f < 0.2)].sort_values("I_anode_uA")
         rows.append(dict(cathode=c, z_anode_mm=z, anodes=kind, direction=d, n=int(t.n.max()), min_block_uA=ok.I_anode_uA.iloc[0] if len(ok) else np.nan,
                          max_block_frac=round(t.block_f.max(), 2), excite_at_160=round(t[t.I_anode_uA == t.I_anode_uA.max()].excite_f.iloc[0], 2)))

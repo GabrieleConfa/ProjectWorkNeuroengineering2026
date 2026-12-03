@@ -136,8 +136,15 @@ Data exported before 2026-11-26 still open (single contacts, circles), but patte
 
 **Since 2026-12-03 the big *Stimulate* button runs it** with the selection of the top panel: one contact (its current as a cathode)
 or a pattern (negative currents = cathodes = stimulus A, positive = anodes = block B). Pulse width, number of pulses and rate, and the
-kind of anode (DC, or kHz sinusoid) are in the same panel; the timing is set for you (DC: ramp 0.3 ms, the stimulus 1.3 ms into the
-plateau, the anodes stay on until its APs have left the nerve; kHz: 2 ms ramp, stimulus at 16 ms). Under the button, per fascicle:
+kind of anode (DC, or kHz sinusoid) and the *anode return* are in the same panel. With *local* return (default) every anode gets a
+return contact on the same lead at the next station away from the cathode, with the opposite current (net 0, like a tripolar cuff):
+a monopolar anode inside the insulating sleeve sends its current along the whole nerve and depolarises the fibres far away, also under
+the cathode, so the stimulus no longer fires. The timing is set for you (DC: ramp 2 ms, the stimulus 4 ms into the plateau, after the
+fibres have recovered from the switch-on of the anodes; the anodes stay on until the APs have left the nerve; kHz: 2 ms ramp, stimulus
+at 16 ms). Example: stimulus AS20 −70 µA; anode AS32 +80 µA (local return AS38) blocks F7 toward the muscle and lets it reach the brain;
+anode AS14 +160 µA (return AS8) blocks it toward the brain. The panel also reports the **stimulation limits** of the most loaded contact
+(charge per phase and density vs the platinum charge-injection capacity 20 / 100 / 300 µC/cm² and Shannon k = 1.75; DC is never
+charge-balanced, so it is flagged). Under the button, per fascicle:
 fibres that fire, and with anodes what they do to the APs of the stimulus, with the rules of `scripts/anode_block_scan.js`: *pass*,
 *blocked* (the AP starts at the cathode and dies at the anode), *silent* (the stimulus no longer fires the fibre: threshold raised by
 the anodes, or refractory after their switch-on volley), *fired by the anodes* (virtual cathodes). APs launched by the anodes

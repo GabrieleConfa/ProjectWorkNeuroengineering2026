@@ -59,7 +59,7 @@
   #title .sub { color: var(--muted); margin-top: 2px; }
   /* border-box: max-height includes padding and border, so the panel never runs past the window bottom
      (272 px of content + 2 x 12 px padding + 2 x 1 px border = 298 px) */
-  #panel { position: fixed; right: 16px; top: 14px; width: 340px; box-sizing: border-box; max-height: calc(100vh - 28px);
+  #panel { position: fixed; right: 16px; top: 14px; width: 372px; box-sizing: border-box; max-height: calc(100vh - 28px);
     overflow-y: auto; padding: 10px 12px; }
   /* panel sections: small caps headings, thin separator lines */
   #panel h3 { margin: 10px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
@@ -92,6 +92,8 @@
   .fasTab { width: 100%; border-collapse: collapse; font-size: 11px; margin: 4px 0; }
   .fasTab th { text-align: left; font-weight: 500; opacity: .65; padding: 1px 3px; }
   .fasTab td { padding: 2px 3px; vertical-align: middle; white-space: nowrap; }
+  .fasTab td:nth-child(n+4) { white-space: normal; min-width: 70px; }
+  .fasTab td span.bl, .fasTab td span.si, .fasTab td span.ex { display: block; font-size: 10px; }
   .fasTab tr.off { opacity: .38; }
   .fasTab i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
   .fasTab .bar { display: inline-block; width: 38px; height: 6px; background: rgba(255,255,255,.1); border-radius: 3px; margin-right: 4px; vertical-align: middle; overflow: hidden; }
@@ -205,6 +207,7 @@
       <div class="lrow" title="stimulation train: number of pulses and rate (the simulated window is a few ms, so rates of 100 Hz-1 kHz show a few pulses)">train <input id="liveAn" type="number" min="1" max="20" step="1" value="1"> pulses at <input id="liveAr" type="number" min="50" step="50" value="500"> Hz</div>
       <div class="lrow">anodes <select id="liveBmode" title="slow pulse: ramps and a plateau (DC); kHz: high-frequency sinusoid (KHFAC), the established conduction block"><option value="dc">DC block (hyperpolarise)</option><option value="hf">kHz block (sinusoid)</option></select>
       <span id="liveBfWrap" hidden><input id="liveBf" type="number" min="1" step="1" value="20"> kHz</span></div>
+      <div class="lrow" title="local: every anode gets a return contact on the same lead at the next station away from the cathode, with the opposite current (net current 0, like a tripolar cuff): the anode current closes locally instead of flowing along the whole nerve to the grounded surface, which depolarises the fibres far away (also under the cathode)">anode return <select id="liveRet"><option value="local">local, next contact on the lead (net 0)</option><option value="far">grounded surface (monopolar)</option></select></div>
     </div>
     <div class="hint" id="stimInfo">Choose a contact (or a pattern: negative = cathode, positive = anode) and press Stimulate.</div>
     <button id="btnField" title="show the electric field of the selection (potential, field, activating function)">Field map <kbd>H</kbd></button>
@@ -230,7 +233,7 @@
       <code>scripts/validate_mrg_js.py</code>). Contacts as <code>id:µA</code>, negative = cathode, positive = anode.
       <b>A</b> = stimulus (rectangular pulse), <b>B</b> = block: a slow pulse with ramps (anodes raise the threshold of the fibres under them,
       cathodes lower it; a long, strong <b>cathodic</b> pulse blocks: the nodes under the cathode stay depolarised and inactivate, after an onset
-      volley when it switches on; <b>anodes block</b> too, by hyperpolarising the nodes under them, but they fire the whole nerve once when they switch on: presets <i>Anode ring → muscle</i> and <i>Anode rings both sides</i>) or a <b>kHz sinusoid</b> (the
+      volley when it switches on; <b>anodes block</b> too, by hyperpolarising the nodes under them, best with a local return next to each anode (top panel, <i>anode return</i>), and the stimulus a few ms after their switch-on volley: presets <i>Anode → muscle</i>, <i>Anode → brain</i>, <i>Anodes both sides</i>) or a <b>kHz sinusoid</b> (the
       conduction block of the literature: the nodes under the field are held depolarised; it fires an onset volley first, so start it a few ms
       before A; APs are scored outside the field, at the far ends). Result: the volley panel
       below (APs travelling inside their fascicles, table per fascicle, chart).</div>
@@ -241,8 +244,9 @@
       <button id="btnPreHF2" title="kHz block, bipolar between the rings at +4.3 and +10.3 mm (300 µA, 20 kHz): F2 blocked, F1 mostly, brain side of F2 also blocked">HF 2 rings</button>
       <button id="btnPreCat1" title="CATHODIC block: contact 29 as a long cathode (−300 µA, 14 ms) against A on AS2: the AP of A is blocked toward the muscle (15 of 15 fibres), the brain side is kept; the nerve fires once when the block switches on (onset)">Cathode block</button>
       <button id="btnPreCat2" title="CATHODIC block with the whole ring at +4.3 mm (6 contacts, −300 µA each): no onset volley, A blocked toward the muscle, brain side partly blocked too">Cathode ring</button>
-      <button id="btnPreAn1" title="ANODE block toward the muscle: A = contact 20 (−70 µA); anode ring at +6.3 mm (contacts 31-36, +80 µA each). Measured (every 3rd fibre): muscle 9 → 0, brain 9 → 9, 5 fibres fired by the anodes themselves">Anode ring → muscle</button>
-      <button id="btnPreAn2" title="ANODE block on both sides: A = contact 20 (−70 µA); anode rings at −8.3 mm (7-12) and +6.3 mm (31-36), +80 µA each. Measured: muscle 9 → 0, brain 9 → 0, no fibre fired by the anodes">Anode rings both sides</button>
+      <button id="btnPreAn1" title="ANODE block toward the muscle: stimulus AS20 −70 µA; anode AS32 +80 µA at +6.3 mm with local return AS38. F7: blocked toward the muscle, reaches the brain (scripts/test_viewer_live.js)">Anode → muscle</button>
+      <button id="btnPreAn2" title="ANODE block toward the brain (antidromic side): stimulus AS20 −70 µA; anode AS14 +160 µA at −6.3 mm with local return AS8. F7: blocked toward the brain, reaches the muscle">Anode → brain</button>
+      <button id="btnPreAn3" title="ANODES on both sides: AS14 +160 µA and AS32 +100 µA (local returns AS8, AS38): F7 stopped both ways">Anodes both sides</button>
       <button id="btnPreDC" title="anode as a selectivity filter: A alone, then A + anode">A only</button></div>
     <div class="lrow" title="simulate every n-th fibre only (1 = all ≈ 400 fibres, about 20 s; larger = faster)">fibres: every <input id="liveStride" type="number" min="1" step="1" value="1"> th &nbsp; target fascicle <input id="liveTarget" type="number" min="1" step="1" placeholder="–" title="fascicle marked with a star in the table (optional)"></div>
     <div class="seg">
@@ -1950,7 +1954,7 @@ function liveTiming() {
   const b = $('liveB').value.trim();
   if (!b) { $('liveAt').value = 1.2; return; }
   if ($('liveBmode').value === 'hf') { $('liveBt').value = 0.2; $('liveBr').value = 2; $('liveBd').value = 18; $('liveAt').value = 16; }
-  else { $('liveBt').value = 0.2; $('liveBr').value = 5; $('liveBd').value = 2.8; $('liveAt').value = 6.5; }   // 5 ms ramp: fewer APs fired by the anodes (scripts/anode_block_scan.js)
+  else { $('liveBt').value = 0.2; $('liveBr').value = 2; $('liveBd').value = 5.4; $('liveAt').value = 6.2; }   // 2 ms ramp, A 4 ms into the plateau: the fibres have recovered from the switch-on of the anodes
 }
 // Stimulation limits of a contact (face 0.2 x 0.2 mm = 4e-4 cm2, docs/parameters.md; the same limits as scripts/stats/stats_part1_analyse.py):
 // charge per phase Q and charge density D = Q / area against the platinum charge-injection capacity (20 / 100 / 300 uC/cm2, low / mid / high)
@@ -1996,9 +2000,25 @@ function syncLive() {
   if (!LIVE.data || !LIVE.ready) return;
   const A = {}, B = {};
   if (state.mode === 'pattern') { for (const [id, I] of patternEntries()) (I < 0 ? A : B)[id] = I; }
+  LIVE.returns = {};
+  if (Object.keys(B).length && $('liveRet').value === 'local') {
+    // return of each anode: same lead (position in the station), next station farther from the nearest cathode, opposite current
+    const zOf = (id) => LIVE.data.contact_z_mm[LIVE.row[id]], st = (id) => Math.floor((id - 1) / 6), ix = (id) => (id - 1) % 6;
+    const cz = Object.keys(A).map(zOf);
+    for (const [id, I] of Object.entries(B)) {
+      const z = zOf(id), zc = cz.length ? cz.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a)) : 0;
+      // walk away from the cathode along the lead to the first contact that is neither an anode nor a stimulus cathode
+      const dir = z >= zc ? 1 : -1; let r = null;
+      for (let s2 = st(+id) + dir; s2 >= 0 && s2 <= 7; s2 += dir) { const c = 6 * s2 + ix(+id) + 1; if (B[c] === undefined && A[c] === undefined) { r = c; break; } }
+      if (r === null) for (let s2 = st(+id) - dir; s2 >= 0 && s2 <= 7; s2 -= dir) { const c = 6 * s2 + ix(+id) + 1; if (B[c] === undefined && A[c] === undefined) { r = c; break; } }
+      if (r === null) continue;                                // no free contact on this lead: this anode stays monopolar
+      LIVE.returns[r] = (LIVE.returns[r] || 0) - I;
+    }
+    for (const [r, I] of Object.entries(LIVE.returns)) B[r] = (B[r] || 0) + I;
+  }
   else if (state.siteId != null) A[state.siteId] = -Math.abs(state.current_uA);
   const fmt = (o) => Object.entries(o).map(([k, v]) => `${k}:${v}`).join(',');
-  const a = fmt(A), b = fmt(B), key = a + '|' + b;
+  const a = fmt(A), b = fmt(B), key = a + '|' + b + '|' + $('liveRet').value;
   if (key === LIVE.lastSync) return;
   LIVE.lastSync = key;
   $('liveA').value = a; $('liveB').value = b;
@@ -2026,6 +2046,7 @@ async function initLive() {
   {
     $('cbLiveOnset').addEventListener('change', scheduleLive);
     $('liveBmode').addEventListener('change', () => { liveTiming(); scheduleLive(); });
+    $('liveRet').addEventListener('change', () => { LIVE.lastSync = null; syncLive(); });
   }
   const showBf = () => { $('liveBfWrap').hidden = $('liveBmode').value !== 'hf'; };
   $('liveBmode').addEventListener('change', showBf);
@@ -2046,8 +2067,12 @@ async function initLive() {
   $('btnPreCat1').addEventListener('click', () => preset('2:-70', '29:-300', 'dc', 20, 1, 14, 7.2));
   $('btnPreCat2').addEventListener('click', () => preset('2:-70', '25:-300,26:-300,27:-300,28:-300,29:-300,30:-300', 'dc', 20, 1, 14, 7.2));
   const ringA = (c0, I) => [0, 1, 2, 3, 4, 5].map((k) => `${c0 + k}:${I}`).join(',');
-  $('btnPreAn1').addEventListener('click', () => preset('20:-70', ringA(31, 80), 'dc', 20, 0.3, 2, 1.8));
-  $('btnPreAn2').addEventListener('click', () => preset('20:-70', ringA(7, 80) + ',' + ringA(31, 80), 'dc', 20, 0.3, 2, 1.8));
+  // anode presets: written into the pattern table of the top panel (DC anodes with local return), then simulated like Stimulate
+  const anodePreset = (cur) => { state.pattern = cur; writePatternInputs(); $('liveBmode').value = 'dc'; $('liveRet').value = 'local'; showBf();
+    LIVE.lastSync = null; setMode('pattern').then(() => stimulateAPs()); };
+  $('btnPreAn1').addEventListener('click', () => anodePreset({ 20: -70, 32: 80 }));
+  $('btnPreAn2').addEventListener('click', () => anodePreset({ 20: -70, 14: 160 }));
+  $('btnPreAn3').addEventListener('click', () => anodePreset({ 20: -70, 14: 160, 32: 100 }));
   $('btnPreDC').addEventListener('click', () => { $('liveA').value = '2:-70'; $('liveB').value = ''; $('liveBmode').value = 'dc'; $('liveAw').value = 100; $('liveAt').value = 1.2; $('liveBd').value = 2; showBf(); clearTimeout(liveTimer); if (LIVE.busy) LIVE.pending = true; else runLive(); });
   $('btnLiveFromPat').addEventListener('click', (ev) => {
     const txt = patternEntries().map(([id, I]) => `${id}:${I}`).join(',');
@@ -2211,7 +2236,7 @@ async function runLive() {
     // remap to the simulated fibres
     const pos = new Map(fibres.map((f, k) => [f, k]));
     const remap = (e) => ({ f: e.f.map((x) => pos.get(x)), n: e.n, t: e.t });
-    const mk = (cur, name, pulses) => { const mean = Object.values(cur).reduce((a, b) => a + b, 0); return { name, kind: mean > 0 ? 'anode' : 'cathode', contacts: cur, pulses }; };
+    const mk = (cur, name, pulses) => { const mean = Object.values(cur).reduce((a, b) => a + b, 0); return { name, kind: mean > 0 || (name.startsWith('B') && Object.values(cur).some((x) => x > 0)) ? 'anode' : 'cathode', contacts: cur, pulses }; };
     const peak = (cur) => Math.max(...Object.values(cur).map(Math.abs));
     const chans = [];
     if (hasA) chans.push(mk(A, 'A stimulus', Array.from({ length: nA }, (_, k) => [tA + k * perA, tA + k * perA + wA, peak(A)])));
@@ -2287,12 +2312,13 @@ async function runLive() {
       const ms = (t) => (t === undefined ? '' : `<small>${(t - tA).toFixed(2)} ms</small>`);
       const eff = (c) => (!c ? '' : [c.block ? `<span class="bl">■ ${c.block} blocked</span>` : '', c.silent ? `<span class="si">${c.silent} silent</span>` : '',
         c.excite ? `<span class="ex">${c.excite} fired by anodes</span>` : ''].filter(Boolean).join(' '));
-      let nAct = 0;
+      let nAct = 0; LIVE.fas = {};
       const rows = fas.map((k) => {
         const idx = ffas.map((fk, f) => (fk === k ? f : -1)).filter((f) => f >= 0);
         const nf = idx.filter((f) => firedF.has(f)).length, pct = Math.round(100 * nf / idx.length);
         const nb = idx.filter((f) => reachB.has(f)).length, nm = idx.filter((f) => reachM.has(f)).length;
         if (nf) nAct++;
+        (LIVE.fas = LIVE.fas || {})[k] = { n: idx.length, fired: nf, brain: nb, muscle: nm };
         const C = cls[k] || {};
         return `<tr class="${nf || C.muscle || C.brain ? '' : 'off'}"><td><i style="background:${hue(k)}"></i>F${k}</td>` +
           `<td><div class="bar"><span style="width:${pct}%;background:${hue(k)}"></span></div>${nf}/${idx.length}</td><td>${nf ? ms(first[k]) : '–'}</td>` +
@@ -2301,6 +2327,8 @@ async function runLive() {
       let h = `<table class="fasTab"><tr><th>fascicle</th><th>activated</th><th>AP at</th><th>← brain</th><th>muscle →</th></tr>${rows}</table>`;
       h += nAct ? '' : '<b>No fibre fires</b>: raise the current, add cathodes or move them closer to a fascicle.<br>';
       if (hasB) h += '<span class="leg"><span class="bl">blocked</span>: starts at the cathode, dies at the anode · <span class="si">silent</span>: the stimulus no longer fires it (threshold raised by the anodes, or refractory after their switch-on) · <span class="ex">fired by anodes</span>: virtual cathodes, too strong or too close</span><br>';
+      const ret = Object.entries(LIVE.returns || {}).filter(([r]) => B[r] !== undefined);
+      if (hasB && ret.length && $('liveRet').value === 'local') h += `<div class="safety">Anode returns (local, net 0): ${ret.map(([r, I]) => `AS${r} ${I} µA`).join(', ')}</div>`;
       h += safetyReport(A, hasB ? B : {}, wA, hfB ? 'hf' : 'dc', fB, 2 * rB + dB);
       h += `<span style="opacity:.7">${fibres.length} fibres simulated (every ${stride}th) · times from the stimulus · the APs play in the 3D view</span>`;
       $('stimInfo').innerHTML = h;

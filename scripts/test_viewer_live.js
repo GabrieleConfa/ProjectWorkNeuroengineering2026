@@ -23,21 +23,22 @@ const PAGE = `(async()=>{
  const stim=async()=>{await sleep(1200);G('btnStim').click();await done();
   const rows=[...document.querySelectorAll('#volleyInfo tr')].map(r=>r.textContent.replace(/\\s+/g,' '));
   const blk=(f)=>{const r=rows.find(t=>t.startsWith('F'+f+'A alone'));if(!r)return null;const m=r.match(/muscle (\\d+)with B (\\d+)blocked (\\d+)%.*brain (\\d+)→(\\d+)/);return m?{mus:+m[1],musB:+m[2],brain:+m[4],brainB:+m[5]}:null};
-  const all=JSON.parse(JSON.stringify(LIVE.cls||{}));
-  return {all,A:G('liveA').value,B:G('liveB').value,tA:G('liveAt').value,fibres:new Set(VOL.cur.events.f).size,events:VOL.cur.events.f.length,playing:VOL.playing,info:G('stimInfo').textContent.slice(0,160),f7:blk(7)}};
+  const all=JSON.parse(JSON.stringify(LIVE.cls||{})), fas=JSON.parse(JSON.stringify(LIVE.fas||{}));
+  return {all,fas,A:G('liveA').value,B:G('liveB').value,tA:G('liveAt').value,fibres:new Set(VOL.cur.events.f).size,events:VOL.cur.events.f.length,playing:VOL.playing,info:G('stimInfo').textContent.slice(0,160),f7:blk(7)}};
  for(let i=0;i<200&&!LIVE.ready;i++)await sleep(1000);
  await done();
- const R={}, ring=(ids,I)=>Object.fromEntries(ids.map(i=>[i,I])), mus=[31,32,33,34,35,36], bra=[13,14,15,16,17,18];
+ const R={};
  opts(1);
  await single(20,70); R.c20=await stim();
  await single(2,70);  R.c2=await stim();
  await single(2,20);  R.c2low=await stim();
- await pattern({20:-70,...ring(mus,30)}); R.weak=await stim();
- await pattern({20:-70,...ring(mus,60)}); R.strong=await stim();
- await pattern({20:-70,...ring(bra,80)}); R.nearAnode=await stim();
- await pattern({25:-100,...ring(bra,80)}); R.brainSide=await stim();
- await single(25,100); R.c25=await stim();
- await pattern({20:-70,...ring(bra,80),...ring(mus,80)}); R.both=await stim();
+ // anodes with a local return (default): one-sided block of the stimulus APs, as in a tripolar cuff
+ await pattern({20:-70,32:20}); R.weak=await stim();
+ await pattern({20:-70,32:80}); R.muscleBlock=await stim();
+ await pattern({20:-70,14:160}); R.brainBlock=await stim();
+ await pattern({20:-70,14:160,32:100}); R.both=await stim();      // with the brain-side anode on, the muscle side needs 100 uA (80 alone)
+ await pattern({20:-70,26:80,32:80}); R.twoOnLead=await stim();
+ await pattern(Object.fromEntries([...Array(24)].map((_,i)=>[i+1,-15]))); R.all24=await stim();
  await single(2,70); opts(3,500); R.t3=await stim(); opts(1);
  return JSON.stringify(R)})()`;
 (async () => {
@@ -53,17 +54,19 @@ const PAGE = `(async()=>{
   const R = JSON.parse(r.result.value); console.log(JSON.stringify(R));
   const T = [];
   const chk = (name, ok) => { T.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name); };
+  const f7 = (r) => r.all[7] || {};
   chk('Stimulate on contact 20 fires fibres and plays them', R.c20.fibres > 0 && R.c20.playing);
+  chk('one contact: the APs of F7 run both ways (brain and muscle ends reached)', R.c20.fas[7] && R.c20.fas[7].brain > 0 && R.c20.fas[7].muscle > 0);
   chk('contact 2 fires a different set than contact 20', R.c2.fibres !== R.c20.fibres);
   chk('a lower current (20 uA) fires fewer fibres than 70 uA', R.c2low.fibres < R.c2.fibres);
-  chk('weak muscle-side anodes (30 uA) do not block F7 to the muscle', R.weak.f7 && R.weak.f7.musB === R.weak.f7.mus);
-  chk('strong muscle-side anodes (60 uA) block F7 to the muscle', R.strong.f7 && R.strong.f7.musB === 0 && R.strong.f7.mus > 0);
-  chk('strong muscle-side anodes keep the brain side of F7', R.strong.f7 && R.strong.f7.brainB === R.strong.f7.brain);
-  chk('anodes 2 mm from the cathode stop F7 at the source (no AP either way)', R.nearAnode.f7 && R.nearAnode.f7.brainB === 0 && R.nearAnode.f7.musB === 0);
-  const one = Object.values(R.brainSide.all).filter((r) => r.brain > 0 && r.mus > 0);
-  chk('cathode 25 + brain-side anodes (10.6 mm away): brain side blocked, muscle side kept, in most fascicles that fire',
-      one.length > 0 && one.filter((r) => r.brainB === 0 && r.musB >= 0.8 * r.mus).length >= 0.5 * one.length);
-  chk('anodes on both sides block both sides of F7', R.both.f7 && R.both.f7.brainB === 0 && R.both.f7.musB === 0);
+  chk('weak anode (20 uA, local return) does not block F7', f7(R.weak).muscle && f7(R.weak).muscle.pass === f7(R.weak).muscle.n && f7(R.weak).brain.pass === f7(R.weak).brain.n);
+  chk('anode +80 uA at +6.3 mm (local return) blocks F7 toward the muscle', f7(R.muscleBlock).muscle && f7(R.muscleBlock).muscle.block === f7(R.muscleBlock).muscle.n);
+  chk('... and lets F7 through toward the brain', f7(R.muscleBlock).brain && f7(R.muscleBlock).brain.pass === f7(R.muscleBlock).brain.n);
+  chk('anode +160 uA at -6.3 mm (local return) blocks F7 toward the brain (antidromic side)', f7(R.brainBlock).brain && f7(R.brainBlock).brain.pass === 0);
+  chk('... and lets F7 through toward the muscle', f7(R.brainBlock).muscle && f7(R.brainBlock).muscle.pass === f7(R.brainBlock).muscle.n);
+  chk('anodes on both sides (-6.3 mm +160, +6.3 mm +100 uA) stop F7 both ways', f7(R.both).muscle && f7(R.both).muscle.pass === 0 && f7(R.both).brain.pass === 0);
+  chk('two anodes on the same lead keep both anodes (returns beyond them)', /26:80/.test(R.twoOnLead.B) && /32:80/.test(R.twoOnLead.B));
+  chk('24 contacts at once (all cathodes, -15 uA): every fascicle fires', Object.values(R.all24.fas).every((x) => x.fired > 0));
   chk('a 3-pulse train gives more APs than one pulse', R.t3.events > R.c2.events);
   process.exit(T.every(Boolean) ? 0 : 1);
 })();
