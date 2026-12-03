@@ -210,6 +210,7 @@
       below (APs travelling inside their fascicles, table per fascicle, chart).</div>
     <div class="lrow"><b>A</b> stimulus <input id="liveA" type="text" placeholder="2:-20" title="contacts and currents of the stimulus, e.g. 2:-20 or 2:-15,3:-15"></div>
     <div class="lrow">pulse <input id="liveAw" type="number" min="5" step="5" value="50"> µs, at <input id="liveAt" type="number" min="0" step="0.1" value="1.2"> ms</div>
+    <div class="lrow" title="stimulation train: number of pulses and rate (the simulated window is a few ms, so rates of 100 Hz-1 kHz show a few pulses)">train <input id="liveAn" type="number" min="1" max="20" step="1" value="1"> pulses at <input id="liveAr" type="number" min="50" step="50" value="500"> Hz</div>
     <div class="lrow"><b>B</b> block <input id="liveB" type="text" placeholder="38:30,44:30" title="contacts and currents of the block, e.g. 38:30,44:30 (anodes); in kHz mode the current is the amplitude of the sinusoid"></div>
     <div class="lrow">waveform <select id="liveBmode" title="slow pulse: ramps and a plateau (DC); kHz: high-frequency sinusoid (KHFAC), the established conduction block"><option value="dc">slow pulse (DC)</option><option value="hf">kHz sinusoid</option></select>
       <span id="liveBfWrap" hidden><input id="liveBf" type="number" min="1" step="1" value="20"> kHz</span></div>
@@ -1948,7 +1949,7 @@ async function initLive() {
   $('liveSec').hidden = false; $('btnLiveRun').disabled = false; $('liveInfo').textContent = 'Ready: choose A / B (or a preset) and press Simulate.';
   $('btnLiveRun').addEventListener('click', () => runLive());
   let autoTimer = null;                                          // re-run on every change (debounced), so that currents and contacts act at once
-  for (const id of ['liveA', 'liveB', 'liveAw', 'liveAt', 'liveBt', 'liveBr', 'liveBd', 'liveBf', 'liveBmode', 'liveStride']) {
+  for (const id of ['liveA', 'liveB', 'liveAn', 'liveAr', 'liveAw', 'liveAt', 'liveBt', 'liveBr', 'liveBd', 'liveBf', 'liveBmode', 'liveStride']) {
     $(id).addEventListener('change', scheduleLive);
   }
   {
@@ -2008,7 +2009,11 @@ function shapeFn(sh) {
     const env = Math.min(1, sh.rise > 0 ? (t - sh.t0) / sh.rise : 1, sh.rise > 0 ? (sh.t0 + T - t) / sh.rise : 1);
     return env * Math.sin(2 * Math.PI * sh.f * (t - sh.t0));
   };
-  if (sh.type === 'rect') return (t) => (t >= sh.t0 && t < sh.t0 + sh.w ? 1 : 0);
+  if (sh.type === 'rect') return (t) => {                       // sh.n pulses of width sh.w every sh.per ms (default: one pulse)
+    if (t < sh.t0) return 0;
+    const per = sh.per || 1e9, k = Math.floor((t - sh.t0) / per);
+    return k < (sh.n || 1) && t - sh.t0 - k * per < sh.w ? 1 : 0;
+  };
   return (t) => {
     if (t < sh.t0 || t > sh.t0 + sh.rise + sh.hold + sh.fall) return 0;
     if (t < sh.t0 + sh.rise) return sh.rise > 0 ? (t - sh.t0) / sh.rise : 1;
@@ -2073,12 +2078,14 @@ async function runLive() {
   LIVE.busy = true; $('btnLiveRun').disabled = true;
   try {
     const wA = +$('liveAw').value / 1000, tA = +$('liveAt').value;
-    const tB = +$('liveBt').value, dB = +$('liveBd').value, rB = +$('liveBr').value;
+    const tB = +$('liveBt').value, rB = +$('liveBr').value; let dB = +$('liveBd').value;
     const stride = Math.max(1, Math.round(+$('liveStride').value || 1));
     const hasA = Object.keys(A).length > 0, hasB = Object.keys(B).length > 0;
     const hfB = $('liveBmode').value === 'hf', fB = +$('liveBf').value || 20;
-    const shA = { type: 'rect', t0: tA, w: wA }, shB = hfB ? { type: 'sine', t0: tB, rise: rB, hold: dB, f: fB } : { type: 'trap', t0: tB, rise: rB, hold: dB, fall: rB };
-    const end = Math.max(hasA ? tA + wA : 0, hasB ? tB + 2 * rB + dB : 0);
+    const nA = Math.max(1, Math.min(20, Math.round(+$('liveAn').value || 1))), perA = Math.max(1000 / Math.max(50, +$('liveAr').value || 500), wA * 1.5);
+    if (hasA && hasB && !hfB && nA > 1) dB = Math.max(dB, tA + (nA - 1) * perA + wA + 0.3 - tB - rB);   // the block plateau covers the whole train
+    const shA = { type: 'rect', t0: tA, w: wA, n: nA, per: perA }, shB = hfB ? { type: 'sine', t0: tB, rise: rB, hold: dB, f: fB } : { type: 'trap', t0: tB, rise: rB, hold: dB, fall: rB };
+    const end = Math.max(hasA ? tA + (nA - 1) * perA + wA : 0, hasB ? tB + 2 * rB + dB : 0);
     const tStop = end + 2.5;                                         // time for the APs to reach the fibre ends
     const fibres = []; for (let i = 0; i < d.nFibres; i += stride) fibres.push(i);
     const nodeAt = (z) => d.z_nodes_mm.reduce((b, zz, i) => (Math.abs(zz - z) < Math.abs(d.z_nodes_mm[b] - z) ? i : b), 0);
@@ -2115,7 +2122,7 @@ async function runLive() {
     const mk = (cur, name, pulses) => { const mean = Object.values(cur).reduce((a, b) => a + b, 0); return { name, kind: mean > 0 ? 'anode' : 'cathode', contacts: cur, pulses }; };
     const peak = (cur) => Math.max(...Object.values(cur).map(Math.abs));
     const chans = [];
-    if (hasA) chans.push(mk(A, 'A stimulus', [[tA, tA + wA, peak(A)]]));
+    if (hasA) chans.push(mk(A, 'A stimulus', Array.from({ length: nA }, (_, k) => [tA + k * perA, tA + k * perA + wA, peak(A)])));
     if (hasB) chans.push(mk(B, 'B block', [[tB + rB, tB + rB + dB, peak(B)]]));
     const stations = [...new Set(d.contact_z_mm.map((z) => Math.round(z * 10) / 10))];
     const tgt = parseInt($('liveTarget').value, 10);
