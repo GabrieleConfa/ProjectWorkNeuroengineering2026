@@ -33,7 +33,7 @@ that were never implemented; their header says so and points to the code that do
 
 | Folder | Content |
 |---|---|
-| `docs/` | brief, architecture, work plan, parameter table, decision log (`decisions.md`), 3D model walkthrough (`model_3d.md`), block study (`block.md`), status (`design.md`), patient file format (`patient_data.md`), one note per paper (papers themselves are not in the repo: download them from the DOIs in the notes) |
+| `docs/` | brief, architecture, work plan, parameter table, decision log (`decisions.md`), 3D model walkthrough (`model_3d.md`), block study (`block.md`), the equations from contact current to action potential (`fibre_model.md`), status (`design.md`), patient file format (`patient_data.md`), one note per paper (papers themselves are not in the repo: download them from the DOIs in the notes) |
 | `src/geometry` | phase 1 — nerve cross-section generator (oval nerve, fascicle layout, cuff pad geometry) |
 | `src/patient` | virtual and measured patients (JSON files in `data/patients/personal/`, format in `docs/patient_data.md`) |
 | `src/insertion` | Monte Carlo of the lead insertion: where the bent intraneural lead ends up in each station |
@@ -166,6 +166,14 @@ see docs/block.md 6c) or a **kHz sinusoid**, the established conduction block (b
 volley, so start it a few ms before A). The buttons *HF 1 contact* / *HF 2 rings* / *A only* load tested examples. With a kHz waveform
 a run takes about 10 times longer (dt 2 µs): use *every n-th fibre*. `scripts/check_viewer_live.js` repeats the same analysis in Node
 (`node scripts/check_viewer_live.js "2:-70" "29:500" hf 20 0.2 2 18 16 100 3`).
+
+**Drawing of the live run (style *AP shape*, default).** Each AP is drawn as the waveform of the fibre model itself (rest -80 mV, fast upstroke, peak
++28 mV, repolarisation, tail), as a small lateral displacement of its fibre line, clipped to 0.8 of the way to the far wall of its fascicle: it never
+leaves the fascicle (checked in `scripts/test_viewer_live.js`). The fibre dots stay. *current outside the fascicles* draws small streaks of the stimulation
+current where it flows in the epineurium (direction -grad V of the FEM field of the stimulus, only where |E| is above 5 % of the endoneurial maximum): an AP
+is never drawn there, since the fibres exist only inside the fascicles. The fascicle table shows, next to the fibre lines, the **estimated axons**
+(20 228 shared by area, an assumption; docs/fibre_model.md 6) and the estimated number recruited. The panel also states how many fibres the anodes
+and returns fire on their own (also when hidden in the picture).
 
 How it works: `viewer/mrg_fibre.js` is a port to JavaScript of the MRG fibre of NEURON (`src/block/mrg_fibre.py`: double cable,
 nodal channels of AXNODE.mod, backward Euler 5 µs). The FEM potential of the 48 contacts along ~400 fibres is in

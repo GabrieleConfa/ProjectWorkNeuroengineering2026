@@ -24,7 +24,7 @@ const PAGE = `(async()=>{
   const rows=[...document.querySelectorAll('#volleyInfo tr')].map(r=>r.textContent.replace(/\\s+/g,' '));
   const blk=(f)=>{const r=rows.find(t=>t.startsWith('F'+f+'A alone'));if(!r)return null;const m=r.match(/muscle (\\d+)with B (\\d+)blocked (\\d+)%.*brain (\\d+)→(\\d+)/);return m?{mus:+m[1],musB:+m[2],brain:+m[4],brainB:+m[5]}:null};
   const all=JSON.parse(JSON.stringify(LIVE.cls||{})), fas=JSON.parse(JSON.stringify(LIVE.fas||{}));
-  return {all,fas,A:G('liveA').value,B:G('liveB').value,tA:G('liveAt').value,fibres:new Set(VOL.cur.events.f).size,events:VOL.cur.events.f.length,playing:VOL.playing,info:G('stimInfo').textContent.slice(0,160),retNote:JSON.parse(JSON.stringify(LIVE.retNote||{})),monoWarn:/stays? monopolar/.test(G('stimInfo').textContent),f7:blk(7)}};
+  return {all,fas,A:G('liveA').value,B:G('liveB').value,tA:G('liveAt').value,fibres:new Set(VOL.cur.events.f).size,events:VOL.cur.events.f.length,playing:VOL.playing,info:G('stimInfo').textContent.slice(0,160),retNote:JSON.parse(JSON.stringify(LIVE.retNote||{})),monoWarn:/stays? monopolar/.test(G('stimInfo').textContent),axons:Object.values(fascicleAxons()).reduce((a,x)=>a+x.axons,0),axCell:/of [\\d,]+ axons/.test(G('stimInfo').textContent),bAlone:(G('stimInfo').textContent.match(/alone fire (\\d+) of (\\d+)/)||[]).slice(1).map(Number),f7:blk(7)}};
  for(let i=0;i<200&&!LIVE.ready;i++)await sleep(1000);
  await done();
  const R={};
@@ -44,6 +44,13 @@ const PAGE = `(async()=>{
  await pattern({21:-40,23:-50,1:50,2:50,3:50,4:50,5:50,6:50}); R.endRing=await stim();
  // whole nerve: stimulus on every contact of the muscle-side stations, ring of 6 anodes at -8.3 mm (returns behind, at -10.3 mm)
  await pattern(Object.assign(Object.fromEntries([...Array(24)].map((_,i)=>[i+25,-15])),{7:320,8:320,9:320,10:320,11:320,12:320})); R.ringBlock=await stim();
+ // pulse drawing ('ap' style): the drawn AP shape must stay inside the fascicle of its fibre at every time of the run
+ {const inPoly=(o,x,y)=>{let c=false;for(let i=0,j=o.length-1;i<o.length;j=i++){const [xi,yi]=o[i],[xj,yj]=o[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
+  const v=VOL.cur,W=VOL.wave;let outside=0,checked=0,moved=0;
+  if(W&&VOL.style==='ap'){for(let q=0;q<40;q++){VOL.t=v.tStart+(v.tEnd-v.tStart)*q/39;drawVolleyFrame();
+    W.fibres.forEach((f,a)=>{const o=M.fascicles[v.fibres.fascicle[f]-1].outline;for(let j=0;j<W.nS;j+=3){const k=3*(a*W.nS+j),x=W.pos.array[k],y=W.pos.array[k+1];checked++;if(Math.hypot(x-v.fibres.x[f],y-v.fibres.y[f])>1e-6)moved++;if(!inPoly(o,x,y))outside++}})}}
+  R.apDraw={style:VOL.style,checked,moved,outside};}
+ await sleep(4000); R.streaks=JSON.parse(JSON.stringify(LIVE.streaks||null)); R.streakObj=!!STREAK.obj;
  return JSON.stringify(R)})()`;
 (async () => {
   let tabs; for (let i = 0; i < 50; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if (tabs.length) break; } catch (e) {} await sleep(300); }
@@ -73,6 +80,11 @@ const PAGE = `(async()=>{
   chk('24 contacts at once (all cathodes, -15 uA): every fascicle fires', Object.values(R.all24.fas).every((x) => x.fired > 0));
   chk('a 3-pulse train gives more APs than one pulse', R.t3.events > R.c2.events);
   chk('ring on the last station: no return put between the stimulus and the ring, panel warns', !/(^|,)(7|8|9|10|11|12):/.test(R.endRing.B) && (R.endRing.retNote.mono || []).length === 6 && R.endRing.monoWarn);
+  chk('anodes that fire fibres on their own (ring without returns) are reported with a count, not hidden', R.endRing.bAlone.length === 2 && R.endRing.bAlone[0] > 50);
+  chk('axons per fascicle: shared by area, total = 20 228 (literature), shown next to the fibre count', Math.abs(R.endRing.axons - 20228) <= 10 && R.endRing.axCell);
+  chk('AP shape animation (default style): the pulse moves the fibre lines and never leaves their fascicle', R.apDraw.style === 'ap' && R.apDraw.moved > 1000 && R.apDraw.outside === 0);
+  console.log('streaks (ring 320 uA, returns):', JSON.stringify(R.streaks));
+  chk('current streaks outside the fascicles are built from the FEM field for the last stimulus (ring at 320 uA drives current out)', R.streaks && R.streaks.drawn > 0 && R.streakObj);
   const brain = Object.values(R.ringBlock.all).reduce((a, x) => { a.n += x.brain.n; a.block += x.brain.block; a.pass += x.brain.pass; return a; }, { n: 0, block: 0, pass: 0 });
   console.log('ring 7-12 +320 uA, whole nerve toward the brain:', JSON.stringify(brain), 'returns', R.ringBlock.B.split(',').filter((x) => +x.split(':')[0] <= 6).join(' '));
   chk('ring of 6 anodes at -8.3 mm, +320 uA (returns behind): >= 95 % of the whole nerve blocked toward the brain', brain.n > 100 && brain.block >= 0.95 * brain.n);
