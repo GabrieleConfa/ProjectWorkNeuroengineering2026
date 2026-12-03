@@ -207,7 +207,7 @@
       <div class="lrow" title="stimulation train: number of pulses and rate (the simulated window is a few ms, so rates of 100 Hz-1 kHz show a few pulses)">train <input id="liveAn" type="number" min="1" max="20" step="1" value="1"> pulses at <input id="liveAr" type="number" min="50" step="50" value="500"> Hz</div>
       <div class="lrow">anodes <select id="liveBmode" title="slow pulse: ramps and a plateau (DC); kHz: high-frequency sinusoid (KHFAC), the established conduction block"><option value="dc">DC block (hyperpolarise)</option><option value="hf">kHz block (sinusoid)</option></select>
       <span id="liveBfWrap" hidden><input id="liveBf" type="number" min="1" step="1" value="20"> kHz</span></div>
-      <div class="lrow" title="local: every anode gets a return contact on the same lead at the next station away from the cathode, with the opposite current (net current 0, like a tripolar cuff): the anode current closes locally instead of flowing along the whole nerve to the grounded surface, which depolarises the fibres far away (also under the cathode)">anode return <select id="liveRet"><option value="local">local, next contact on the lead (net 0)</option><option value="far">grounded surface (monopolar)</option></select></div>
+      <div class="lrow" title="local: every anode gets a return contact on the same lead at the next station away from the cathode, with the opposite current (net current 0, like a tripolar cuff): the anode current closes locally instead of flowing along the whole nerve to the grounded surface, which depolarises the fibres far away (also under the cathode). The return is never put between the stimulus and the anode (there it would act as a cathode and silence the stimulus): if the lead has no free contact behind the anode, the return is shared by the free contacts at its station or beyond; if there is none (anodes on the last station), the anode stays monopolar and the panel says so">anode return <select id="liveRet"><option value="local">local, next contact on the lead (net 0)</option><option value="far">grounded surface (monopolar)</option></select></div>
     </div>
     <div class="hint" id="stimInfo">Choose a contact (or a pattern: negative = cathode, positive = anode) and press Stimulate.</div>
     <button id="btnField" title="show the electric field of the selection (potential, field, activating function)">Field map <kbd>H</kbd></button>
@@ -2000,23 +2000,28 @@ function syncLive() {
   if (!LIVE.data || !LIVE.ready) return;
   const A = {}, B = {};
   if (state.mode === 'pattern') { for (const [id, I] of patternEntries()) (I < 0 ? A : B)[id] = I; }
-  LIVE.returns = {};
+  else if (state.siteId != null) A[state.siteId] = -Math.abs(state.current_uA);
+  LIVE.returns = {}; LIVE.retNote = { spread: [], mono: [] };
   if (Object.keys(B).length && $('liveRet').value === 'local') {
-    // return of each anode: same lead (position in the station), next station farther from the nearest cathode, opposite current
+    // Return of each anode (opposite current, net 0), never between the stimulus cathode and the anode: a return is a DC cathode,
+    // and between them it would depolarise the fibres where the stimulus starts (Na inactivation: the stimulus no longer fires).
+    // 1. same lead (position in the station), first free contact beyond the anode, away from the nearest cathode;
+    // 2. else the current is shared by every free contact at the anode's station or beyond it (same side, not closer to the cathode);
+    // 3. else the anode stays monopolar (return = grounded outer surface) and the panel says so.
     const zOf = (id) => LIVE.data.contact_z_mm[LIVE.row[id]], st = (id) => Math.floor((id - 1) / 6), ix = (id) => (id - 1) % 6;
-    const cz = Object.keys(A).map(zOf);
+    const cz = Object.keys(A).map(zOf), free = (c) => B[c] === undefined && A[c] === undefined;
     for (const [id, I] of Object.entries(B)) {
       const z = zOf(id), zc = cz.length ? cz.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a)) : 0;
-      // walk away from the cathode along the lead to the first contact that is neither an anode nor a stimulus cathode
       const dir = z >= zc ? 1 : -1; let r = null;
-      for (let s2 = st(+id) + dir; s2 >= 0 && s2 <= 7; s2 += dir) { const c = 6 * s2 + ix(+id) + 1; if (B[c] === undefined && A[c] === undefined) { r = c; break; } }
-      if (r === null) for (let s2 = st(+id) - dir; s2 >= 0 && s2 <= 7; s2 -= dir) { const c = 6 * s2 + ix(+id) + 1; if (B[c] === undefined && A[c] === undefined) { r = c; break; } }
-      if (r === null) continue;                                // no free contact on this lead: this anode stays monopolar
-      LIVE.returns[r] = (LIVE.returns[r] || 0) - I;
+      for (let s2 = st(+id) + dir; s2 >= 0 && s2 <= 7; s2 += dir) { const c = 6 * s2 + ix(+id) + 1; if (free(c)) { r = c; break; } }
+      if (r !== null) { LIVE.returns[r] = (LIVE.returns[r] || 0) - I; continue; }
+      const cand = []; for (let c = 1; c <= 48; c++) if (free(c) && (zOf(c) - z) * dir >= -1e-6) cand.push(c);
+      if (cand.length) { for (const c of cand) LIVE.returns[c] = (LIVE.returns[c] || 0) - I / cand.length; LIVE.retNote.spread.push(+id); continue; }
+      LIVE.retNote.mono.push(+id);
     }
+    for (const r of Object.keys(LIVE.returns)) LIVE.returns[r] = Math.round(LIVE.returns[r] * 10) / 10;
     for (const [r, I] of Object.entries(LIVE.returns)) B[r] = (B[r] || 0) + I;
   }
-  else if (state.siteId != null) A[state.siteId] = -Math.abs(state.current_uA);
   const fmt = (o) => Object.entries(o).map(([k, v]) => `${k}:${v}`).join(',');
   const a = fmt(A), b = fmt(B), key = a + '|' + b + '|' + $('liveRet').value;
   if (key === LIVE.lastSync) return;
@@ -2328,7 +2333,17 @@ async function runLive() {
       h += nAct ? '' : '<b>No fibre fires</b>: raise the current, add cathodes or move them closer to a fascicle.<br>';
       if (hasB) h += '<span class="leg"><span class="bl">blocked</span>: starts at the cathode, dies at the anode · <span class="si">silent</span>: the stimulus no longer fires it (threshold raised by the anodes, or refractory after their switch-on) · <span class="ex">fired by anodes</span>: virtual cathodes, too strong or too close</span><br>';
       const ret = Object.entries(LIVE.returns || {}).filter(([r]) => B[r] !== undefined);
-      if (hasB && ret.length && $('liveRet').value === 'local') h += `<div class="safety">Anode returns (local, net 0): ${ret.map(([r, I]) => `AS${r} ${I} µA`).join(', ')}</div>`;
+      if (hasB && ret.length && $('liveRet').value === 'local') {
+        h += `<div class="safety">Anode returns (local, net 0, behind the anodes): ${ret.map(([r, I]) => `AS${r} ${I} µA`).join(', ')}`;
+        const big = ret.filter(([, I]) => Math.abs(I) >= 10);
+        if (big.length) h += `<br><span class="warn">A return is a DC cathode: from about 10–30 µA (the threshold of a contact) it can fire the fibres next to it (shown as "fired by anodes").</span>`;
+        h += '</div>';
+      }
+      const rn = LIVE.retNote || { spread: [], mono: [] };
+      if (hasB && rn.spread.length) h += `<div class="safety"><span class="warn">${rn.spread.map((c) => 'AS' + c).join(', ')}: no free contact behind on the same lead, so the return is shared by the free contacts at the same station or beyond.</span></div>`;
+      if (hasB && rn.mono.length) h += `<div class="safety"><span class="bad">${rn.mono.map((c) => 'AS' + c).join(', ')}: no free contact behind ${rn.mono.length > 1 ? 'these anodes' : 'this anode'} (last station toward that end). ` +
+        `A return between the stimulus and the anode would act as a cathode there and silence the stimulus, so ${rn.mono.length > 1 ? 'they stay' : 'it stays'} monopolar (grounded surface): ` +
+        `the current then runs along the whole nerve and depolarises it, also under the stimulus. For a clean block move the anodes one station toward the stimulus so their returns fit behind them.</span></div>`;
       h += safetyReport(A, hasB ? B : {}, wA, hfB ? 'hf' : 'dc', fB, 2 * rB + dB);
       h += `<span style="opacity:.7">${fibres.length} fibres simulated (every ${stride}th) · times from the stimulus · the APs play in the 3D view</span>`;
       $('stimInfo').innerHTML = h;

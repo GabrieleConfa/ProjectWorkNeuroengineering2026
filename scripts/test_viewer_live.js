@@ -24,7 +24,7 @@ const PAGE = `(async()=>{
   const rows=[...document.querySelectorAll('#volleyInfo tr')].map(r=>r.textContent.replace(/\\s+/g,' '));
   const blk=(f)=>{const r=rows.find(t=>t.startsWith('F'+f+'A alone'));if(!r)return null;const m=r.match(/muscle (\\d+)with B (\\d+)blocked (\\d+)%.*brain (\\d+)→(\\d+)/);return m?{mus:+m[1],musB:+m[2],brain:+m[4],brainB:+m[5]}:null};
   const all=JSON.parse(JSON.stringify(LIVE.cls||{})), fas=JSON.parse(JSON.stringify(LIVE.fas||{}));
-  return {all,fas,A:G('liveA').value,B:G('liveB').value,tA:G('liveAt').value,fibres:new Set(VOL.cur.events.f).size,events:VOL.cur.events.f.length,playing:VOL.playing,info:G('stimInfo').textContent.slice(0,160),f7:blk(7)}};
+  return {all,fas,A:G('liveA').value,B:G('liveB').value,tA:G('liveAt').value,fibres:new Set(VOL.cur.events.f).size,events:VOL.cur.events.f.length,playing:VOL.playing,info:G('stimInfo').textContent.slice(0,160),retNote:JSON.parse(JSON.stringify(LIVE.retNote||{})),monoWarn:/stays? monopolar/.test(G('stimInfo').textContent),f7:blk(7)}};
  for(let i=0;i<200&&!LIVE.ready;i++)await sleep(1000);
  await done();
  const R={};
@@ -40,6 +40,10 @@ const PAGE = `(async()=>{
  await pattern({20:-70,26:80,32:80}); R.twoOnLead=await stim();
  await pattern(Object.fromEntries([...Array(24)].map((_,i)=>[i+1,-15]))); R.all24=await stim();
  await single(2,70); opts(3,500); R.t3=await stim(); opts(1);
+ // ring on the last station (no room behind it): the returns must not go between the stimulus and the ring
+ await pattern({21:-40,23:-50,1:50,2:50,3:50,4:50,5:50,6:50}); R.endRing=await stim();
+ // whole nerve: stimulus on every contact of the muscle-side stations, ring of 6 anodes at -8.3 mm (returns behind, at -10.3 mm)
+ await pattern(Object.assign(Object.fromEntries([...Array(24)].map((_,i)=>[i+25,-15])),{7:320,8:320,9:320,10:320,11:320,12:320})); R.ringBlock=await stim();
  return JSON.stringify(R)})()`;
 (async () => {
   let tabs; for (let i = 0; i < 50; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if (tabs.length) break; } catch (e) {} await sleep(300); }
@@ -68,5 +72,9 @@ const PAGE = `(async()=>{
   chk('two anodes on the same lead keep both anodes (returns beyond them)', /26:80/.test(R.twoOnLead.B) && /32:80/.test(R.twoOnLead.B));
   chk('24 contacts at once (all cathodes, -15 uA): every fascicle fires', Object.values(R.all24.fas).every((x) => x.fired > 0));
   chk('a 3-pulse train gives more APs than one pulse', R.t3.events > R.c2.events);
+  chk('ring on the last station: no return put between the stimulus and the ring, panel warns', !/(^|,)(7|8|9|10|11|12):/.test(R.endRing.B) && (R.endRing.retNote.mono || []).length === 6 && R.endRing.monoWarn);
+  const brain = Object.values(R.ringBlock.all).reduce((a, x) => { a.n += x.brain.n; a.block += x.brain.block; a.pass += x.brain.pass; return a; }, { n: 0, block: 0, pass: 0 });
+  console.log('ring 7-12 +320 uA, whole nerve toward the brain:', JSON.stringify(brain), 'returns', R.ringBlock.B.split(',').filter((x) => +x.split(':')[0] <= 6).join(' '));
+  chk('ring of 6 anodes at -8.3 mm, +320 uA (returns behind): >= 95 % of the whole nerve blocked toward the brain', brain.n > 100 && brain.block >= 0.95 * brain.n);
   process.exit(T.every(Boolean) ? 0 : 1);
 })();

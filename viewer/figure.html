@@ -38,13 +38,27 @@ stimulus cathode too, which then no longer fires. Giving each anode a return con
 (net current zero, as in a tripolar cuff), keeps the field local. With it the model blocks one side only: for the stimulus on AS20 (−70 µA),
 an anode of +80 µA at +6.3 mm stops the APs of F7 toward the muscle and lets them reach the brain; +160 µA at −6.3 mm stops them toward the
 brain (antidromic side) and lets them reach the muscle; too strong (≥ 120–160 µA on the muscle side) and the anode fires the fibres itself.
-The viewer uses the local return by default (<i>anode return</i> in the top panel).</p>
+The viewer uses the local return by default (<i>anode return</i> in the top panel).
+A return is never put between the stimulus and the anode. Its current is the opposite of the anode's, so it is a DC cathode. There
+it holds the membrane where the stimulus starts depolarised (about −42 mV instead of −80 mV for a ring of +50 µA on the last station with its
+returns one station inward). The Na channels inactivate and the stimulus no longer fires: this looks like a block, but it is a silenced
+stimulus plus fibres fired by the returns. If the lead has no free contact behind the anode, the return is shared by the free contacts at its
+station or beyond. If there is none (a ring on the last station), the anode stays monopolar and the panel says so.</p>
+<p><b>Blocking the whole nerve.</b> With a stimulus on all 24 contacts of the muscle-side stations (−15 µA each), which fires every fibre:
+<br>• one anode at most stops about 90 % toward the brain (AS22, inside F1, +320 µA);
+<br>• a ring of 6 anodes at −8.3 mm (AS7–12) with returns behind it at −10.3 mm stops 38 % at +80 µA per contact and <b>100 %</b> (131 of 131
+fibres, none silenced or fired by the anodes) at +320 µA;
+<br>• two rings (AS7–18) stop 95 % at +160 µA per contact.
+<br>Script: <code>scripts/anode_whole_nerve.js</code>; cathodic thresholds of every contact: <code>scripts/viewer_thresholds.js</code>.</p>
 <p><b>What the full scan says</b> (3 stimulus cathodes, every other station as anode, 27–39 fibres per cathode; fractions of the fibres that the
 stimulus alone sends to that end; table in <code>results/block/anode_scan_summary.csv</code>). The block is real but selective, not universal:
-<br>• toward the muscle, the best anode is far from the cathode, on the last station (+10.3 mm) with its local return: it blocks
-100 % of the APs of AS2 from 80 µA and 89 % of those of AS20 at 160 µA, with no fibre fired by the anode. A pair of anodes there blocks ≥ 80 % for AS20
-from 40 µA (up to 100 %), but at 320 µA it fires 19 % of the fibres itself;
-<br>• toward the brain (antidromic), a pair with local return at −10.3 mm blocks ≥ 80 % of the APs of AS20 from 40 µA (at most 85 %); a single anode reaches 56 %;
+<br>• one or two anodes with the return behind them block a whole small fascicle, but not all the fibres of a stimulus that fires several
+fascicles. Toward the muscle the best cases are:
+one anode at +8.3 mm blocking 97 % of the APs of AS2 at 320 µA, and a pair at +8.3 mm blocking 81 % of those of AS20 at 160 µA. Toward the brain one or
+two anodes reach 33–44 %; the whole nerve needs a ring (see below);
+<br>• correction: a first run of this scan put the return of an anode on the last station one station inward, between the stimulus and the
+anode. That return, a DC cathode of the same current, blocked by holding the fibres depolarised (cathodic block), and gave 85–100 % with
+40–160 µA. The rule now forbids it; the old table is kept in the run logs;
 <br>• anodes 2 mm from the cathode rarely block: they raise its threshold (silent) or fire the fibres themselves (excite);
 <br>• monopolar rings of 6 contacts and the cuff pads can also block 80–100 % (for example AS20, ring at +8.3 mm, 80 µA per contact), but only with the
 slow ramp (5 ms) and the stimulus 4 ms into the plateau, and with 6 × the current. Over all monopolar runs that timing blocks 12 % of the APs,

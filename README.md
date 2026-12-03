@@ -137,7 +137,8 @@ Data exported before 2026-11-26 still open (single contacts, circles), but patte
 **Since 2026-12-03 the big *Stimulate* button runs it** with the selection of the top panel: one contact (its current as a cathode)
 or a pattern (negative currents = cathodes = stimulus A, positive = anodes = block B). Pulse width, number of pulses and rate, and the
 kind of anode (DC, or kHz sinusoid) and the *anode return* are in the same panel. With *local* return (default) every anode gets a
-return contact on the same lead at the next station away from the cathode, with the opposite current (net 0, like a tripolar cuff):
+return contact on the same lead at the next station away from the cathode, with the opposite current (net 0, like a tripolar cuff;
+never between the stimulus and the anode: otherwise shared by the free contacts at the anode's station or beyond, or monopolar with a warning):
 a monopolar anode inside the insulating sleeve sends its current along the whole nerve and depolarises the fibres far away, also under
 the cathode, so the stimulus no longer fires. The timing is set for you (DC: ramp 2 ms, the stimulus 4 ms into the plateau, after the
 fibres have recovered from the switch-on of the anodes; the anodes stay on until the APs have left the nerve; kHz: 2 ms ramp, stimulus

@@ -91,11 +91,18 @@ if (!isMainThread) {
         const anodes = Object.fromEntries(ids.map((i) => [i, I]));
         if (LOCAL) {                          // return of each anode: same lead, next station away from the cathode, opposite current (viewer rule)
           const dir = d.contact_z_mm[L.row[base]] >= d.contact_z_mm[L.row[c]] ? 1 : -1;
+          // same rule as the viewer: never between the cathode and the anode; else shared by the free contacts at the anode's
+          // station or beyond; else monopolar
+          const isFree = (cc) => anodes[cc] === undefined && ids.indexOf(cc) < 0 && cc !== c;
+          const ret = {};
           for (const id of ids) {
             let r = null;
-            for (const sgn of [dir, -dir]) { for (let s2 = s + sgn; s2 >= 0 && s2 <= 7; s2 += sgn) { const cc = 6 * s2 + idx(id) + 1; if (anodes[cc] === undefined && cc !== c) { r = cc; break; } } if (r) break; }
-            if (r) anodes[r] = (anodes[r] || 0) - I;
+            for (let s2 = s + dir; s2 >= 0 && s2 <= 7; s2 += dir) { const cc = 6 * s2 + idx(id) + 1; if (isFree(cc)) { r = cc; break; } }
+            if (r) { ret[r] = (ret[r] || 0) - I; continue; }
+            const cand = []; for (let cc = 1; cc <= 48; cc++) if (isFree(cc) && (Math.floor((cc - 1) / 6) - s) * dir >= 0) cand.push(cc);
+            for (const cc of cand) ret[cc] = (ret[cc] || 0) - I / cand.length;
           }
+          for (const [r, v] of Object.entries(ret)) anodes[r] = (anodes[r] || 0) + v;
         }
         tasks.push({ id: tasks.length, cathode: c, I_A: IA, station: s, z_anode_mm: d.contact_z_mm[L.row[base]], kind, anodes, I, ramp, delay, fibres });
       }

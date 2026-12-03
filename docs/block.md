@@ -504,6 +504,27 @@ fibre fires once at the switch-on. That is the physics of this electrode with a 
 cathode, with the opposite current. The current then stays local and the anode hyperpolarises the fibre between the cathode and the
 far ends.
 
+The return is never placed between the stimulus and the anode. A return is a DC cathode: there it holds the membrane at the stimulus site
+depolarised. Example: a ring of +50 µA on AS1–6 with returns on AS7–12, stimulus AS21 −40 and AS23 −50 µA. The membrane at the stimulus site
+sits at −42 mV instead of −80 mV, every fibre fires when B switches on, and the stimulus then fires almost nothing. That looks like a block,
+but the stimulus is silenced and the returns fire the fibres. Rule (viewer and scan, since 2026-12-03):
+1. same lead, first free contact beyond the anode;
+2. else the return is shared by the free contacts at the anode's station or beyond it;
+3. else the anode stays monopolar and the viewer warns.
+
+The local scan was re-run with this rule. The first run had put the return of anodes on the last station one station inward.
+
+**Whole nerve** (`scripts/anode_whole_nerve.js`). Stimulus on contacts 25–48 at −15 µA each fires all 131 sampled fibres; block toward the brain:
+
+| anodes | per contact | blocked |
+|---|---|---|
+| one anode | +320 µA | at most 89 % (AS22, tip in F1) |
+| ring AS7–12, returns AS1–6 | +80 µA | 38 % |
+| ring AS7–12, returns AS1–6 | +320 µA | 100 % (none silent, none fired by the anodes) |
+| two rings AS7–18 | +160 µA | 95 % |
+
+The viewer reproduces the ring case (131 of 131, `test_viewer_live.js`).
+
 **Timing.** B (anodes) is a trapezoid from 0.2 ms with a 2 ms ramp. The stimulus A comes 4 ms into the plateau, after the fibres have
 recovered from the switch-on volley. The plateau stays on until 1.4 ms after the last pulse of A, when its APs have left the nerve.
 If B is switched off while they still travel, the anode-break excitation launches a second AP that collides with them.
