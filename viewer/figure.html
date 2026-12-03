@@ -39,6 +39,16 @@ stimulus cathode too, which then no longer fires. Giving each anode a return con
 an anode of +80 µA at +6.3 mm stops the APs of F7 toward the muscle and lets them reach the brain; +160 µA at −6.3 mm stops them toward the
 brain (antidromic side) and lets them reach the muscle; too strong (≥ 120–160 µA on the muscle side) and the anode fires the fibres itself.
 The viewer uses the local return by default (<i>anode return</i> in the top panel).</p>
+<p><b>What the full scan says</b> (3 stimulus cathodes, every other station as anode, 27–39 fibres per cathode; fractions of the fibres that the
+stimulus alone sends to that end; table in <code>results/block/anode_scan_summary.csv</code>). The block is real but selective, not universal:
+<br>• toward the muscle, the best anode is far from the cathode, on the last station (+10.3 mm) with its local return: it blocks
+100 % of the APs of AS2 from 80 µA and 89 % of those of AS20 at 160 µA, with no fibre fired by the anode. A pair of anodes there blocks ≥ 80 % for AS20
+from 40 µA (up to 100 %), but at 320 µA it fires 19 % of the fibres itself;
+<br>• toward the brain (antidromic), a pair with local return at −10.3 mm blocks ≥ 80 % of the APs of AS20 from 40 µA (at most 85 %); a single anode reaches 56 %;
+<br>• anodes 2 mm from the cathode rarely block: they raise its threshold (silent) or fire the fibres themselves (excite);
+<br>• monopolar rings of 6 contacts and the cuff pads can also block 80–100 % (for example AS20, ring at +8.3 mm, 80 µA per contact), but only with the
+slow ramp (5 ms) and the stimulus 4 ms into the plateau, and with 6 × the current. Over all monopolar runs that timing blocks 12 % of the APs,
+the fast ramp (0.3 ms, stimulus 1.3 ms after it) only 2 %.</p>
 <p><b>Stimulation limits.</b> Under the Stimulate button the viewer reports the charge per phase and the charge density of the most loaded
 contact (face 0.2 × 0.2 mm) against the platinum charge-injection capacity (20 / 100 / 300 µC/cm²) and the Shannon criterion (k = 1.75,
 indicative for small contacts). The stimulus is a monophasic cathodic pulse (the first phase of a charge-balanced biphasic pulse). A DC block is

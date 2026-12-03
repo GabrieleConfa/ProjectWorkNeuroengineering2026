@@ -491,6 +491,52 @@ the stimulus, a few ms are enough here), amplitude of the order of 1 mA at 1-3 V
 FEM (the tissue is resistive at 20 kHz). Not measured: the thermal and charge safety of the kHz waveform, the real onset duration (here
 14 ms windows), other fibre diameters.
 
+## 6d. Anodal block with a local return (2026-12-03)
+
+**Why the monopolar anode of 6c is a poor test.** With the return on the grounded outer surface and the insulating PDMS
+sleeve, the current of an anode runs along the whole nerve inside the sleeve. It raises the extracellular potential of the whole
+segment (about 1 V for 6 contacts at +160 uA) and depolarises the fibre far from the anode, including under the stimulus cathode
+(Vm about -30 mV there). The stimulus then fails to fire ("silent"), the anode's virtual cathodes fire the fibre by themselves, and every
+fibre fires once at the switch-on. That is the physics of this electrode with a monopolar anode, not a property of anodal block.
+
+**Local return (net zero current, as in a tripolar cuff).** In the viewer (default, selector *anode return*) and in
+`scripts/anode_block_scan.js` with `SCAN=local`, each anode gets a return on the same lead: the next station away from the
+cathode, with the opposite current. The current then stays local and the anode hyperpolarises the fibre between the cathode and the
+far ends.
+
+**Timing.** B (anodes) is a trapezoid from 0.2 ms with a 2 ms ramp. The stimulus A comes 4 ms into the plateau, after the fibres have
+recovered from the switch-on volley. The plateau stays on until 1.4 ms after the last pulse of A, when its APs have left the nerve.
+If B is switched off while they still travel, the anode-break excitation launches a second AP that collides with them.
+
+**Classification** (the same in the viewer and in the scan; per fibre and per end where A alone arrives in [tA, tA + 1.2 ms]):
+- *excite*: B alone arrives in that window;
+- *pass*: A + B arrives;
+- *block*: A + B fires at least 3 nodes within 4 mm of the cathode in [tA, tA + 0.4 ms] and does not arrive;
+- *silent*: none of the above.
+
+APs are scored at the nodes at ±29 mm. Under an anode the spike may not reach 0 mV and still conduct, so nodes near the anode
+are not used.
+
+**Measured** (A = contact 20 at -70 uA, 100 us; F7, 4 fibres, every third fibre simulated; `scripts/test_viewer_live.js`, 13/13 checks pass):
+
+| anodes (return) | F7 to the muscle | F7 to the brain | other fascicles |
+|---|---|---|---|
+| none | 4 pass | 4 pass | F2 2, F9 3 fibres both ways |
+| AS32 +20 uA (AS38) | 4 pass | 4 pass | unchanged |
+| AS32 +80 uA (AS38), +6.3 mm | 4 block | 4 pass | F9 4 of 5 silent, F3 1 fired by the anodes |
+| AS14 +160 uA (AS8), -6.3 mm | 4 pass | 4 block (antidromic) | F2, F3 silent; F9 3 silent, 2 fired by the anodes |
+| AS14 +160 and AS32 +100 uA | 4 block | 4 block | F9 fired by the anodes |
+
+So one anode with a local return blocks the AP on one side and lets the other side through. This is the use case of the device:
+the antidromic AP toward the brain is stopped by an anode on the brain side. The window is narrow: at 40 uA or less the AP passes;
+at 120-160 uA on the muscle side the anode starts firing fibres itself. The brain side tolerates up to 240 uA without excitation for F7.
+
+**Assumptions and limits.** 10 µm MRG fibres only, quasi-static FEM, perfect current sources. DC anodes are not charge-balanced:
+at 160 uA one contact injects about 1.5 uC per block (ramps + plateau, as the viewer reports it) (3800 uC/cm² on 0.04 mm²), far above the Pt limit (20-300 uC/cm²). The
+viewer flags this in red. A real DC block needs a separated-interface electrode (for example SINE or a carbon / ionic-liquid electrode)
+or a charge-balanced slow waveform. The scan over cathodes, anode stations and currents is in `results/block/anode_scan*.csv`
+and in the figures of `viewer/figure.html` (section 4).
+
 ## 7. Limitations and next steps
 
 Final state (review of 2026-11-28). Conclusion of the five rounds of §6: **with this electrode and the

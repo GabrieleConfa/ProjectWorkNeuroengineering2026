@@ -59,7 +59,7 @@ def fig_block(g, ramp, delay, kind="ring"):
 
 def fig_outcomes(g, ramp, delay):
     cats = sorted(g.cathode.unique())
-    kinds = [k for k in ["single", "ring", "cuff2", "single_local", "pair_local"] if k in set(g.anodes)]
+    kinds = [k for k in ["single", "pair", "ring", "cuff2", "single_local", "pair_local"] if k in set(g.anodes)]
     fig, ax = plt.subplots(len(cats), len(kinds), figsize=(4 * len(kinds), 3.1 * len(cats)), sharey=True, squeeze=False)
     for i, c in enumerate(cats):
         tm = ((g.ramp_ms == ramp) & (g.delay_ms == delay)) | g.anodes.str.endswith("_local")      # local-return runs have their own timing
@@ -79,7 +79,7 @@ def fig_outcomes(g, ramp, delay):
             if i == len(cats) - 1: a.set_xlabel("anode current per contact [µA]")
             if j == 0: a.set_ylabel("fraction of the fibres\nthe stimulus sends to the muscle")
     ax[0, -1].legend(fontsize=8, loc="upper right")
-    fig.suptitle("What the anodes do to the stimulus AP: pass, block, silent (threshold raised / refractory), excite (anodes fire it)", fontsize=11)
+    fig.suptitle("What the anodes do to the stimulus AP\npass · block · silent (threshold raised / refractory) · excite (the anodes fire the fibre)", fontsize=11)
     fig.tight_layout()
     p = OUT / "anode_scan_outcomes.png"; fig.savefig(p, dpi=150); plt.close(fig); return p
 
@@ -87,7 +87,7 @@ def fig_outcomes(g, ramp, delay):
 if __name__ == "__main__":
     g = load()
     # choose the timing with the most clean blocks over the whole scan (the viewer uses it too)
-    best = g[~g.anodes.str.endswith("_local")].groupby(["ramp_ms", "delay_ms"]).apply(lambda t: (t.block.sum() / t.n.sum())).sort_values(ascending=False)
+    best = g[~g.anodes.str.endswith("_local")].groupby(["ramp_ms", "delay_ms"])[["block", "n"]].sum().pipe(lambda t: t.block / t.n).sort_values(ascending=False)
     print("block fraction by timing:\n", best.round(3).to_string())
     ramp, delay = best.index[0]
     print(fig_block(g, ramp, delay)); print(fig_outcomes(g, ramp, delay))
@@ -98,6 +98,6 @@ if __name__ == "__main__":
     for (c, z, kind, d), t in g[((g.ramp_ms == ramp) & (g.delay_ms == delay)) | g.anodes.str.endswith('_local')].groupby(["cathode", "z_anode_mm", "anodes", "direction"]):
         ok = t[(t.block_f >= 0.8) & (t.excite_f < 0.2)].sort_values("I_anode_uA")
         rows.append(dict(cathode=c, z_anode_mm=z, anodes=kind, direction=d, n=int(t.n.max()), min_block_uA=ok.I_anode_uA.iloc[0] if len(ok) else np.nan,
-                         max_block_frac=round(t.block_f.max(), 2), excite_at_160=round(t[t.I_anode_uA == t.I_anode_uA.max()].excite_f.iloc[0], 2)))
+                         max_block_frac=round(t.block_f.max(), 2), excite_at_max_I=round(t[t.I_anode_uA == t.I_anode_uA.max()].excite_f.iloc[0], 2)))
     pd.DataFrame(rows).to_csv(OUT / "anode_scan_summary.csv", index=False)
     print(OUT / "anode_scan_summary.csv")
