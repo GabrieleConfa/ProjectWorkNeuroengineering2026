@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Median nerve model: equations and user guide</title>
+<!-- Source of docs/model_equations.pdf (printed with headless Chrome, scripts/make_equations_pdf.js). Formulas in TeX, rendered by KaTeX. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}); document.body.dataset.math='ok'"></script>
+<style>
+@page{size:A4;margin:15mm 15mm 16mm}
+body{font:10.3pt/1.45 -apple-system,Helvetica,Arial,sans-serif;color:#1c2330;max-width:900px;margin:0 auto}
+h1{font-size:21pt;margin:0 0 3pt}h2{font-size:14pt;border-bottom:2px solid #2b6cb0;padding-bottom:3pt;margin-top:18pt;page-break-after:avoid;break-after:avoid}
+h3{font-size:11.3pt;margin:11pt 0 3pt;page-break-after:avoid;break-after:avoid}
+.sub{color:#556;margin-bottom:8pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 9pt;font-size:9pt}tr{page-break-inside:avoid}
+th,td{border:1px solid #c5ccd6;padding:3pt 5pt;vertical-align:top;text-align:left}th{background:#eaf1f9}
+.tag{font-weight:700;font-size:8pt;padding:0 4pt;border-radius:3pt;white-space:nowrap}
+.tm{background:#c9ebd3}.td{background:#ffe9a8}.ta{background:#f8c9c9}.tc{background:#d9e2ff}
+.box{border-left:4px solid #2b6cb0;background:#f3f7fc;padding:5pt 9pt;margin:7pt 0;page-break-inside:avoid}
+.warn{border-left-color:#c05621;background:#fff4ea}
+.eq{page-break-inside:avoid}
+code,kbd{font-size:8.8pt;background:#f0f2f5;padding:0 2pt;border-radius:2pt}
+kbd{border:1px solid #c5ccd6}
+figure{margin:7pt 0;page-break-inside:avoid}figure img{width:80%;display:block;margin:0 auto;border:1px solid #dde}
+figcaption{font-size:8.8pt;color:#445;margin-top:2pt}
+.toc{columns:2;font-size:9.5pt}.toc div{margin:1pt 0}
+.small{font-size:8.8pt;color:#445}
+.pb{page-break-before:always}
+.katex-display{margin:5pt 0}
+ol,ul{margin:3pt 0 6pt;padding-left:18pt}li{margin:1pt 0}
+</style></head><body>
+
+<h1>Median nerve model: equations and user guide</h1>
+<div class="sub">3D finite-element model of the human median nerve (mid upper arm, patient UA01) with 48 contacts, and the fibre simulator of the
+viewer (<code>viewer/index.html</code>). Every equation that the code solves, its parameters, the rules that turn the simulation into results,
+how the tests check them, and how to use the viewer. Code references point to the repository.</div>
+
+<div class="box"><b>How to read the tags.</b>
+<span class="tag tm">MEASURED</span> taken from a paper or a supplied file ·
+<span class="tag td">DERIVED</span> calculated from measured values ·
+<span class="tag tc">COMPUTED</span> produced by the model here ·
+<span class="tag ta">ASSUMED</span> a modelling choice, not supported by data.
+Nothing in the simulator is random: the same input always gives the same output.</div>
+
+<div class="toc">
+<div>1. The pipeline at a glance</div><div>2. Geometry and contacts</div><div>3. Volume conductor (FEM)</div>
+<div>4. From the field to the fibre</div><div>5. The fibre: MRG double cable</div><div>6. Node channels (Hodgkin–Huxley type)</div>
+<div>7. Numerical integration</div><div>8. Slow processes (optional)</div><div>9. Stimulus waveforms and the anode returns</div>
+<div>10. From AP events to results</div><div>11. Fibres and axons per fascicle</div><div>12. Charge and safety</div>
+<div>13. What the 3D drawing shows</div><div>14. User guide</div><div>15. Worked examples</div>
+<div>16. Tests and validation</div><div>17. Measured, derived, assumed</div><div>18. Limits</div><div>19. References</div>
+</div>
+
+<h2>1. The pipeline at a glance</h2>
+<table>
+<tr><th>Step</th><th>What is computed</th><th>Where</th></tr>
+<tr><td>1 Geometry</td><td>nerve, 10 fascicles, perineurium, PDMS sleeve and 8 bent leads with 48 contacts</td><td><code>src/mesh</code>, Gmsh</td></tr>
+<tr><td>2 FEM</td><td>potential \(\varphi_k(\mathbf x)\) of each contact \(k\) alone at 1&nbsp;µA (48 solutions)</td><td>MATLAB, <code>src/</code></td></tr>
+<tr><td>3 Export</td><td>\(\varphi_k\) on a voxel grid (field maps) and along every fibre line (fibre profiles)</td><td><code>viewer/data</code></td></tr>
+<tr><td>4 Pattern</td><td>\(\varphi(\mathbf x,t)=\sum_k I_k(t)\,\varphi_k(\mathbf x)\) for the currents you type</td><td>viewer</td></tr>
+<tr><td>5 Fibre</td><td>MRG double-cable model of every simulated fibre driven by \(\varphi\) along its axis</td><td><code>viewer/mrg_fibre.js</code></td></tr>
+<tr><td>6 Results</td><td>APs per node and time → activation, arrival at the two ends, block, axon estimate, safety</td><td>viewer</td></tr>
+<tr><td>7 Drawing</td><td>APs travelling inside the fascicles, current outside them, chart, tables</td><td>viewer</td></tr>
+</table>
+<p>The physics is linear up to step 4 (one FEM per contact, any pattern by superposition) and non-linear from step 5 (the membrane).
+Steps 1–3 run in MATLAB once; steps 4–7 run in the browser every time you press <i>Stimulate</i>.</p>
+
+<h2>2. Geometry and contacts</h2>
+<table>
+<tr><th>Quantity</th><th>Value</th><th>Status</th></tr>
+<tr><td>Nerve cross-section</td><td>oval 4.35 × 2.69 mm (area 9.20 mm², roundness 0.62, Pušnik 2025); model length 70 mm</td><td><span class="tag tm">MEASURED</span> area, roundness · <span class="tag ta">ASSUMED</span> length</td></tr>
+<tr><td>Fascicles</td><td>10, total endoneurial area 4.99 mm², largest 1.49 mm²; positions and shapes synthetic (patient UA01 generated from statistics, not from a scan)</td><td><span class="tag tm">MEASURED</span> count, areas · <span class="tag ta">ASSUMED</span> layout</td></tr>
+<tr><td>Perineurium</td><td>thin layer, 14 µm, \(\sigma_p\) = 0.00088 S/m</td><td><span class="tag ta">ASSUMED</span> (Horn 2023 canine; Pelot 2019)</td></tr>
+<tr><td>Device</td><td>PDMS sleeve + cuff, 30 mm long; 8 stations at \(z\) = ±4.3, ±6.3, ±8.3, ±10.3 mm, each with 4 contacts on an intraneural lead and 2 cuff pads</td><td><span class="tag tm">MEASURED</span> layout file</td></tr>
+<tr><td>Contacts</td><td>48, face 0.2 × 0.2 mm (0.04 mm²). Id = 6 × station index + position + 1; stations are labelled −4 … −1, +1 … +4 from the brain end (−10.3 mm) to the muscle end (+10.3 mm)</td><td><span class="tag tm">MEASURED</span></td></tr>
+<tr><td>Orientation</td><td>\(z \lt 0\): towards the brain (proximal, the end reached by antidromic APs); \(z \gt 0\): towards the muscle (distal, orthodromic for motor fibres)</td><td>convention</td></tr>
+</table>
+
+<h2>3. Volume conductor (FEM)</h2>
+<p>At the frequencies of nerve stimulation (pulses of tens of µs to kHz sinusoids) capacitive and inductive currents in tissue are small compared with
+conductive ones (\(\omega\varepsilon/\sigma\ll1\)), so the potential obeys the quasi-static current-conservation equation</p>
+<div class="eq">$$\nabla\cdot\big(\boldsymbol\sigma\,\nabla\varphi\big) = -\,s(\mathbf x),\qquad \boldsymbol\sigma=\mathrm{diag}(\sigma_T,\sigma_T,\sigma_L)$$</div>
+<p>with \(z\) along the nerve, \(s\) the current injected by the active contact (a uniform source \(I/V_{\text{contact}}\) inside a highly conductive cell, so the
+contact is equipotential and carries exactly \(I\)). Conductivities (S/m): endoneurium \(\sigma_T\)=0.0826, \(\sigma_L\)=0.571; epineurium 0.0826; surrounding
+muscle 0.13 / 0.56; PDMS \(10^{-7}\) (insulator) <span class="tag tm">MEASURED</span> (Zelechowski 2020, Pelot 2019).</p>
+<p><b>Perineurium as a thin layer.</b> It is not meshed: across the boundary of each fascicle the potential jumps and the normal current is</p>
+<div class="eq">$$J_n=\frac{\sigma_p}{t_p}\,\big(\varphi_{\text{in}}-\varphi_{\text{out}}\big),\qquad \frac{\sigma_p}{t_p}=\frac{0.00088}{14\times10^{-6}}\approx 63\ \mathrm{S/m^2}$$</div>
+<p><b>Boundary conditions.</b> Outer surface of the model grounded (\(\varphi=0\), the return of a monopolar stimulus); the two end planes insulated
+(\(\partial\varphi/\partial n=0\)). Solved with tetrahedral finite elements (Gmsh mesh, preconditioned conjugate gradient) once per contact at 1 µA.</p>
+<p><b>Superposition.</b> The equation is linear, so any pattern of currents is a weighted sum of the 48 solutions:</p>
+<div class="eq">$$\varphi(\mathbf x,t)=\sum_{k=1}^{48} I_k(t)\,\varphi_k(\mathbf x)\qquad(\varphi_k:\ \text{contact }k\text{ alone at }1\ \mu\mathrm A)$$</div>
+<p>This is why the viewer changes patterns, currents and waveforms in real time without solving again. If \(\sum_k I_k\neq0\) the difference flows to
+the grounded surface (monopolar part); the anode returns of §9 make the net current zero.</p>
+<p><b>What the field map shows</b> (button <i>Field map</i>): on a voxel grid of 89 × 55 × 251 points (0.05 × 0.05 × 0.1 mm)</p>
+<div class="eq">$$\mathbf E=-\nabla\varphi\ \ (\text{central differences}),\qquad \mathbf J=\boldsymbol\sigma\mathbf E,\qquad
+\mathrm{AF}(z)=\frac{\varphi(z-\Delta z)-2\varphi(z)+\varphi(z+\Delta z)}{\Delta z^2}\ \ (\Delta z = 1\ \text{mm})$$</div>
+<p>AF+ shows where AF &gt; 0 (depolarisation), AF− where AF &lt; 0 (hyperpolarisation), inside the endoneurium.</p>
+
+<h2>4. From the field to the fibre</h2>
+<p>Every fibre is a straight line parallel to \(z\) inside a fascicle. The FEM potential is exported along each line at 233 samples
+(every 0.2875 mm = a quarter of an internode, from −33.3 to +33.3 mm) and linearly interpolated to the centre of every compartment of the fibre:</p>
+<div class="eq">$$V_e(z_c,t)=\sum_{\text{channels }c} a_c(t)\,\Big[(1-\lambda)\,P_c(z_j)+\lambda\,P_c(z_{j+1})\Big],\qquad \lambda=\frac{z_c-z_j}{z_{j+1}-z_j}$$</div>
+<p>where \(P_c\) is the profile of channel \(c\) (A = stimulus, B = block) at full scale and \(a_c(t)\in[0,1]\) its waveform (§9). The first-order
+predictor of excitation is Rattay's activating function at the nodes \(n\):</p>
+<div class="eq">$$\mathrm{AF}_n=\frac{V_{e,n-1}-2V_{e,n}+V_{e,n+1}}{\Delta x^2}\qquad(\Delta x = 1.15\ \text{mm, internode})$$</div>
+<p>Under a cathode AF &gt; 0 (the nodes depolarise), under an anode AF &lt; 0 (they hyperpolarise), and on the two flanks of an anode AF changes sign:
+<b>virtual cathodes</b>. AF only ranks the sites; the decision is taken by the full membrane model below.</p>
+
+<h2>5. The fibre: MRG double cable (McIntyre, Richardson &amp; Grill 2002)</h2>
+<p>A myelinated axon of 10 µm diameter is a chain of compartments repeating every internode (\(\Delta x\) = 1150 µm):
+node (1 µm) · MYSA (3 µm) · FLUT (46 µm) · 6 × STIN (175.2 µm) · FLUT · MYSA · node. The viewer fibres have 59 nodes (−33.3 … +33.4 mm),
+i.e. 639 compartments. Each compartment \(k\) has two unknowns: the membrane voltage \(v_k\) and the potential \(w_k\) of the periaxonal space under the myelin
+(both measured from the local extracellular potential \(e_k=V_e(z_k)\) in NEURON's <i>extracellular</i> convention: intracellular potential \(=v_k+w_k\)).</p>
+<p><b>Membrane (axon interior → periaxonal space):</b></p>
+<div class="eq">$$C_k\frac{dv_k}{dt}+I_{\text{ion},k}(v_k)=\sum_{j=k\pm1}G^{i}_{kj}\Big[(v_j+w_j)-(v_k+w_k)\Big]$$</div>
+<p><b>Periaxonal layer (current that leaves through the myelin to the tissue):</b></p>
+<div class="eq">$$C^{x}_k\frac{d(w_k-e_k)}{dt}+G^{x}_k\,(w_k-e_k)=\sum_{j=k\pm1}G^{i}_{kj}\Big[(v_j+w_j)-(v_k+w_k)\Big]+\sum_{j=k\pm1}G^{p}_{kj}\,(w_j-w_k)$$</div>
+<p>\(G^i\): axoplasmic conductance between neighbours (\(\rho_a\) = 70 Ω·cm); \(G^p\): longitudinal conductance of the periaxonal space (widths 2, 4, 4 nm
+for node/MYSA, FLUT, STIN); \(G^x, C^x\): myelin, 120 lamellae each with \(c\) = 0.1 µF/cm² and \(g\) = 0.001 S/cm², two membranes per lamella in series
+(\(G^x = g/240\), \(C^x = c/240\) per unit area). At the nodes there is no myelin (\(G^x\to\infty\)): \(w=e\).
+Membrane capacitance 2 µF/cm² scaled by the local diameter ratio; passive leak \(I_{\text{ion}}=g_{\text{pas}}(v-E_{\text{pas}})\) with
+\(E_{\text{pas}}=-80\) mV and \(g_{\text{pas}}\) = 0.001 (MYSA), 0.0001 (FLUT, STIN) S/cm² × diameter ratio. All values: MRGaxon.hoc (ModelDB 3810)
+<span class="tag tm">MEASURED</span>.</p>
+<p>The extracellular potential enters only through \(e_k\): a second spatial difference of \(e\) along the fibre drives current in at some nodes and out at others,
+which is the activating function of §4 made exact.</p>
+
+<h2>6. Node channels (Hodgkin–Huxley type)</h2>
+<p>Only the nodes of Ranvier are active (AXNODE.mod). With \(v\) in mV and conductances per unit area:</p>
+<div class="eq">$$I_{\text{ion}}=\underbrace{g_{\text{Naf}}\,m^3h\,(v-E_{\text{Na}})}_{\text{fast Na}^+}+\underbrace{g_{\text{Nap}}\,m_p^3\,(v-E_{\text{Na}})}_{\text{persistent Na}^+}+\underbrace{g_{\text{Ks}}\,s\,(v-E_{\text K})}_{\text{slow K}^+}+\underbrace{g_{\text L}\,(v-E_{\text L})}_{\text{leak}}$$</div>
+<p>\(g_{\text{Naf}}\) = 3, \(g_{\text{Nap}}\) = 0.01, \(g_{\text{Ks}}\) = 0.08, \(g_{\text L}\) = 0.007 S/cm²; \(E_{\text{Na}}\) = +50, \(E_{\text K}\) = −90, \(E_{\text L}\) = −90 mV;
+rest −80 mV. Each gate \(x\in\{m,h,m_p,s\}\) follows</p>
+<div class="eq">$$\frac{dx}{dt}=\alpha_x(v)\,(1-x)-\beta_x(v)\,x=\frac{x_\infty-x}{\tau_x},\qquad x_\infty=\frac{\alpha_x}{\alpha_x+\beta_x},\quad \tau_x=\frac{1}{\alpha_x+\beta_x}$$</div>
+<p>with the rates of the paper (ms⁻¹, \(v\) in mV), multiplied by the temperature factors \(Q_{10}^{(37-T_0)/10}\):</p>
+<table class="eq">
+<tr><th>gate</th><th>\(\alpha\)</th><th>\(\beta\)</th><th>temperature factor at 37 °C</th></tr>
+<tr><td>\(m_p\)</td><td>\(\dfrac{0.01\,(v+27)}{1-e^{-(v+27)/10.2}}\)</td><td>\(\dfrac{0.00025\,(-(v+34))}{1-e^{(v+34)/10}}\)</td><td>\(2.2^{1.7}=3.82\)</td></tr>
+<tr><td>\(m\)</td><td>\(\dfrac{1.86\,(v+21.4)}{1-e^{-(v+21.4)/10.3}}\)</td><td>\(\dfrac{0.086\,(-(v+25.7))}{1-e^{(v+25.7)/9.16}}\)</td><td>\(2.2^{1.7}=3.82\)</td></tr>
+<tr><td>\(h\)</td><td>\(\dfrac{0.062\,(-(v+114))}{1-e^{(v+114)/11}}\)</td><td>\(\dfrac{2.3}{1+e^{-(v+31.8)/13.4}}\)</td><td>\(2.9^{1.7}=6.11\)</td></tr>
+<tr><td>\(s\)</td><td>\(\dfrac{0.3}{1+e^{-(v+80-27)/5}}\)</td><td>\(\dfrac{0.03}{1+e^{-(v+80+10)}}\)</td><td>\(3.0^{0.1}=1.12\)</td></tr>
+</table>
+<p>At rest \(\tau_s\approx\) 29 ms: the slow K⁺ current of the node (the Kv7/KCNQ family of real axons) gives MRG a slow accommodation of its own
+(test 4 of §16: the threshold rises by 7 % during a 100 ms subthreshold depolarisation).</p>
+<div class="box"><b>Hodgkin–Huxley, MRG, integrate-and-fire.</b> The node is a Hodgkin–Huxley-type conductance model (same mathematical form as HH 1952, mammalian
+channels and 37 °C), embedded in a double cable. It is <b>not</b> leaky integrate-and-fire: an LIF neuron has no channels, so it cannot produce Na⁺ inactivation,
+refractoriness from \(h\), anodal block, anode-break excitation, or the depolarisation block of a kHz field, all of which this model shows.</div>
+<p><b>Shape of the AP</b> at a node (computed here, 150 µA cathode, 12 mm away): rest −80 mV, upstroke 0.05 ms, peak +28 mV, repolarisation in about
+0.5 ms, slow tail. At the conduction velocity of 51 m/s this spike is about 10–15 mm long on the fibre.</p>
+
+<h2>7. Numerical integration</h2>
+<ul>
+<li><b>Voltages:</b> backward (implicit) Euler, \(\Delta t\) = 5 µs (NEURON's default fixed step; 2 µs with a kHz block). Each step solves the linear
+system of §5 for all \(v_k, w_k\): it is block-tridiagonal with 2 × 2 blocks, solved by block Thomas elimination (forward elimination, back substitution),
+\(O(N)\) per step.</li>
+<li><b>Channel currents</b> are linearised at the start of the step (conductance \(g_t\) and current \(I_{\text{ion}}\)), as NEURON does.</li>
+<li><b>Gates:</b> exact exponential update over the step with the new voltage (NEURON's staggered scheme):
+\(x\leftarrow x_\infty+(x-x_\infty)\,e^{-\Delta t/\tau_x}\). Rates are tabulated every 0.05 mV between −140 and +100 mV and linearly interpolated.</li>
+<li><b>Initial state:</b> \(v=-80\) mV, \(w=0\), gates at their steady state.</li>
+<li><b>AP detection:</b> an upward crossing of 0 mV at a node (20 mV with a kHz block). With a kHz block the nodes where the field swings by more than
+100 mV are not scored (there the membrane follows the field at every cycle; that is not an AP).</li>
+<li><b>Fibres that the field cannot reach</b> (potential below 0.05 mV everywhere) are skipped.</li>
+<li><b>Parallelism:</b> the fibres are independent; the viewer runs them on Web Workers (up to 8). Cost about 9 ms of computation per fibre and per
+simulated ms on one worker (4.7 ms in Node).</li>
+</ul>
+<p>The JavaScript solver is a line-by-line port of <code>src/block/mrg_fibre.py</code> (itself MRGaxon.hoc) and was validated against NEURON on the FEM
+potentials of this nerve (§16).</p>
+
+<h2>8. Slow processes (optional, checkbox <i>slow processes</i>)</h2>
+<p>MRG reproduces single APs and short trains. A real axon has slower processes as well; four can be switched on. Their <b>form</b> is standard; their
+<b>values</b> are assumptions of this project <span class="tag ta">ASSUMED</span>, chosen in the ranges reported for mammalian or human axons. With every
+process switched on and no stimulus, holding currents cancel the added currents at −80 mV, so the resting state, single-pulse thresholds and every
+validated MRG result are unchanged (tests 1–3 of §16).</p>
+<h3>8.1 Ih (HCN), on the internodal axolemma (STIN)</h3>
+<div class="eq">$$I_h=g_h\,r\,(v-E_h),\qquad \frac{dr}{dt}=\frac{r_\infty(v)-r}{\tau_r},\qquad r_\infty=\frac{1}{1+e^{(v-V_r)/k_r}}$$</div>
+<p>\(g_h\) = 0.0003 S/cm², \(V_r\) = −95 mV, \(k_r\) = 8 mV, \(\tau_r\) = 150 ms, \(E_h\) = −30 mV. Ih opens with hyperpolarisation and pushes the membrane back:
+the late, slow recovery of threshold during a long hyperpolarising current (phase S3 of threshold electrotonus; Howells 2012).</p>
+<h3>8.2 Na⁺/K⁺ pump and axonal Na⁺</h3>
+<div class="eq">$$I_{\text{pump}}=I_p\big[f(\text{Na}_i)-f(\text{Na}_0)\big],\quad f(\text{Na})=\Big(\frac{\text{Na}}{\text{Na}+K_m}\Big)^3,\qquad
+\frac{d\,\text{Na}_i}{dt}=\frac{-(I_{\text{Naf}}+I_{\text{Nap}}-I_{\text{Na,rest}})-3I_{\text{pump}}}{F\,V_{\text{ax}}}$$</div>
+<p>\(\text{Na}_0\) = 10 mM, \(K_m\) = 10 mM; \(V_{\text{ax}}\) = axoplasm of one internode; \(I_p\) set so that an excess of Na⁺ is pumped back with a time constant of 20 s.
+The pump current is outward (3 Na⁺ out, 2 K⁺ in): after long trains it hyperpolarises the axon (post-tetanic hyperpolarisation). Over a few seconds of firing
+its effect is small in a 10 µm axon (test 7: 1 s at 100 Hz raises Na⁺ by 0.02 mM).</p>
+<h3>8.3 K⁺ accumulation in the perinodal space</h3>
+<div class="eq">$$\frac{d[\text K]_s}{dt}=\frac{I_{\text K}-I_{\text K,\text{rest}}}{F\,V_s}-\frac{[\text K]_s-[\text K]_0}{\tau_K},\qquad V_s=A_{\text{node}}\,\theta,\qquad
+E_{\text K}=\frac{RT}{F}\ln\frac{[\text K]_s}{[\text K]_i}$$</div>
+<p>(Frankenhaeuser &amp; Hodgkin 1956.) \(I_{\text K}\) is the K⁺ current of the node (slow K⁺, plus Kv7 if on); \([\text K]_i\) = 140 mM; \([\text K]_0\) = 4.83 mM so that
+\(E_{\text K}\) = −90 mV at rest; \(\tau_K\) = 1 ms; \(RT/F\) = 26.7 mV at 37 °C. The new \(E_{\text K}\) is used by the K⁺ currents of the node.</p>
+<div class="box warn"><b>The width \(\theta\) is calibrated, not measured.</b> With the squid value (\(\theta\) = 30 nm) the fibre stops conducting after 3–4 APs at 200 Hz, which
+mammalian myelinated axons do not do (tactile afferents of the human median nerve fire one spike per cycle at vibration frequencies of a few hundred Hz).
+The default \(\theta\) = 100 nm is the round value for which a 300 Hz train is followed 1:1 for 300 ms (test 8); the fibre then follows 400 Hz and fails
+within a few pulses at 500 Hz. From about 300 nm up the accumulation no longer affects conduction. The panel lets you change \(\theta\): results that depend on it
+(failure at 500 Hz and above) are <b>qualitative</b>.</div>
+<h3>8.4 Extra Kv7 (M-current), off by default</h3>
+<div class="eq">$$I_Q=g_Q\,q\,(v-E_{\text K}),\qquad \frac{dq}{dt}=\frac{q_\infty-q}{\tau_q},\qquad q_\infty=\frac{1}{1+e^{-(v-V_q)/k_q}}$$</div>
+<p>\(g_Q\) = 0.02 S/cm², \(V_q\) = −50 mV, \(k_q\) = 7 mV, \(\tau_q\) = 80 ms. MRG's own slow K⁺ already is the nodal Kv7 current (§6), so this adds a second, slower
+component for exploration only.</p>
+<p class="small">Numerics: the slow states are advanced after the voltages, \(q, r\) by the exponential update, \(\text{Na}_i\) and \([\text K]_s\) by explicit Euler
+(their time constants are ≥ 1 ms ≫ 5 µs). The panel reports the peak \([\text K]_s\), the resulting \(E_{\text K}\), the peak \(\text{Na}_i\) and the lowest Ih activation.</p>
+
+<h2>9. Stimulus waveforms and the anode returns</h2>
+<p><b>Channel A (stimulus):</b> a train of \(n\) rectangular cathodic pulses of width \(w\) starting at \(t_A\), period \(T=1000/f\) ms (\(f\) in Hz):</p>
+<div class="eq">$$a_A(t)=\begin{cases}1 & 0\le t-t_A-kT \lt w,\ \ k=\lfloor (t-t_A)/T\rfloor \lt n\\ 0&\text{otherwise}\end{cases}\qquad T\ge1.5\,w$$</div>
+<p><b>Channel B (block)</b>, DC mode: a trapezoid with ramp \(r\) and plateau \(d\) from \(t_B\). With a stimulus, the plateau is extended so that it ends at least
+1.4 ms after the last pulse (the APs must leave the nerve before the block switches off, otherwise the switch-off excites the fibres):
+\(d\ge t_A+(n-1)T+w+1.4-t_B-r\). kHz mode: \(a_B(t)=\text{env}(t)\,\sin(2\pi f_B (t-t_B))\) with linear ramps.
+The simulation stops 2.5 ms after the last stimulus, the time an AP needs to reach the fibre ends.</p>
+<p><b>Anode returns</b> (<i>anode return: local</i>). A positive (anodic) current must come back somewhere. With <i>local</i>, every anode gets a return contact
+with the opposite current on the same lead at the next station <i>away from the stimulus</i>, so the net current is zero and closes locally (like a tripolar cuff).
+A return is a DC cathode: between the stimulus and the anode it would depolarise the fibres and silence the stimulus, so it is never put there. If the lead
+has no free contact behind the anode, the return is shared by the free contacts at the same station or beyond; if there is none (anodes on the last station),
+the anode stays monopolar and the panel says so. <span class="tag ta">ASSUMED</span> design rule (<code>docs/block.md</code> §6d).</p>
+
+<h2>10. From AP events to results</h2>
+<p>The fibre model returns a list of events (fibre, node, time of the 0 mV crossing). The viewer turns them into results with these rules
+<span class="tag ta">ASSUMED</span> (design choices, the same as <code>scripts/anode_block_scan.js</code>):</p>
+<ol>
+<li><b>Propagating AP:</b> a fibre counts only if it has crossings at ≥ 4 nodes (a local blip under an anode at its switch-off is not an AP).</li>
+<li><b>Activated fibre:</b> a fibre with a propagating AP after the stimulus.</li>
+<li><b>Arrival:</b> the AP reaches the node nearest to \(z\) = −29 mm (<i>← brain</i>) or +29 mm (<i>muscle →</i>).</li>
+<li><b>Switch-on of B:</b> with A and B the viewer also simulates B alone and A alone. An event of A+B is attributed to B if B alone has an event within
+±2 nodes and 0.4 ms and closer than any event of A alone; these are hidden in the drawing unless <i>show the switch-on of B</i> is ticked.</li>
+<li><b>Block classification</b>, per fibre and per end, for the fibres that A alone sends to that end (arrival \(t_1\)); \(t_2\) = first arrival with A+B,
+  the APs of B itself removed:
+  <i>fired by anodes</i> = B alone sends an AP to that end between \(t_A-0.5\) ms and \(t_2+0.4\) ms (the arrival cannot be told apart from the anodes' own firing);
+  <i>pass</i> = an AP arrives with A+B at any time; <i>late</i> (counted in pass) = \(t_2-t_1>0.3\) ms;
+  <i>blocked</i> = no arrival, and with A+B the fibre fires at ≥ 3 nodes near the cathode within 0.4 ms of the stimulus;
+  <i>silent</i> = the stimulus no longer fires the fibre (threshold raised by the anodes, or refractory after their switch-on).</li>
+<li><b>Why "late" exists.</b> Membrane traces of the late fibres show that the stimulus AP dies under the anode; a new AP starts beyond it, where a DC
+  return holds the membrane near threshold, triggered by the electrotonic tail of the dying AP (F7 in the preset <i>Anode → muscle</i>: 0.6 ms late) or by the
+  far field of a monopolar stimulus (ring of anodes at 320 µA: 12 mm beyond the ring, 1.3–1.7 ms after the stimulus). The end still receives an AP caused by
+  the stimulus: the block fails for that fibre, and <i>late</i> says it was not a normal crossing.</li>
+<li><b>Anodes alone:</b> the fibres that B alone fires anywhere (during the block or only at its switch-off: anode-break) are counted and reported in the panel.</li>
+<li><b>Trains:</b> the arrivals at the muscle end are assigned to pulses: \(j=\mathrm{round}\big((t-t_{\text{first}})/T\big)+\mathrm{round}\big((t_{\text{first}}-t_A-\delta)/T\big)\),
+with \(\delta\) = 0.1 ms + distance/(50 m/s). The panel gives the fraction of pulses carried and the fibres that carry the first and the last pulse.</li>
+</ol>
+
+<h2>11. Fibres and axons per fascicle</h2>
+<p><b>Fibre lines</b>: one every 100 µm on a square grid inside each endoneurium, at least 10 µm from the wall <span class="tag ta">ASSUMED</span>
+(<code>config/block_params.m</code>). Their number follows from the area (392 lines; F1 121, F2 56, F3 36, F4 53, F5 50, F6 24, F7 9, F8 17, F9 14, F10 12).
+The viewer simulates every \(n\)-th line (<i>fibres: every n th</i>; default 3).</p>
+<p><b>Axons</b>: the median nerve at the upper arm holds about \(N\) = 20 228 myelinated axons (mean of 20 428 and 20 028 at two levels, Delgado-Martínez 2016)
+<span class="tag tm">MEASURED</span>. They are shared in proportion to the area \(A_k\) of each fascicle (outline by the shoelace formula):</p>
+<div class="eq">$$N_k=N\,\frac{A_k}{\sum_j A_j},\qquad A_k=\tfrac12\Big|\sum_i (x_i y_{i+1}-x_{i+1}y_i)\Big|,\qquad
+\widehat N_k^{\text{recruited}}=\frac{\#\text{activated lines of }k}{\#\text{simulated lines of }k}\,N_k$$</div>
+<p>Equal density is <span class="tag ta">ASSUMED</span>: real density varies between fascicles, and all fibres here are 10 µm (no diameter distribution).
+Recruitment itself is computed: every line is integrated with the equations above.</p>
+
+<h2>12. Charge and safety</h2>
+<div class="eq">$$Q=I\,w\ \ (\text{per phase}),\qquad D=\frac{Q}{A_{\text{contact}}},\quad A_{\text{contact}}=0.04\ \text{mm}^2,\qquad
+\text{Shannon: }\log_{10}D=k-\log_{10}Q,\ k=1.75$$</div>
+<p>\(D\) in µC/cm², \(Q\) in µC. The panel compares \(D\) with the charge-injection capacity of platinum (20 conservative, 100, 300 µC/cm² optimistic; Merrill 2005)
+and \(Q\) with the Shannon limit (fitted on macro-electrodes: indicative for these contacts). For a kHz sinusoid the charge per half cycle is \(I/(\pi f)\).
+A DC block is flagged: its charge is never recovered and a metal contact cannot deliver DC without irreversible reactions; it shows the physics only.</p>
+
+<h2>13. What the 3D drawing shows</h2>
+<ul>
+<li><b>Fibre lines</b> of the activated fibres, in the colour of their fascicle, at their true \((x,y)\).</li>
+<li><b>APs.</b> Style <i>AP shape</i> (default): along each fibre the drawing follows
+\(\displaystyle U(z,t)=\sum_k S\big(t-t_k(z)\big)\), where \(t_k(z)\) are the crossing times interpolated between nodes and \(S\) the AP shape of §6
+normalised to 0…1 (\((v+80)/108\)). The line is displaced sideways by \(U\) times a small height, never more than 0.8 of the distance to the fascicle wall, so the
+travelling "spark" stays inside its fascicle; brightness follows \(U^2\) (bright spike, faint tail). Fibres of a crowded fascicle are dimmed by
+\(1/\sqrt{n_{\text{active}}/4}\) so that colours do not add up to white. Dots mark the nodes that are firing.</li>
+<li><b>Current outside the fascicles</b> (streaks): in the epineurium, where \(|\mathbf E|\) exceeds 5 % of the largest \(|\mathbf E|\) in the endoneurium, small particles
+move along \(\mathbf J=\sigma\mathbf E\). APs are never drawn outside the fascicles because there are no fibres there; current can be.</li>
+<li><b>Chart</b> (bottom left): fraction of each fascicle's fibres with an AP at each \(z\), at the current time, and the stimulator currents.</li>
+<li><b>Time</b>: the playback is slowed down (0.02–2 ms of nerve time per second, slider <i>Speed</i>) and skips stretches with no AP.</li>
+</ul>
+<p>Heights, glow and colours are illustrations; positions, times and which fibres fire are the simulation.</p>
+
+<h2 class="pb">14. User guide</h2>
+<h3>14.1 Opening</h3>
+<p>From MATLAB: <code>start_nerve("open")</code> (single entry point), or open <code>viewer/index.html?patient=UA01</code> in Chrome. On load the viewer
+stimulates contact AS2 with −70 µA and plays the result.</p>
+<figure><img src="img_guide/1_overview.png"><figcaption>Figure 1. The viewer after a single cathodic pulse on AS2 (−70 µA, 100 µs). Top left: views; right: panel with the stimulus settings and the
+table per fascicle; bottom left: chart; bottom centre: colour bar of the field map.</figcaption></figure>
+<h3>14.2 Moving in 3D</h3>
+<table>
+<tr><th>Action</th><th>Effect</th></tr>
+<tr><td>left drag · right drag (or Shift+drag) · wheel</td><td>rotate · pan · zoom towards the point under the mouse</td></tr>
+<tr><td>double click</td><td>centre the rotation on the contact, fascicle or nerve under the mouse</td></tr>
+<tr><td><kbd>R</kbd> fit · <kbd>S</kbd> side · <kbd>T</kbd> top · <kbd>E</kbd> section · <kbd>G</kbd> stimulus</td><td>framed views (buttons in the title box). <i>Section</i> cuts the nerve at the station of the stimulus and looks along it</td></tr>
+<tr><td><kbd>C</kbd>, <kbd>↑</kbd> <kbd>↓</kbd>, <kbd>F</kbd></td><td>cut (none → transverse → longitudinal), move it, flip the side removed</td></tr>
+<tr><td><kbd>L</kbd></td><td>full 70 mm length instead of the electrode zone</td></tr>
+</table>
+<h3>14.3 Choosing the stimulus</h3>
+<ul>
+<li><b>Single contact</b>: pick a contact in the list (or click it, or <kbd>←</kbd> <kbd>→</kbd>). It is used as a cathode with the current in <i>Current</i>.</li>
+<li><b>Pattern</b>: type a current in µA in the grid (rows = stations −4 … +4, 6 contacts each). <b>Negative = cathode</b>, positive = anode, empty = off.
+<kbd>Shift</kbd>+click on a contact cycles −1 → +1 → off. <i>Apply</i> sums the fields, <i>Invert</i> swaps cathodes and anodes. Cathodes become channel A,
+anodes channel B.</li>
+<li><b>pulse … µs, at … ms</b>: width and start of the pulse. <b>train … Hz × … pulses</b>: rate (1–2000 Hz) and number (1–500) of pulses; the
+duration and an estimate of the computing time appear on the right.</li>
+<li><b>slow processes</b>: switches on §8. Ih, pump, K⁺ accumulation (with its \(\theta\)) and an extra Kv7 can be chosen one by one.</li>
+<li><b>anodes</b>: <i>DC block</i> (trapezoid, §9) or <i>kHz block</i> (sinusoid, with its frequency). <b>anode return</b>: local (net zero) or grounded surface.</li>
+<li><b>▶ Stimulate</b> or <kbd>Space</kbd>: runs the simulation and plays it. With <i>re-run when I change something</i> it reruns by itself.</li>
+</ul>
+<h3>14.4 Advanced section (free A / B)</h3>
+<p>Contacts as <code>id:µA</code> separated by commas: <b>A</b> stimulus, <b>B</b> block, with the timing of B (from, ramp, hold). Presets: kHz block on one contact or
+two rings, cathodic block, anode block towards the muscle, towards the brain, on both sides. <i>fibres: every n th</i> trades accuracy for speed (1 = all 392 lines).
+<i>block analysis</i> adds the run of A alone needed for the classification of §10.</p>
+<h3>14.5 Reading the results</h3>
+<table>
+<tr><th>Item</th><th>Meaning</th></tr>
+<tr><td>activated n/N, bar</td><td>simulated lines of the fascicle with an AP of the stimulus, out of those simulated</td></tr>
+<tr><td>≈ X / Y axons</td><td>axon estimate of §11 (assumption: equal density)</td></tr>
+<tr><td>AP at</td><td>time of the first AP in the fascicle after the stimulus</td></tr>
+<tr><td>← brain, muscle →</td><td>lines whose AP reaches the end (hover: first arrival time), and with anodes the blocked / silent / fired-by-anodes counts</td></tr>
+<tr><td>Train box</td><td>fraction of the pulses carried to the muscle, fibres carrying the first and the last pulse</td></tr>
+<tr><td>Slow processes box</td><td>peak perinodal K⁺ and the resulting E<sub>K</sub>, peak Na⁺, lowest Ih activation</td></tr>
+<tr><td>Anodes alone</td><td>fibres that the anodes and their returns fire by themselves (virtual cathodes, anode-break)</td></tr>
+<tr><td>Stimulation limits</td><td>charge per phase and density against the platinum limits (§12)</td></tr>
+<tr><td>Current outside the fascicles</td><td>share of the epineurium with a field above 5 % of the endoneurial maximum (streaks)</td></tr>
+</table>
+<figure><img src="img_guide/2_stimulus.png"><figcaption>Figure 2. View <kbd>G</kbd> (close-up on the stimulus): the fibres of F1 (red), F2 (yellow) and F7 (blue) carry the AP; the bright dots are the nodes firing.</figcaption></figure>
+<figure><img src="img_guide/3_section.png"><figcaption>Figure 3. View <kbd>E</kbd>: the cross-section at the station of the stimulus with its fascicles, leads and contacts.</figcaption></figure>
+
+<h2>15. Worked examples</h2>
+<h3>15.1 Recruitment curve of one contact</h3>
+<p>Single contact AS2, pulse 100 µs, raise <i>Current</i> from 10 to 150 µA in steps: the nearest fascicle is recruited first (tens of µA when the tip is inside it),
+then the neighbours; the axon column gives the estimated recruitment. (Measured thresholds: §16.)</p>
+<h3>15.2 Anode block towards the muscle</h3>
+<figure><img src="img_guide/4_anode_block.png"><figcaption>Figure 4. Preset <i>Anode → muscle</i>: stimulus AS20 (−70 µA), anode AS32 (+80 µA) with local return AS38. F7: 3 of its 4 simulated lines blocked towards the muscle (the 4th passes, 0.6 ms late: under the anode its AP stays below 0 mV for a few nodes and
+recovers beyond), all reach the brain. The warning in the panel counts the fibres that the anode and its return fire by themselves.</figcaption></figure>
+<p>Raise the anode current: at +100 µA all 4 lines of F7 are blocked towards the muscle, but the virtual cathodes on the flanks of the anode start to fire
+fibres by themselves (red "fired by anodes"); at +120 µA the stimulus no longer fires F7 (silent). Note the warning in the panel: in this preset the anode
+and its return (a DC cathode of −80 µA) fire 90 of the 131 simulated fibres by themselves, mostly when the block switches on, before the stimulus.
+These APs are real in the model and are hidden in the picture unless <i>show the switch-on of B</i> is ticked. Ramping the block more slowly reduces them.</p>
+<h3>15.3 High-frequency train and slow processes</h3>
+<figure><img src="img_guide/6_train_slow.png"><figcaption>Figure 5. Contact 14, −120 µA, 10 pulses at 500 Hz with the slow processes on: the first pulse reaches the muscle in 91 fibres, the last in 1; perinodal K⁺ rises to 6.7 mM
+(E<sub>K</sub> −81 mV). Without slow processes 95 % of the pulses are carried.</figcaption></figure>
+<p>Try 100, 300, 500 Hz with and without slow processes, and change \(\theta\): below 300 Hz the fibres follow, at 500 Hz the outcome depends on the assumed
+\(\theta\) (§8.3). At 1000 Hz MRG alone already carries only every second pulse (refractory period; 25 of 50 in the point-source test).</p>
+<h3>15.4 Field map</h3>
+<figure><img src="img_guide/5_field_af.png"><figcaption>Figure 6. Field map (<kbd>H</kbd>, then <kbd>4</kbd>) of the anode-block pattern: activating function, depolarisation (AF &gt; 0), log scale, endoneurium only. Under the cathode
+(station −1) and on the flanks of the anode (+2: virtual cathodes).</figcaption></figure>
+
+<h2>16. Tests and validation</h2>
+<table>
+<tr><th>Test</th><th>What it checks</th><th>Result</th></tr>
+<tr><td><code>scripts/validate_mrg_js.py</code></td><td>JS fibre against NEURON (MRGaxon.hoc) on the FEM potentials of this nerve</td><td>conduction velocity 51.3 m/s in both; threshold ratio 1.000 over 240 fibre/contact pairs; same anodal block</td></tr>
+<tr><td><code>scripts/test_slow_processes.js</code> (8 checks)</td><td>1 slow processes off: events identical to the validated version · 2 rest stable (|v+80| &lt; 0.05 mV for 100 ms) ·
+3 single-pulse threshold unchanged (183.2 vs 183.2 µA) · 4 accommodation to a 100 ms depolarisation (×1.068 without, ×1.071 with) ·
+5 Ih lowers the late threshold during hyperpolarisation (×1.0079 → ×1.0028) · 6 500 Hz raises perinodal K⁺ (4.83 → 6.68 mM) ·
+7 pump: 1 s at 100 Hz changes Na⁺ by 0.018 mM · 8 calibration: 300 Hz × 90 followed 1:1, θ = 30 nm fails at 200 Hz (4/40)</td><td>8 / 8 pass</td></tr>
+<tr><td><code>scripts/test_physics_sanity.js</code> (16 checks)</td><td>recruitment nested, initiation under the cathode, threshold vs activating function, conduction velocity, both ends</td><td>16 / 16 pass</td></tr>
+<tr><td><code>scripts/test_viewer_live.js</code></td><td>the viewer in headless Chrome: stimulation, both directions, anode block presets, kHz block, returns, warnings, axon estimate, AP drawing inside the
+fascicles, current streaks, views, trains and slow processes</td><td>22 / 22 pass</td></tr>
+<tr><td>MATLAB <code>runtests('tests')</code></td><td>the FEM pipeline (geometry, thin layer, solver, export; written with Gabriele's model)</td><td>46 / 46 pass</td></tr>
+</table>
+<p>Measured thresholds of the viewer (100 µs, <code>scripts/viewer_thresholds.js</code>): first fibre of the nearest fascicle 9–13 µA for a contact with the tip inside a
+fascicle; whole small fascicle 15–25 µA, F1/F2 50–80 µA; whole nerve about 140 µA. Ring of 6 anodes at +320 µA (returns behind), stimulus on all 24 contacts
+of the other side: the stimulus AP dies at the ring in 131 of 131 fibres; at the brain end 110 receive nothing and 21 receive a late AP started beyond the ring (§10).</p>
+<p><b>Physical checks</b> (<code>scripts/test_physics_sanity.js</code>, real FEM field, contacts AS2, AS20, AS29): recruitment nested from 10 to 140 µA; every AP at 70 µA
+starts within 0.8 mm of the cathode; rank correlation between the peak activating function of a fibre and its threshold −0.98 to −1.00; conduction velocity
+51.7–53.7 m/s (median); a single cathode sends every fired fibre's AP to both ends; no current, no AP.</p>
+
+<h2>17. Measured, derived, assumed</h2>
+<table>
+<tr><th>Part</th><th>Status</th></tr>
+<tr><td>Quasi-static volume conductor, thin-layer perineurium, superposition</td><td><span class="tag tm">MEASURED</span> standard physics; conductivities from the literature</td></tr>
+<tr><td>Nerve area, roundness, fascicle count and areas, contact layout and size</td><td><span class="tag tm">MEASURED</span></td></tr>
+<tr><td>Fascicle positions and shapes, lead paths, model length, PDMS conductivity</td><td><span class="tag ta">ASSUMED</span></td></tr>
+<tr><td>MRG equations and parameters (§5–6)</td><td><span class="tag tm">MEASURED</span> (literature), validated against NEURON here</td></tr>
+<tr><td>Thresholds, recruitment, block, trains</td><td><span class="tag tc">COMPUTED</span> with the model, not measured on a patient</td></tr>
+<tr><td>Slow processes: form</td><td>literature</td></tr>
+<tr><td>Slow processes: values (g<sub>h</sub>, pump, τ<sub>K</sub>, Kv7)</td><td><span class="tag ta">ASSUMED</span></td></tr>
+<tr><td>Perinodal width θ = 100 nm</td><td><span class="tag td">DERIVED</span> by calibration on train following (§8.3)</td></tr>
+<tr><td>Total axons 20 228</td><td><span class="tag tm">MEASURED</span> (Delgado-Martínez 2016)</td></tr>
+<tr><td>Axons per fascicle (area-proportional), one fibre diameter (10 µm), straight fibres, fibre grid</td><td><span class="tag ta">ASSUMED</span></td></tr>
+<tr><td>Return rule, timing rules, classification rules (§9–10)</td><td><span class="tag ta">ASSUMED</span> design choices</td></tr>
+<tr><td>Drawing (heights, glow, streak speed)</td><td>illustration</td></tr>
+</table>
+
+<h2>18. Limits</h2>
+<ul>
+<li>One fibre diameter (10 µm): no small fibres (higher thresholds) and no diameter distribution; recruitment of a real nerve is more gradual.</li>
+<li>Straight fibres parallel to the nerve; no fascicle branching or plexus along the 70 mm.</li>
+<li>The model is about 3.5 times more excitable than human TIME data (Petrini 2019): thresholds should be read as relative.</li>
+<li>Anatomy of UA01 is generated from statistics, not from a scan of a patient.</li>
+<li>Ideal current sources; no electrode–electrolyte interface (double layer, faradaic reactions).</li>
+<li>Slow processes: values assumed; Ih effect small with the chosen conductance; the pump matters only over seconds to minutes; K⁺ accumulation depends on θ.</li>
+<li>Axon numbers per fascicle assume equal density.</li>
+</ul>
+
+<h2>19. References</h2>
+<ol class="small">
+<li>Hodgkin AL, Huxley AF (1952). A quantitative description of membrane current and its application to conduction and excitation in nerve. <i>J Physiol</i> 117:500–544.</li>
+<li>McIntyre CC, Richardson AG, Grill WM (2002). Modeling the excitability of mammalian nerve fibers: influence of afterpotentials on the recovery cycle. <i>J Neurophysiol</i> 87:995–1006 (ModelDB 3810).</li>
+<li>Rattay F (1986). Analysis of models for external stimulation of axons. <i>IEEE Trans Biomed Eng</i> 33:974–977.</li>
+<li>Frankenhaeuser B, Hodgkin AL (1956). The after-effects of impulses in the giant nerve fibres of <i>Loligo</i>. <i>J Physiol</i> 131:341–376.</li>
+<li>Howells J, Trevillion L, Bostock H, Burke D (2012). The voltage dependence of I<sub>h</sub> in human myelinated axons. <i>J Physiol</i> 590:1625–1640.</li>
+<li>Kiernan MC, Burke D, Andersen KV, Bostock H (2000). Multiple measures of axonal excitability: a new approach in clinical testing. <i>Muscle Nerve</i> 23:399–409.</li>
+<li>Bellinger SC, Miyazawa G, Steinmetz PN (2008). Submyelin potassium accumulation may functionally block subsets of local axons during deep brain stimulation: a modeling study. <i>J Neural Eng</i> 5:263–274.</li>
+<li>Kilgore KL, Bhadra N (2014). Reversible nerve conduction block using kilohertz frequency alternating current. <i>Neuromodulation</i> 17:242–255.</li>
+<li>Pelot NA, Behrend CE, Grill WM (2019). On the parameters used in finite element modeling of compound peripheral nerves. <i>J Neural Eng</i> 16:016007.</li>
+<li>Delgado-Martínez I, Badia J, Pascual-Font A, Rodríguez-Baeza A, Navarro X (2016). Fascicular topography of the human median nerve for neuroprosthetic surgery. <i>Front Neurosci</i> 10:286.</li>
+<li>Merrill DR, Bikson M, Jefferys JGR (2005). Electrical stimulation of excitable tissue: design of efficacious and safe protocols. <i>J Neurosci Methods</i> 141:171–198.</li>
+<li>Shannon RV (1992). A model of safe levels for electrical stimulation. <i>IEEE Trans Biomed Eng</i> 39:424–426.</li>
+<li>Pušnik 2025; Brill &amp; Tyler 2017; Zelechowski 2020; Horn 2023; Petrini 2019: anatomy, conductivities and human data as cited in <code>config/pw6_3d_params.m</code> and the final report.</li>
+</ol>
+</body></html>

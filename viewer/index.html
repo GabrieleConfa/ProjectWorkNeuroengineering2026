@@ -57,6 +57,10 @@
   #title { position: fixed; left: 16px; top: 14px; padding: 8px 12px; max-width: 46vw; }
   #title b { color: var(--accent); font-size: 14px; }
   #title .sub { color: var(--muted); margin-top: 2px; }
+  #views { margin-top: 6px; color: var(--muted); font-size: 11px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  #views button { background: var(--btn); color: var(--text); border: 1px solid var(--panel-border); border-radius: 5px; padding: 2px 7px; font: inherit; cursor: pointer; }
+  #views button:hover { background: var(--btn-on); }
+  #views kbd { opacity: .55; font-size: 9px; }
   /* border-box: max-height includes padding and border, so the panel never runs past the window bottom
      (272 px of content + 2 x 12 px padding + 2 x 1 px border = 298 px) */
   #panel { position: fixed; right: 16px; top: 14px; width: 372px; box-sizing: border-box; max-height: calc(100vh - 28px);
@@ -84,22 +88,24 @@
   button.on { background: var(--btn-on); border-color: var(--accent); color: #fff; }
   button:disabled { opacity: .35; cursor: default; }
   /* the big Stimulate / Stop button (orange while the stimulation is on) */
-  #stimOpts .lrow { margin: 3px 0; font-size: 12px; } #stimOpts input { width: 58px; }
+  #stimOpts .lrow { margin: 3px 0; font-size: 12px; } #stimOpts input { width: 58px; } #stimOpts input[type=checkbox] { width: auto; margin: 0 3px 0 0; } #stimOpts label { display: inline-flex; align-items: center; white-space: nowrap; } #stimOpts select { flex: 1; min-width: 0; }
   #stimInfo { margin: 4px 0 8px; font-size: 12px; line-height: 1.45; }
   #stimInfo b { color: #ffb070; }
   #stimInfo .safety { margin: 5px 0; font-size: 11px; line-height: 1.4; }
   #stimInfo .ok { color: #4ee08a; } #stimInfo .warn { color: #ffc857; } #stimInfo .bad { color: #ff6b5a; }
-  .fasTab { width: 100%; border-collapse: collapse; font-size: 11px; margin: 4px 0; }
+  .fasTab { width: 100%; border-collapse: collapse; font-size: 11px; margin: 4px 0; table-layout: fixed; }
+  .fasTab th:nth-child(1) { width: 15%; } .fasTab th:nth-child(2) { width: 35%; } .fasTab th:nth-child(3) { width: 13%; } .fasTab th:nth-child(4), .fasTab th:nth-child(5) { width: 18.5%; }
   .fasTab th { text-align: left; font-weight: 500; opacity: .65; padding: 1px 3px; }
   .fasTab td { padding: 2px 3px; vertical-align: middle; white-space: nowrap; }
-  .fasTab td:nth-child(n+4) { white-space: normal; min-width: 70px; }
-  .fasTab td span.bl, .fasTab td span.si, .fasTab td span.ex { display: block; font-size: 10px; }
+  .fasTab td:nth-child(n+4) { white-space: normal; overflow-wrap: anywhere; }
+  .fasTab td span.bl, .fasTab td span.si, .fasTab td span.ex, .fasTab td span.la { display: block; font-size: 10px; }
   .fasTab tr.off { opacity: .38; }
   .fasTab i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
   .fasTab .bar { display: inline-block; width: 38px; height: 6px; background: rgba(255,255,255,.1); border-radius: 3px; margin-right: 4px; vertical-align: middle; overflow: hidden; }
   .fasTab .bar span { display: block; height: 100%; }
   .fasTab small { opacity: .6; }
-  #stimInfo .bl, #volleyInfo .bl { color: #4ee08a; font-weight: 600; } #stimInfo .si { color: #aaa; } #stimInfo .ex { color: #ff7a5c; } #stimInfo .leg { font-size: 10.5px; opacity: .85; }
+  .fasTab small.ax { display: block; font-size: 9.5px; margin-left: 42px; white-space: normal; }
+  #stimInfo .bl, #volleyInfo .bl { color: #4ee08a; font-weight: 600; } #stimInfo .la, #volleyInfo .la { color: #e6c84e; } #stimInfo .si { color: #aaa; } #stimInfo .ex { color: #ff7a5c; } #stimInfo .leg { font-size: 10.5px; opacity: .85; }
   #volleyInfo .pa { color: #6cb6ff; } #volleyInfo .bl { color: #4ee08a; font-weight: 600; } #volleyInfo .si { color: #aaa; } #volleyInfo .ex { color: #ff7a5c; }
   #btnField { width: 100%; margin: 2px 0 8px; }
   #btnField.on { background: rgba(80, 160, 255, 0.25); border-color: #5aa0ff; }
@@ -132,6 +138,13 @@
   #tooltip { position: fixed; pointer-events: none; padding: 6px 9px; display: none; max-width: 300px;
     white-space: pre-line; z-index: 5; }
   #help { position: fixed; left: 16px; bottom: 16px; padding: 10px 14px; display: none; max-width: 360px; z-index: 6; }
+  #eqBox { position: fixed; left: 50%; top: 4vh; transform: translateX(-50%); width: min(980px, 94vw); height: 92vh; z-index: 20; padding: 8px; display: flex; flex-direction: column; }
+  #eqBox[hidden] { display: none; }
+  #eqBox .eqHead { display: flex; align-items: center; gap: 10px; padding: 2px 4px 8px; font-size: 13px; }
+  #eqBox .eqHead a { margin-left: auto; color: #6cb6ff; font-size: 12px; }
+  #eqBox .eqHead button { background: none; border: 1px solid rgba(255,255,255,.2); color: inherit; border-radius: 4px; cursor: pointer; padding: 1px 7px; }
+  #eqBox iframe { flex: 1; border: 0; border-radius: 6px; background: #fff; }
+  #btnEq { margin-left: 6px; }
   #help table { border-collapse: collapse; }
   #help td { padding: 1px 8px 1px 0; vertical-align: top; }
   #help td:first-child { white-space: nowrap; }
@@ -176,7 +189,9 @@
 <canvas id="c" tabindex="0"></canvas>
 
 <!-- top left: title and the subtitle written by buildModel (patient, nerve, contacts, boundary conditions) -->
-<div id="title" class="glass"><b>Nerve 3D viewer</b><div class="sub" id="subtitle">loading…</div></div>
+<div id="title" class="glass"><b>Nerve 3D viewer</b><div class="sub" id="subtitle">loading…</div>
+  <div id="views" title="camera: drag = rotate, right drag = pan, wheel = zoom towards the mouse, double click = centre there">view
+    <button data-view="iso" title="whole electrode zone, from above at an angle (R)">fit <kbd>R</kbd></button><button data-view="side" title="from the side (S)">side <kbd>S</kbd></button><button data-view="top" title="from above (T)">top <kbd>T</kbd></button><button data-view="end" title="along the nerve: the cross-section with its fascicles (E)">section <kbd>E</kbd></button><button data-view="stim" title="close-up on the station of the stimulus (G)">stimulus <kbd>G</kbd></button><button id="btnEq" title="the equations of the model and how to use the viewer (Q)">Σ equations <kbd>Q</kbd></button></div></div>
 
 <!-- right: control panel (shown by initUI once the data are loaded); its four sections follow -->
 <div id="panel" class="glass" hidden>
@@ -204,7 +219,9 @@
     <button id="btnStim" title="simulate every fibre with the selected contact / pattern and play the action potentials">▶ Stimulate · fire APs <kbd>Space</kbd></button>
     <div id="stimOpts">
       <div class="lrow">pulse <input id="liveAw" type="number" min="5" step="5" value="100"> µs, at <input id="liveAt" type="number" min="0" step="0.1" value="1.2"> ms</div>
-      <div class="lrow" title="stimulation train: number of pulses and rate (the simulated window is a few ms, so rates of 100 Hz-1 kHz show a few pulses)">train <input id="liveAn" type="number" min="1" max="20" step="1" value="1"> pulses at <input id="liveAr" type="number" min="50" step="50" value="500"> Hz</div>
+      <div class="lrow" title="stimulation train: firing rate of the stimulator and number of pulses (1 = a single pulse). Long trains take longer to compute: the estimate is shown on the right">train <input id="liveAr" type="number" min="1" max="2000" step="1" value="500"> Hz × <input id="liveAn" type="number" min="1" max="500" step="1" value="1"> pulses <span id="liveTrainInfo" class="dim"></span></div>
+      <div class="lrow" title="processes slower than the MRG fibre (which already has a nodal slow K+, tau about 30 ms): Ih (HCN) on the internodes, Na+/K+ pump, K+ accumulation around the node; an extra Kv7 component can be added. Off = the validated MRG model. Their values are assumptions (docs/fibre_model.md)"><label><input type="checkbox" id="liveSlow"> slow processes</label>
+        <span id="liveSlowOpts" hidden><label><input type="checkbox" id="slIh" checked> Ih</label> <label><input type="checkbox" id="slPump" checked> Na/K pump</label> <label><input type="checkbox" id="slK" checked> K⁺ accum.</label> <label title="effective thickness of the perinodal space where K+ accumulates (not measured: 100 nm lets the fibre follow 300-400 Hz and fail at 500 Hz; 30 nm, the squid value, blocks already at 200 Hz; from 300 nm it has no effect)">θ <input id="slTheta" type="number" min="10" max="1000" step="10" value="100" style="width:46px"> nm</label> <label><input type="checkbox" id="slQ"> + Kv7</label></span></div>
       <div class="lrow">anodes <select id="liveBmode" title="slow pulse: ramps and a plateau (DC); kHz: high-frequency sinusoid (KHFAC), the established conduction block"><option value="dc">DC block (hyperpolarise)</option><option value="hf">kHz block (sinusoid)</option></select>
       <span id="liveBfWrap" hidden><input id="liveBf" type="number" min="1" step="1" value="20"> kHz</span></div>
       <div class="lrow" title="local: every anode gets a return contact on the same lead at the next station away from the cathode, with the opposite current (net current 0, like a tripolar cuff): the anode current closes locally instead of flowing along the whole nerve to the grounded surface, which depolarises the fibres far away (also under the cathode). The return is never put between the stimulus and the anode (there it would act as a cathode and silence the stimulus): if the lead has no free contact behind the anode, the return is shared by the free contacts at its station or beyond; if there is none (anodes on the last station), the anode stays monopolar and the panel says so">anode return <select id="liveRet"><option value="local">local, next contact on the lead (net 0)</option><option value="far">grounded surface (monopolar)</option></select></div>
@@ -244,7 +261,7 @@
       <button id="btnPreHF2" title="kHz block, bipolar between the rings at +4.3 and +10.3 mm (300 µA, 20 kHz): F2 blocked, F1 mostly, brain side of F2 also blocked">HF 2 rings</button>
       <button id="btnPreCat1" title="CATHODIC block: contact 29 as a long cathode (−300 µA, 14 ms) against A on AS2: the AP of A is blocked toward the muscle (15 of 15 fibres), the brain side is kept; the nerve fires once when the block switches on (onset)">Cathode block</button>
       <button id="btnPreCat2" title="CATHODIC block with the whole ring at +4.3 mm (6 contacts, −300 µA each): no onset volley, A blocked toward the muscle, brain side partly blocked too">Cathode ring</button>
-      <button id="btnPreAn1" title="ANODE block toward the muscle: stimulus AS20 −70 µA; anode AS32 +80 µA at +6.3 mm with local return AS38. F7: blocked toward the muscle, reaches the brain (scripts/test_viewer_live.js)">Anode → muscle</button>
+      <button id="btnPreAn1" title="ANODE block toward the muscle: stimulus AS20 −70 µA; anode AS32 +80 µA at +6.3 mm with local return AS38. F7: 3 of its 4 simulated lines blocked toward the muscle (the 4th passes, 0.6 ms late: its AP crosses the anode zone below 0 mV and recovers), all reach the brain (scripts/test_viewer_live.js). At +100 µA all 4 are blocked but the anodes start to fire fibres themselves">Anode → muscle</button>
       <button id="btnPreAn2" title="ANODE block toward the brain (antidromic side): stimulus AS20 −70 µA; anode AS14 +160 µA at −6.3 mm with local return AS8. F7: blocked toward the brain, reaches the muscle">Anode → brain</button>
       <button id="btnPreAn3" title="ANODES on both sides: AS14 +160 µA and AS32 +100 µA (local returns AS8, AS38): F7 stopped both ways">Anodes both sides</button>
       <button id="btnPreDC" title="anode as a selectivity filter: A alone, then A + anode">A only</button></div>
@@ -343,23 +360,31 @@
   <table>
     <tr><td>left drag</td><td>rotate</td></tr>
     <tr><td>right drag / shift+drag</td><td>pan</td></tr>
-    <tr><td>wheel</td><td>zoom</td></tr>
+    <tr><td>wheel</td><td>zoom towards the point under the mouse</td></tr>
+    <tr><td>double click</td><td>centre the rotation on the point clicked (contact, fascicle, nerve)</td></tr>
+    <tr><td><kbd>R</kbd> <kbd>S</kbd> <kbd>T</kbd> <kbd>E</kbd> <kbd>G</kbd></td><td>views: fit, side, top, section at the stimulus, close-up on the stimulus</td></tr>
     <tr><td>hover a contact</td><td>its position and resistance</td></tr>
-    <tr><td>click a contact</td><td>select it and stimulate (solved contacts only)</td></tr>
+    <tr><td>click a contact</td><td>select it (single-contact mode)</td></tr>
     <tr><td><kbd>Shift</kbd>+click a contact</td><td>pattern mode: cycle its current −1 → +1 → off µA</td></tr>
-    <tr><td><kbd>Space</kbd> / <kbd>H</kbd></td><td>stimulation (heatmap) on / off</td></tr>
-    <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>previous / next solved contact</td></tr>
-    <tr><td><kbd>1</kbd> … <kbd>5</kbd></td><td>show V, |E|, |J|, AF+ (depolarisation), AF− (hyperpolarisation)</td></tr>
-    <tr><td><kbd>C</kbd></td><td>cut: none → transverse → longitudinal</td></tr>
-    <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>move the cut</td></tr>
-    <tr><td><kbd>F</kbd></td><td>flip the side that is cut away</td></tr>
-    <tr><td><kbd>P</kbd> <kbd>M</kbd> <kbd>L</kbd> <kbd>R</kbd></td><td>pulse train, colours, full length, reset view</td></tr>
-    <tr><td><kbd>V</kbd></td><td>volley playback: play / pause (when NEURON runs are exported)</td></tr>
+    <tr><td><kbd>Space</kbd></td><td>Stimulate: simulate the fibres and play the APs</td></tr>
+    <tr><td><kbd>V</kbd></td><td>play / pause the APs</td></tr>
+    <tr><td><kbd>H</kbd></td><td>field map on / off</td></tr>
+    <tr><td><kbd>1</kbd> … <kbd>5</kbd></td><td>field shown: V, |E|, |J|, AF+ (depolarisation), AF− (hyperpolarisation)</td></tr>
+    <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>previous / next contact</td></tr>
+    <tr><td><kbd>C</kbd> · <kbd>↑</kbd> <kbd>↓</kbd> · <kbd>F</kbd></td><td>cut: none → transverse → longitudinal · move it · flip the side cut away</td></tr>
+    <tr><td><kbd>P</kbd> <kbd>M</kbd> <kbd>L</kbd></td><td>pulse animation of the field, colour map, full 70 mm length</td></tr>
+    <tr><td><kbd>Q</kbd> · <kbd>?</kbd></td><td>equations and guide · this list</td></tr>
   </table>
-  <div class="hint">Fields are computed once (quasi-static, linear): changing the current only rescales the colour bar.
-    A pattern is the sum of the single-contact potentials weighted by their currents (superposition); its |E|
-    is a finite difference on the grid (approximate next to the perineurium), its activating function the
-    second difference along z over one internode. The pulse train is an illustration of I(t).</div>
+  <div class="hint">Fields are computed once per contact (FEM, 1 µA) and summed with the currents of the pattern (superposition).
+    Stimulate runs the MRG fibre model on every simulated fibre with that field; the drawing replays its APs.
+    The full equations and the guide: button <b>Σ equations</b> (top left) or <code>docs/model_equations.pdf</code>.</div>
+</div>
+
+<!-- equations and guide (docs/model_equations.pdf in a frame; the PDF is made from docs/model_equations.html) -->
+<div id="eqBox" class="glass" hidden>
+  <div class="eqHead"><b>Equations and user guide</b> <span class="dim">— the same document as <code>docs/model_equations.pdf</code></span>
+    <a id="eqOpen" href="../docs/model_equations.pdf" target="_blank">open in a new tab</a><button id="eqClose" title="close (Esc or Q)">✕</button></div>
+  <iframe id="eqFrame" title="equations and guide"></iframe>
 </div>
 
 <!-- centred message box (missing data, no WebGL2) -->
@@ -573,7 +598,7 @@ const texCache = {};                      // `${id}:${q}` -> Data3DTexture
     writePatternInputs();
     await setMode('pattern');
   }
-  resetView();
+  resetView(false);
   updateAll();
   await initVolleys();        // optional: NEURON runs exported for playback (?volley=<name>&vt=<ms>&vplay=1)
   renderer.setAnimationLoop(animate);
@@ -597,7 +622,10 @@ function initScene() {
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.screenSpacePanning = true;
-  resetView();
+  controls.minDistance = 0.6; controls.maxDistance = 260;
+  controls.rotateSpeed = 0.8; controls.panSpeed = 0.9;
+  applyViewOffset();
+  resetView(false);
 
   scene.add(new THREE.AmbientLight(0xffffff, 0.35));
   const key = new THREE.DirectionalLight(0xffffff, 1.0);
@@ -616,7 +644,7 @@ function initScene() {
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
+    applyViewOffset();
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     layoutOverlays();
     if (VOL.show && VOL.cur) drawVolleyChart();          // the chart canvas follows its new width
@@ -655,19 +683,62 @@ function layoutOverlays() {
 // "10 uA" in the names written by the Python export -> "10 µA" on screen
 function niceUnits(s) { return String(s).replace(/(\d)\s?uA\b/g, '$1 µA').replace(/\bum\b/g, 'µm'); }
 
-// Default view: the whole drawn range, from the front-left and slightly above. With a contact
-// selected (and not in full-length mode), a closer view centred on its station.
-function resetView() {
-  focusTarget = null;
-  const site = M && state.siteId != null ? M.sites.find((s) => s.id === state.siteId) : null;
-  const close = site && !state.fullLength;
-  const zHalf = state.fullLength && M ? M.nerveLength / 2 : VIEW_HALF_ZONE;
-  const d = close ? 12 : zHalf * 1.9 + 6;
-  const c = close ? model.localToWorld(new THREE.Vector3(0, 0, site.centre[2])) : new THREE.Vector3();
-  camera.position.set(c.x - 0.45 * d, c.y + 0.38 * d, c.z + 0.85 * d);
-  controls.target.copy(c);
-  controls.update();
+// Camera views. The side panel covers the right of the window, so the projection centre is moved to the middle of the free area
+// (setViewOffset) and every view is FITTED: the camera distance is the smallest that keeps the box of the shown nerve (electrode zone,
+// or full length) inside the free area, for that viewing direction. Moves are animated (0.6 s) and stop as soon as the user drags.
+let camAnim = null;
+function panelInset() {
+  const p = document.getElementById('panel');
+  if (!p || window.innerWidth < 900 || getComputedStyle(p).display === 'none') return 0;
+  return Math.max(0, window.innerWidth - p.getBoundingClientRect().left);
 }
+function chartInset() {                                     // height covered at the bottom by the AP chart (bottom left), when it is shown
+  const c = document.getElementById('volleyChart');
+  if (!c || window.innerWidth < 900 || getComputedStyle(c).display === 'none') return 0;
+  return Math.max(0, window.innerHeight - c.getBoundingClientRect().top) * 0.6;   // the chart covers only the left part: shift by part of it
+}
+function applyViewOffset() {
+  const W = window.innerWidth, H = window.innerHeight, ox = Math.round(panelInset() / 2), oy = Math.round(chartInset() / 2);
+  if (ox || oy) camera.setViewOffset(W, H, ox, oy, W, H); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+const VIEW_DIRS = { iso: [-0.45, 0.38, 0.85], side: [0, 0.1, 1], top: [0, 1, 0.06], end: [1, 0.06, 0.08], stim: [-0.55, 0.45, 0.75] };
+function stimulusZ() {                                       // z [mm, nerve] of the stimulus: first cathode of the pattern, or the selected contact
+  if (!M) return 0;
+  let id = state.siteId;
+  if (state.mode === 'pattern') { const c = patternEntries().find(([, I]) => I < 0); if (c) id = +c[0]; }
+  const s = M.sites.find((x) => x.id === id);
+  return s ? s.centre[2] : 0;
+}
+function fitView(name = 'iso', animate = true) {
+  if (!camera || !model) return;
+  applyViewOffset();                                         // the panel may not have been laid out when the scene was built
+  const half = state.fullLength && M ? M.nerveLength / 2 : VIEW_HALF_ZONE;
+  const ax = M && M.nerveAxes ? M.nerveAxes : [2.2, 1.4];
+  // 'end' = section: a transverse cut through the station of the stimulus, seen from the side that is cut away (the fascicles and,
+  // with the field map on, the field on the cut face); leaving the section view removes the cut it made
+  if (name === 'end') { state.cutZ = stimulusZ(); state.flip = false; state.cutBySection = true; setCut('transverse'); }
+  else if (state.cutBySection) { state.cutBySection = false; setCut('none'); }
+  const close = name === 'stim' || name === 'end';
+  const zc = close ? stimulusZ() : 0;
+  const c = model.localToWorld(new THREE.Vector3(0, 0, zc));
+  const hx = name === 'end' ? 0.2 : close ? 5 : half, hy = ax[1] + 0.35, hz = ax[0] + 0.35;       // box half-sizes in world axes (nerve along x)
+  const dir = new THREE.Vector3(...VIEW_DIRS[name] || VIEW_DIRS.iso).normalize(), fwd = dir.clone().negate();
+  const right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
+  const W = window.innerWidth, H = window.innerHeight, tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.max(200, H - chartInset()) / H, tanH = tanV * Math.max(200, W - panelInset()) / H;
+  let d = 0.5;
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+    const p = new THREE.Vector3(sx * hx, sy * hy, sz * hz);
+    d = Math.max(d, Math.abs(p.dot(right)) / tanH - p.dot(fwd), Math.abs(p.dot(up)) / tanV - p.dot(fwd));
+  }
+  d *= 1.08;
+  const pos = c.clone().addScaledVector(dir, d);
+  focusTarget = null;
+  if (!animate) { camAnim = null; camera.position.copy(pos); controls.target.copy(c); controls.update(); return; }
+  camAnim = { p0: camera.position.clone(), p1: pos, q0: controls.target.clone(), q1: c, t0: performance.now() };
+}
+// R: the whole zone (or a close view of the selected contact when one is selected in single mode, as before)
+function resetView(animate = true) { fitView('iso', animate); }
 
 /* ======================================================================================
    Materials.
@@ -1293,6 +1364,14 @@ function updateCut() {
   const contactPlanes = on && !state.keepContacts ? shellPlanes.slice(planes.length) : [];
   contactMeshes.forEach((m) => { m.material.clippingPlanes = contactPlanes; });
   ringGroup.children.forEach((l) => { l.material.clippingPlanes = on ? shellPlanes.slice(planes.length) : []; });
+  CUT_CLIP = shellPlanes;                                    // the APs, fibre lines and current streaks are cut by the same planes
+  applyVolClip();
+}
+let CUT_CLIP = [];
+function applyVolClip() {
+  const objs = [VOL.points, VOL.base, STREAK.obj];
+  if (VOL.wave) objs.push(VOL.wave.line, VOL.wave.glow, VOL.wave.halo);
+  objs.forEach((o) => { if (o && o.material) { o.material.clippingPlanes = CUT_CLIP; o.material.needsUpdate = true; } });
 }
 
 /* ======================================================================================
@@ -1614,9 +1693,20 @@ function initUI() {
   $('btnReset').addEventListener('click', resetView);
   $('helpBtn').addEventListener('click', () => toggleHelp());
   $('help').addEventListener('click', () => toggleHelp(false));
+  $('btnEq').addEventListener('click', () => toggleEq());
+  $('eqClose').addEventListener('click', () => toggleEq(false));
 
   window.addEventListener('keydown', onKey);
+  document.querySelectorAll('#views button[data-view]').forEach((b) => b.addEventListener('click', () => fitView(b.dataset.view)));
+  initCameraHelpers();
   initPicking();
+}
+
+// the equations / guide window: the PDF made from docs/model_equations.html, loaded the first time it is opened
+function toggleEq(force) {
+  const b = $('eqBox'), show = force === undefined ? b.hidden : force;
+  if (show && !$('eqFrame').src) $('eqFrame').src = '../docs/model_equations.pdf';
+  b.hidden = !show;
 }
 
 function toggleHelp(force) {
@@ -1682,8 +1772,14 @@ function onKey(e) {
   else if (k === 'm') { state.cmap = state.cmap === 'turbo' ? 'inferno' : 'turbo'; updateAll(); }
   else if (k === 'l') setFullLength(!state.fullLength);
   else if (k === 'r') resetView();
+  else if (k === 's') fitView('side');
+  else if (k === 't') fitView('top');
+  else if (k === 'e') fitView('end');
+  else if (k === 'g') fitView('stim');
   else if (k === 'v' && VOL.cur) toggleVolleyPlay();
   else if (k === '?') toggleHelp();
+  else if (k === 'q') toggleEq();
+  else if (k === 'escape' && !$('eqBox').hidden) toggleEq(false);
   else if (k === 'arrowup' || k === 'arrowdown') {
     const s = k === 'arrowup' ? 1 : -1;
     if (state.cut === 'transverse') state.cutZ = clampNum(state.cutZ + 0.1 * s, +$('rZ').min, +$('rZ').max);
@@ -1694,6 +1790,29 @@ function onKey(e) {
 }
 
 function clampNum(v, a, b) { return Math.min(Math.max(v, a), b); }
+
+// Wheel zooms towards the point under the mouse (OrbitControls of this three.js version zooms to the orbit centre only): the orbit
+// centre and the camera are both moved a little towards the point under the cursor, on the plane through the centre facing the camera.
+// Double click: the orbit centre moves to the surface under the mouse (nerve, fascicle, lead or contact). Any drag stops an animated view.
+function initCameraHelpers() {
+  const canvas = renderer.domElement, ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const toNdc = (ev) => { const r = canvas.getBoundingClientRect(); ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); };
+  canvas.addEventListener('pointerdown', () => { camAnim = null; });
+  canvas.addEventListener('wheel', (ev) => {
+    camAnim = null; toNdc(ev); ray.setFromCamera(ndc, camera);
+    const n = new THREE.Vector3(); camera.getWorldDirection(n);
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, controls.target), hit = new THREE.Vector3();
+    if (!ray.ray.intersectPlane(plane, hit)) return;
+    const f = (ev.deltaY < 0 ? 1 : -1) * 0.06, step = hit.sub(controls.target).multiplyScalar(f);
+    controls.target.add(step); camera.position.add(step);
+  }, { passive: true, capture: true });
+  canvas.addEventListener('dblclick', (ev) => {
+    toNdc(ev); ray.setFromCamera(ndc, camera);
+    const objs = [...contactMeshes, ...shellMeshes.fascicles, ...shellMeshes.nerve, ...shellMeshes.leads].filter((m) => m.visible);
+    const h = ray.intersectObjects(objs, false);
+    if (h.length) { camAnim = null; focusTarget = h[0].point.clone(); }
+  });
+}
 
 /* Hover and click on the contacts. A click is a press + release without dragging. */
 function initPicking() {
@@ -2097,6 +2216,10 @@ async function initLive() {
   }
   {
     $('cbLiveOnset').addEventListener('change', scheduleLive);
+    $('liveSlow').addEventListener('change', () => { $('liveSlowOpts').hidden = !$('liveSlow').checked; trainInfo(); scheduleLive(); });
+    for (const id of ['slIh', 'slPump', 'slK', 'slQ', 'slTheta']) $(id).addEventListener('change', scheduleLive);
+    for (const id of ['liveAn', 'liveAr', 'liveAw', 'liveAt', 'liveStride']) $(id).addEventListener('input', trainInfo);
+    trainInfo();
     $('cbStreaks').addEventListener('change', () => { if (STREAK.obj) STREAK.obj.visible = $('cbStreaks').checked; });
     $('liveBmode').addEventListener('change', () => { liveTiming(); scheduleLive(); });
     $('liveRet').addEventListener('change', () => { LIVE.lastSync = null; syncLive(); });
@@ -2188,15 +2311,16 @@ self.onmessage = (ev) => {
   const m = ev.data;
   const channels = m.profs.map((p, i) => ({ prof: p, amp: shapeFn(m.shapes[i]), hf: m.shapes[i].type === 'sine' }));
   const r = MRG.run({ nFibres: m.nFibres, nNodes: m.nNodes, channels, tStop_ms: m.tStop, diam_um: m.diam, zProf_mm: m.zProf,
-                      zFirstNode_mm: m.zFirst, fibres: m.fibres, maxAmps: m.profs.map(() => 1), dt_ms: m.dt, vThr_mV: m.vThr });
+                      zFirstNode_mm: m.zFirst, fibres: m.fibres, maxAmps: m.profs.map(() => 1), dt_ms: m.dt, vThr_mV: m.vThr, slow: m.slow });
   self.postMessage({ events: r.events, n: m.fibres.length });
 };`;
 
 // Simulate the listed fibres with the given channels on a pool of Web Workers (or in this thread if workers are not available).
 async function simulateFibres(profs, shapes, tStop, fibres, label) {
-  const d = LIVE.data, ev = { f: [], n: [], t: [] }, hf = shapes.some((q) => q.type === 'sine'), base = { dt: hf ? 0.002 : undefined, vThr: hf ? 20 : 0, profs, shapes, tStop, diam: d.diam_um, nFibres: d.nFibres, nNodes: d.nNodes, zProf: d.zProf_mm, zFirst: d.zFirstNode_mm };
+  const d = LIVE.data, ev = { f: [], n: [], t: [] }, hf = shapes.some((q) => q.type === 'sine'), base = { slow: slowOpts(), dt: hf ? 0.002 : undefined, vThr: hf ? 20 : 0, profs, shapes, tStop, diam: d.diam_um, nFibres: d.nFibres, nNodes: d.nNodes, zProf: d.zProf_mm, zFirst: d.zFirstNode_mm };
   const queue = []; for (let i = 0; i < fibres.length; i += 4) queue.push(fibres.slice(i, i + 4));
-  let done = 0; const total = fibres.length, add = (r) => { for (let k = 0; k < r.f.length; k++) { ev.f.push(r.f[k]); ev.n.push(r.n[k]); ev.t.push(r.t[k]); } };
+  let done = 0; const total = fibres.length, add = (r) => { for (let k = 0; k < r.f.length; k++) { ev.f.push(r.f[k]); ev.n.push(r.n[k]); ev.t.push(r.t[k]); }
+    if (r.slow) { const s0 = ev.slow || (ev.slow = { K: 0, Na: 0, q: 0, rMin: 1 }); s0.K = Math.max(s0.K, r.slow.K); s0.Na = Math.max(s0.Na, r.slow.Na); s0.q = Math.max(s0.q, r.slow.q); s0.rMin = Math.min(s0.rMin, r.slow.rMin); } };
   const progress = () => { $('liveInfo').textContent = `${label}: ${done} / ${total} fibres…`; };
   let workers = [];
   try {
@@ -2219,7 +2343,7 @@ async function simulateFibres(profs, shapes, tStop, fibres, label) {
     const channels = profs.map((p, i) => ({ prof: p, amp: shapeFn(shapes[i]), hf: shapes[i].type === 'sine' }));
     while (queue.length) {
       const job = queue.shift();
-      add(MRGFibre.run({ nFibres: d.nFibres, nNodes: d.nNodes, channels, tStop_ms: tStop, diam_um: d.diam_um, zProf_mm: d.zProf_mm, zFirstNode_mm: d.zFirstNode_mm, fibres: job, maxAmps: profs.map(() => 1), dt_ms: base.dt, vThr_mV: base.vThr }).events);
+      add(MRGFibre.run({ nFibres: d.nFibres, nNodes: d.nNodes, channels, tStop_ms: tStop, diam_um: d.diam_um, zProf_mm: d.zProf_mm, zFirstNode_mm: d.zFirstNode_mm, fibres: job, maxAmps: profs.map(() => 1), dt_ms: base.dt, vThr_mV: base.vThr, slow: base.slow }).events);
       done += job.length; progress();
       await new Promise((r2) => setTimeout(r2, 0));
     }
@@ -2229,6 +2353,22 @@ async function simulateFibres(profs, shapes, tStop, fibres, label) {
 
 // fibres that carry an AP at node n (set)
 function firedAt(ev, n, tMin = -Infinity, tMax = Infinity) { const s = new Set(); for (let k = 0; k < ev.f.length; k++) if (ev.n[k] === n && ev.t[k] >= tMin && ev.t[k] < tMax) s.add(ev.f[k]); return s; }
+
+// Slow processes chosen in the panel (null = the validated MRG model alone), passed to viewer/mrg_fibre.js as opts.slow
+function slowOpts() {
+  if (!$('liveSlow').checked) return null;
+  return { ih: $('slIh').checked, pump: $('slPump').checked, kacc: $('slK').checked, kcnq: $('slQ').checked, theta_nm: Math.max(10, +$('slTheta').value || 100) };
+}
+// Duration of the train and a rough estimate of the computing time: about 9 ms per fibre and simulated ms on one worker (measured in
+// Chrome on this laptop; 4.7 ms in Node), divided by the workers, times the number of runs (A + B adds the runs without B and without A), plus about 25 % with the slow processes
+function trainInfo() {
+  const n = Math.max(1, Math.min(500, Math.round(+$('liveAn').value || 1))), f = Math.max(1, +$('liveAr').value || 500);
+  const dur = (n - 1) * 1000 / f + (+$('liveAw').value || 100) / 1000, tStop = +$('liveAt').value + dur + 2.5;
+  const nF = LIVE.data ? Math.ceil(LIVE.data.nFibres / Math.max(1, Math.round(+$('liveStride').value || 1))) : 131;
+  const runs = $('liveB') && $('liveB').value.trim() ? 3 : 1, cores = Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 4) - 1));
+  const sec = nF * Math.max(tStop, 8) * 9e-3 * runs / cores * ($('liveSlow').checked ? 1.25 : 1);
+  $('liveTrainInfo').textContent = n > 1 ? `= ${dur.toFixed(dur < 10 ? 2 : 0)} ms, ~${sec < 60 ? Math.max(1, Math.round(sec)) + ' s' : (sec / 60).toFixed(1) + ' min'} to compute` : '';
+}
 
 async function runLive() {
   if (!LIVE.data || LIVE.busy) return;
@@ -2242,7 +2382,7 @@ async function runLive() {
     const stride = Math.max(1, Math.round(+$('liveStride').value || 1));
     const hasA = Object.keys(A).length > 0, hasB = Object.keys(B).length > 0;
     const hfB = $('liveBmode').value === 'hf', fB = +$('liveBf').value || 20;
-    const nA = Math.max(1, Math.min(20, Math.round(+$('liveAn').value || 1))), perA = Math.max(1000 / Math.max(50, +$('liveAr').value || 500), wA * 1.5);
+    const nA = Math.max(1, Math.min(500, Math.round(+$('liveAn').value || 1))), perA = Math.max(1000 / Math.max(1, +$('liveAr').value || 500), wA * 1.5);
     // the DC block stays on until the APs of the stimulus have left the nerve (~1 ms at 50 m/s over 30 mm, plus margin): switching it off
     // while they travel excites the fibres (anode break) and the two APs annihilate, which is not a block
     if (hasA && hasB && !hfB) dB = Math.max(dB, tA + (nA - 1) * perA + wA + 1.4 - tB - rB);
@@ -2313,17 +2453,26 @@ async function runLive() {
       const tHi = tA + (nA - 1) * perA + 1.2, zc = Object.keys(A).map((id) => d.contact_z_mm[LIVE.row[id]]);
       const near = new Set(d.z_nodes_mm.map((z, n) => (zc.some((c) => Math.abs(z - c) < 4) ? n : -1)).filter((n) => n >= 0));
       const idx = (e) => { const m = new Map(); for (let k = 0; k < e.f.length; k++) { if (!m.has(e.f[k])) m.set(e.f[k], []); m.get(e.f[k]).push([e.n[k], e.t[k]]); } return m; };
-      const iA = idx(aOnly), iB = idx(bOnly), iAB = idx(ev);
+      const iA = idx(aOnly), iB = idx(bOnly), iAB = idx(ev), iABc = idx(evClean);
       const at = (m, f, n, lo, hi) => (m.get(f) || []).some(([nn, t]) => nn === n && t >= lo && t < hi);
       const firedNear = (m, f) => new Set((m.get(f) || []).filter(([n, t]) => t >= tA && t < tA + 0.4 && near.has(n)).map(([n]) => n)).size;
       fibres.forEach((f, j) => {
         const k = d.fascicle[f];
         for (const [dir, n] of [['muscle', nodeMuscle], ['brain', nodeBrain]]) {
           if (!at(iA, f, n, tA, tHi)) continue;
-          const c = ((cls[k] = cls[k] || {})[dir] = cls[k][dir] || { n: 0, pass: 0, block: 0, silent: 0, excite: 0 });
+          const c = ((cls[k] = cls[k] || {})[dir] = cls[k][dir] || { n: 0, pass: 0, late: 0, block: 0, silent: 0, excite: 0 });
           c.n++;
-          if (at(iB, f, n, tA, tHi)) c.excite++;
-          else if (at(iAB, f, n, tA, tHi)) c.pass++;
+          // t1: arrival with A alone; t2: first arrival with A + B (APs of B itself removed, evClean)
+          // excite: B alone sends an AP to this end between just before the stimulus and the arrival with A + B (or tHi if none): the
+          //   arrival cannot be told apart from the anodes' own firing. Later APs of B alone (its switch-off) do not count.
+          // pass: an AP arrives with A + B at any time; late (a kind of pass): more than 0.3 ms after t1. The traces show that a late AP is
+          //   not the stimulus AP crossing the anode: that one dies under the anode, and a new AP starts beyond it where the DC returns
+          //   hold the membrane near threshold (triggered by the electrotonic tail of the dying AP, or by the far field of a monopolar
+          //   stimulus). Found on 2026-12-04: F7 of the preset Anode -> muscle (0.6 ms late), the ring at 320 uA (1.3-1.7 ms after A).
+          const arr = (m) => (m.get(f) || []).filter(([nn, t]) => nn === n && t >= tA - 0.5).map(([, t]) => t);
+          const t1 = Math.min(...arr(iA).filter((t) => t >= tA)), t2 = Math.min(...arr(iABc).filter((t) => t >= tA));
+          if (arr(iB).some((t) => t <= (Number.isFinite(t2) ? t2 + 0.4 : tHi))) c.excite++;
+          else if (Number.isFinite(t2)) { c.pass++; if (t2 - t1 > 0.3) c.late++; }
           else if (firedNear(iAB, f) >= 3) c.block++;
           else c.silent++;
         }
@@ -2332,10 +2481,10 @@ async function runLive() {
     LIVE.cls = cls;
     let msg = '';
     if (hasA && hasB && Object.keys(cls).length) {
-      const cell = (c) => (c ? `${c.n}: <span class="pa">${c.pass} pass</span> · <span class="bl">${c.block} blocked</span>` + (c.silent ? ` · <span class="si">${c.silent} silent</span>` : '') + (c.excite ? ` · <span class="ex">${c.excite} fired by B</span>` : '') : '–');
+      const cell = (c) => (c ? `${c.n}: <span class="pa">${c.pass} pass${c.late ? ` (${c.late} late)` : ''}</span> · <span class="bl">${c.block} blocked</span>` + (c.silent ? ` · <span class="si">${c.silent} silent</span>` : '') + (c.excite ? ` · <span class="ex">${c.excite} fired by B</span>` : '') : '–');
       const rows = Object.keys(cls).map(Number).sort((a, b) => a - b).map((k) => `<tr><td>F${k}</td><td>→ muscle ${cell(cls[k].muscle)}</td><td>→ brain ${cell(cls[k].brain)}</td></tr>`);
       msg = '<b>What the anodes do to the APs of the stimulus</b> (fibres that the stimulus alone sends to each end): <i>pass</i> = the AP still arrives, ' +
-        '<i>blocked</i> = it starts at the cathode and dies at the anode, <i>silent</i> = the stimulus no longer fires the fibre (threshold raised by the anodes, or refractory after their switch-on), ' +
+        '<i>blocked</i> = it starts at the cathode and dies at the anode, <i>late</i> (counted in pass) = it dies at the anode but a new AP starts beyond it and arrives late, <i>silent</i> = the stimulus no longer fires the fibre (threshold raised by the anodes, or refractory after their switch-on), ' +
         '<i>fired by B</i> = the anodes fire the fibre themselves (virtual cathodes): too strong or too close.' + `<table>${rows.join('')}</table>`;
     }
     v.note = msg; v.prep = null;
@@ -2367,7 +2516,7 @@ async function runLive() {
       }
       const hue = (k) => `hsl(${(((k - 1) * 0.1 + 0.02) % 1) * 360}, 100%, 60%)`;
       const ms = (t) => (t === undefined ? '' : `<small>${(t - tA).toFixed(2)} ms</small>`);
-      const eff = (c) => (!c ? '' : [c.block ? `<span class="bl">■ ${c.block} blocked</span>` : '', c.silent ? `<span class="si">${c.silent} silent</span>` : '',
+      const eff = (c) => (!c ? '' : [c.block ? `<span class="bl">■ ${c.block} blocked</span>` : '', c.late ? `<span class="la" title="the AP dies under the anode and a new one starts beyond it (where the DC returns keep the membrane near threshold): it reaches the end ${c.late > 1 ? 'about ' : ''}0.3 ms or more late">${c.late} late</span>` : '', c.silent ? `<span class="si">${c.silent} silent</span>` : '',
         c.excite ? `<span class="ex">${c.excite} fired by anodes</span>` : ''].filter(Boolean).join(' '));
       let nAct = 0; LIVE.fas = {}; const AX = fascicleAxons();
       const rows = fas.map((k) => {
@@ -2379,12 +2528,12 @@ async function runLive() {
         const C = cls[k] || {};
         return `<tr class="${nf || C.muscle || C.brain ? '' : 'off'}"><td><i style="background:${hue(k)}"></i>F${k}</td>` +
           `<td><div class="bar"><span style="width:${pct}%;background:${hue(k)}"></span></div>${nf}/${idx.length}` +
-          `<small>≈ ${Math.round(nf / idx.length * AX[k].axons).toLocaleString('en')} of ${AX[k].axons.toLocaleString('en')} axons</small></td><td>${nf ? ms(first[k]) : '–'}</td>` +
-          `<td>${nb ? `← ${nb} ${ms(arrB[k])}` : '–'} ${eff(C.brain)}</td><td>${nm ? `${nm} → ${ms(arrM[k])}` : '–'} ${eff(C.muscle)}</td></tr>`;
+          `<small class="ax" title="estimated axons: 20 228 myelinated axons shared by fascicle area (assumption), times the fraction of the simulated fibre lines that fire">≈ ${Math.round(nf / idx.length * AX[k].axons).toLocaleString('en')} / ${AX[k].axons.toLocaleString('en')} axons</small></td><td>${nf ? ms(first[k]) : '–'}</td>` +
+          `<td title="${nb ? `first arrival at the brain end ${(arrB[k] - tA).toFixed(2)} ms after the stimulus` : ''}">${nb ? `← ${nb}` : '–'} ${eff(C.brain)}</td><td title="${nm ? `first arrival at the muscle end ${(arrM[k] - tA).toFixed(2)} ms after the stimulus` : ''}">${nm ? `${nm} →` : '–'} ${eff(C.muscle)}</td></tr>`;
       }).join('');
       let h = `<table class="fasTab"><tr><th>fascicle</th><th>activated</th><th>AP at</th><th>← brain</th><th>muscle →</th></tr>${rows}</table>`;
       h += nAct ? '' : '<b>No fibre fires</b>: raise the current, add cathodes or move them closer to a fascicle.<br>';
-      if (hasB) h += '<span class="leg"><span class="bl">blocked</span>: starts at the cathode, dies at the anode · <span class="si">silent</span>: the stimulus no longer fires it (threshold raised by the anodes, or refractory after their switch-on) · <span class="ex">fired by anodes</span>: virtual cathodes, too strong or too close</span><br>';
+      if (hasB) h += '<span class="leg"><span class="bl">blocked</span>: starts at the cathode, dies at the anode · <span class="la">late</span>: dies at the anode but a new AP starts beyond it and still arrives · <span class="si">silent</span>: the stimulus no longer fires it (threshold raised by the anodes, or refractory after their switch-on) · <span class="ex">fired by anodes</span>: virtual cathodes, too strong or too close</span><br>';
       const ret = Object.entries(LIVE.returns || {}).filter(([r]) => B[r] !== undefined);
       if (hasB && ret.length && $('liveRet').value === 'local') {
         h += `<div class="safety">Anode returns (local, net 0, behind the anodes): ${ret.map(([r, I]) => `AS${r} ${I} µA`).join(', ')}`;
@@ -2408,6 +2557,27 @@ async function runLive() {
       if (hasB && rn.mono.length) h += `<div class="safety"><span class="bad">${rn.mono.map((c) => 'AS' + c).join(', ')}: no free contact behind ${rn.mono.length > 1 ? 'these anodes' : 'this anode'} (last station toward that end). ` +
         `A return between the stimulus and the anode would act as a cathode there and silence the stimulus, so ${rn.mono.length > 1 ? 'they stay' : 'it stays'} monopolar (grounded surface): ` +
         `the current then runs along the whole nerve and depolarises it, also under the stimulus. For a clean block move the anodes one station toward the stimulus so their returns fit behind them.</span></div>`;
+      // train: how many of the pulses each activated fibre carries to the muscle end (a fibre that cannot follow the rate skips pulses:
+      // refractory period, slow K+ of the node, and with the slow processes K+ accumulation and Na+ load)
+      if (hasA && nA > 1) {
+        const perFib = new Map(); for (let k = 0; k < evAll.f.length; k++) if (evAll.n[k] === nodeMuscle && evAll.t[k] >= tA) perFib.set(evAll.f[k], (perFib.get(evAll.f[k]) || 0) + 1);
+        const cnt = [...perFib.values()], fol = cnt.length ? cnt.reduce((x, y) => x + y, 0) / (cnt.length * nA) : 0;
+        // pulse index of every arrival: (time - latency of the fibre's first AP) / period, so the first and the last pulse can be compared
+        const lat = new Map(); for (let k = 0; k < evAll.f.length; k++) if (evAll.n[k] === nodeMuscle && evAll.t[k] >= tA && !(evAll.t[k] >= (lat.get(evAll.f[k]) ?? Infinity))) lat.set(evAll.f[k], evAll.t[k]);
+        const zS = Object.keys(A).reduce((m, id) => m + d.contact_z_mm[LIVE.row[id]], 0) / Object.keys(A).length;
+        const delay = 0.1 + Math.abs(d.z_nodes_mm[nodeMuscle] - zS) / 50;   // conduction time stimulus -> muscle node at ~50 m/s (ms)
+        const byPulse = new Array(nA).fill(0);
+        for (let k = 0; k < evAll.f.length; k++) if (evAll.n[k] === nodeMuscle && evAll.t[k] >= tA) { const j = Math.round((evAll.t[k] - lat.get(evAll.f[k])) / perA) + Math.round((lat.get(evAll.f[k]) - tA - delay) / perA); if (j >= 0 && j < nA) byPulse[j]++; }
+        h += `<div class="safety">Train ${nA} × ${(1000 / perA).toFixed(perA < 10 ? 0 : 1)} Hz (${((nA - 1) * perA + wA).toFixed(1)} ms): ` +
+          (cnt.length ? `the ${cnt.length} fibres that reach the muscle carry on average ${(100 * fol).toFixed(0)} % of the pulses; first pulse ${byPulse[0]} fibres, last pulse ${byPulse[nA - 1]}.` +
+            (fol < 0.95 ? ' <span class="warn">Pulses are lost (refractory period at this rate, MRG slow K+, and with the slow processes K+ accumulation): the fibres do not follow this rate.</span>' : '') : 'no fibre reaches the muscle.') + '</div>';
+      }
+      if (ev.slow) {
+        const S = ev.slow, EK = 26.73 * Math.log(S.K / 140);
+        h += `<div class="safety">Slow processes on: peak K⁺ around the node ${S.K.toFixed(2)} mM (rest 4.83; E<sub>K</sub> ${EK.toFixed(1)} mV, rest −90), ` +
+          `peak axonal Na⁺ ${S.Na.toFixed(3)} mM (rest 10)${slowOpts().ih ? `, lowest Ih activation ${(100 * S.rMin).toFixed(1)} %` : ''}${slowOpts().kcnq ? `, highest Kv7 activation ${(100 * S.q).toFixed(1)} %` : ''}. ` +
+          `Their parameters are assumptions (see Equations).</div>`;
+      }
       h += safetyReport(A, hasB ? B : {}, wA, hfB ? 'hf' : 'dc', fB, 2 * rB + dB);
       h += `<span style="opacity:.7">${fibres.length} fibres simulated (every ${stride}th) · times from the stimulus · the APs play in the 3D view</span>`;
       $('stimInfo').innerHTML = h;
@@ -2544,6 +2714,7 @@ function selectVolley(name) {
   VOL.group.add(VOL.points);
   buildVolleyBase();
   buildVolleyWave();
+  applyVolClip();
   drawVolleyFrame();
 }
 
@@ -2614,6 +2785,7 @@ function buildVolleyWave() {
   VOL.group.add(line); VOL.group.add(halo); VOL.group.add(glow);
   VOL.wave = { fibres, n0, n1, nS, ix, w, zf, dir, lim, pos, col, colG, colH, line, glow, halo,
     nodeD: new Float32Array(P.nN), nodeG: new Float32Array(P.nN) };
+  applyVolClip();
 }
 
 // displacement (string: the bump; ripple: an oscillation under it) and glow of one node at time t [ms]
@@ -2653,6 +2825,18 @@ function drawVolleyWave() {
   const P = v.prep, t = VOL.t, H = waveHeight();
   const pos = W.pos.array, col = W.col.array, colG = W.colG.array, colH = W.colH.array;
   const neon = VOL.colour !== 'fascicle';
+  // 'ap': at 50 m/s the spike of one fibre is 10-15 mm long, so the fibres of a fascicle overlap on the screen and additive colours
+  // would turn white: each fibre is dimmed by 1/sqrt(active fibres of its fascicle / 4), so a fascicle keeps its colour however many fire
+  if (!W.dens) { const nAct = {}; W.fibres.forEach((f) => { const k = v.fibres.fascicle[f]; nAct[k] = (nAct[k] || 0) + 1; });
+    W.dens = W.fibres.map((f) => 1 / Math.sqrt(Math.max(1, nAct[v.fibres.fascicle[f]] / 4))); }
+  // and when the camera is far the fibres (0.1 mm apart, x stride) fall on the same pixels: the 'ap' drawing is dimmed with the
+  // screen size of the fibre pitch (full brightness from about 6 px between two simulated fibres)
+  const pxmm = renderer.domElement.clientHeight / (2 * camera.position.distanceTo(controls.target) * Math.tan(camera.fov * Math.PI / 360));
+  const zf = Math.min(1, Math.max(0.2, pxmm * 0.1 * (v.name === 'live' ? Math.max(1, +$('liveStride').value || 1) : 1) / 6)); W.zf0 = zf;
+  // the core sprites sit on every sample of the fibre: when the samples are closer on the screen than the sprite size they pile up
+  // (additive) and turn white, so their brightness is scaled by (sample spacing in px / sprite size)
+  const glowF = Math.min(1, pxmm * Math.abs(W.zf[1] - W.zf[0]) / Math.max(1, VOL.core || 9)); W.glowF = glowF;
+  const coreOn = pxmm > 120;          // 'ap': the crest sprite only when the camera is close (> 120 px/mm); from far it would pile up into white
   W.fibres.forEach((f, a) => {
     waveNodeValues(P, f, t, W.nodeD, W.nodeG);
     const x0 = v.fibres.x[f], y0 = v.fibres.y[f], [dx, dy] = W.dir[a], c = apColour(v, f);
@@ -2665,6 +2849,11 @@ function drawVolleyWave() {
       pos[k] = x0 + dx * Hf * d; pos[k + 1] = y0 + dy * Hf * d; pos[k + 2] = W.zf[j];
       // the string is faintly lit, the crest glows; neon: dimmer string and a white-hot core at the crest
       const G = VOL.glow;                                    // Glow slider
+      if (VOL.style === 'ap') {                              // AP shape: thin line in the fascicle colour, a small core at the crest, no halo
+        const dn = W.dens[a] * zf, b2 = 0.03 + 0.9 * g * g * Math.min(G, 1.5) * dn;     // g^2: the spike bright, the slow tail faint
+        for (let ch = 0; ch < 3; ch++) { col[k + ch] = c[ch] * b2; colG[k + ch] = coreOn ? 0.3 * G * dn * glowF * c[ch] * Math.max(0, (g - 0.8) / 0.2) : 0; colH[k + ch] = 0; }   // core only on the crest, close up
+        continue;
+      }
       const b = (neon ? 0.05 : 0.12) + 1.6 * g * Math.min(G, 1.5), hot = neon ? G * Math.max(0, g - 0.5) : 0;
       for (let ch = 0; ch < 3; ch++) {
         col[k + ch] = c[ch] * b + hot;
@@ -2689,7 +2878,7 @@ function buildVolleyBase() {
     const k = v.fibres.fascicle[f];
     if (VOL.targetOnly && v.target != null && k !== v.target) continue;
     if (live && !P.active[f]) continue;
-    const c = P.rgb[k], w = P.active[f] ? (live ? 0.35 : 0.06) : 0.012;     // additive: hundreds of lines overlap in the view
+    const c = P.rgb[k], w = P.active[f] ? (live ? (VOL.style === 'ap' ? 0.18 : 0.35) : 0.06) : 0.012;     // additive: hundreds of lines overlap in the view
     pos.push(v.fibres.x[f], v.fibres.y[f], z0, v.fibres.x[f], v.fibres.y[f], z1);
     col.push(c[0] * w, c[1] * w, c[2] * w, c[0] * w, c[1] * w, c[2] * w);
   }
@@ -2700,6 +2889,7 @@ function buildVolleyBase() {
     blending: THREE.AdditiveBlending, depthWrite: false }));
   VOL.base.frustumCulled = false;
   VOL.group.add(VOL.base);
+  applyVolClip();
 }
 
 // Show / hide the volley drawing and its chart.
@@ -2839,12 +3029,18 @@ function drawVolleyChart() {
   g.setLineDash([3, 3]);
   g.strokeStyle = 'rgba(255,255,255,0.35)';
   g.beginPath(); g.moveTo(L, Y(0.1)); g.lineTo(R, Y(0.1)); g.stroke();
-  (v.z_sites || []).forEach((z, i) => {
+  // dashed line at every electrode station; label: the station name of the viewer (-4 ... +4) when there are more than two
+  // stations, otherwise proximal / distal site; a label that would overlap the previous one is skipped
+  const zs = v.z_sites || [];
+  let lastRight = -Infinity;
+  zs.forEach((z, i) => {
     g.strokeStyle = 'rgba(160,190,210,0.5)';
     g.beginPath(); g.moveTo(X(z), T1); g.lineTo(X(z), B1); g.stroke();
-    // label right of the dashed line, or left of it when it would run past the right edge
-    const s = i === 0 ? 'proximal site' : 'distal site', w = g.measureText(s).width;
-    g.fillText(s, X(z) + 3 + w > R ? X(z) - 3 - w : X(z) + 3, T1 + 8);
+    const half = zs.length / 2, st = i < half ? i - half : i - half + 1;
+    const s = zs.length > 2 ? (st > 0 ? '+' + st : String(st)) : (i === 0 ? 'proximal site' : 'distal site'), w = g.measureText(s).width;
+    const x0 = X(z) + 3 + w > R ? X(z) - 3 - w : X(z) - w / 2;
+    if (x0 < lastRight + 4) return;
+    g.fillText(s, x0, T1 + 8); lastRight = x0 + w;
   });
   g.setLineDash([]);
   g.fillStyle = '#7d8fa0';
@@ -2937,7 +3133,7 @@ async function buildStreaks(cur) {
   geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(STREAK_N * 6), 3).setUsage(THREE.DynamicDrawUsage));
   const obj = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
   obj.renderOrder = 9; obj.frustumCulled = false; obj.visible = $('cbStreaks').checked; VOL.group.add(obj);
-  STREAK.obj = obj; STREAK.S = { g, lab, gx, gy, gz, thr, cand, P, age, life, eMaxEndo, frac, nxy };
+  STREAK.obj = obj; applyVolClip(); STREAK.S = { g, lab, gx, gy, gz, thr, cand, P, age, life, eMaxEndo, frac, nxy };
   for (let i = 0; i < STREAK_N; i++) { streakSeed(i); age[i] = Math.random() * life[i]; }
   STREAK.on = true;
   return { drawn: cand.length, frac, eMaxEndo, thr };
@@ -3007,6 +3203,11 @@ function animate() {
     }
   });
 
+  // paused AP drawing: redraw when the zoom changes enough to change its brightness (drawVolleyWave dims it when the camera is far)
+  if (!VOL.playing && VOL.cur && VOL.show && VOL.style === 'ap' && VOL.wave) {
+    const dist = camera.position.distanceTo(controls.target);
+    if (!VOL.lastDist || Math.abs(Math.log(dist / VOL.lastDist)) > 0.08) { VOL.lastDist = dist; drawVolleyFrame(); }
+  }
   if (VOL.playing && VOL.cur) {              // volley playback: advance the nerve clock, loop at the end
     const nowMs = performance.now();
     if (VOL.holdUntil && nowMs < VOL.holdUntil) { /* short pause at the end of a pass */ }
@@ -3025,6 +3226,11 @@ function animate() {
     drawVolleyFrame();
   }
 
+  if (camAnim) {                             // animated change of view (fitView)
+    const u = Math.min(1, (performance.now() - camAnim.t0) / 600), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); controls.target.lerpVectors(camAnim.q0, camAnim.q1, e);
+    if (u >= 1) camAnim = null;
+  }
   if (focusTarget) {                         // smooth move of the orbit centre (camera follows)
     const step = new THREE.Vector3().subVectors(focusTarget, controls.target);
     if (step.length() < 1e-3) focusTarget = null;

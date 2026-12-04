@@ -1,6 +1,8 @@
 // Regression test of the viewer's live fibre simulation (headless Chrome through CDP; needs Google Chrome, no server).
 // Checks: (1) a cathode fires fibres, a different contact fires different ones; (2) anodes on the muscle side block muscle and keep the
 // brain side, weak anodes do not block, anodes on the brain side block the brain side; (3) a pulse train gives more APs than one pulse.
+// Also: returns and their warnings, axon estimate, the AP drawing stays inside the fascicles, current streaks, train rate (10 x 500 Hz),
+// slow processes (K+ accumulation), camera views and the equations window.
 // Acts like a user: top panel and the Stimulate button.
 // Run: node scripts/test_viewer_live.js     (about 10 min; exit code 1 if a check fails)
 const { spawn, execSync } = require('child_process');
@@ -24,7 +26,7 @@ const PAGE = `(async()=>{
   const rows=[...document.querySelectorAll('#volleyInfo tr')].map(r=>r.textContent.replace(/\\s+/g,' '));
   const blk=(f)=>{const r=rows.find(t=>t.startsWith('F'+f+'A alone'));if(!r)return null;const m=r.match(/muscle (\\d+)with B (\\d+)blocked (\\d+)%.*brain (\\d+)→(\\d+)/);return m?{mus:+m[1],musB:+m[2],brain:+m[4],brainB:+m[5]}:null};
   const all=JSON.parse(JSON.stringify(LIVE.cls||{})), fas=JSON.parse(JSON.stringify(LIVE.fas||{}));
-  return {all,fas,A:G('liveA').value,B:G('liveB').value,tA:G('liveAt').value,fibres:new Set(VOL.cur.events.f).size,events:VOL.cur.events.f.length,playing:VOL.playing,info:G('stimInfo').textContent.slice(0,160),retNote:JSON.parse(JSON.stringify(LIVE.retNote||{})),monoWarn:/stays? monopolar/.test(G('stimInfo').textContent),axons:Object.values(fascicleAxons()).reduce((a,x)=>a+x.axons,0),axCell:/of [\\d,]+ axons/.test(G('stimInfo').textContent),bAlone:(G('stimInfo').textContent.match(/alone fire (\\d+) of (\\d+)/)||[]).slice(1).map(Number),f7:blk(7)}};
+  return {all,fas,A:G('liveA').value,B:G('liveB').value,tA:G('liveAt').value,fibres:new Set(VOL.cur.events.f).size,events:VOL.cur.events.f.length,playing:VOL.playing,info:G('stimInfo').textContent.slice(0,160),retNote:JSON.parse(JSON.stringify(LIVE.retNote||{})),monoWarn:/stays? monopolar/.test(G('stimInfo').textContent),axons:Object.values(fascicleAxons()).reduce((a,x)=>a+x.axons,0),axCell:/≈ [\\d,]+ \\/ [\\d,]+ axons/.test(G('stimInfo').textContent),bAlone:(G('stimInfo').textContent.match(/alone fire (\\d+) of (\\d+)/)||[]).slice(1).map(Number),f7:blk(7)}};
  for(let i=0;i<200&&!LIVE.ready;i++)await sleep(1000);
  await done();
  const R={};
@@ -40,6 +42,11 @@ const PAGE = `(async()=>{
  await pattern({20:-70,26:80,32:80}); R.twoOnLead=await stim();
  await pattern(Object.fromEntries([...Array(24)].map((_,i)=>[i+1,-15]))); R.all24=await stim();
  await single(2,70); opts(3,500); R.t3=await stim(); opts(1);
+ // train rate and slow processes: 10 pulses at 500 Hz on contact 14 (-120 uA), without and with the slow processes
+ {const boxes=()=>[...document.querySelectorAll('#stimInfo .safety')].map(e=>e.textContent);
+  const slow=(on)=>{G('liveSlow').checked=on;G('liveSlow').dispatchEvent(new Event('change',{bubbles:true}));};
+  await single(14,120); opts(10,500); R.tr=await stim(); R.tr.box=boxes().find(t=>/^Train/.test(t))||'';
+  slow(true); R.trS=await stim(); R.trS.box=boxes().find(t=>/^Train/.test(t))||''; R.trS.slow=boxes().find(t=>/^Slow processes/.test(t))||''; slow(false); opts(1);}
  // ring on the last station (no room behind it): the returns must not go between the stimulus and the ring
  await pattern({21:-40,23:-50,1:50,2:50,3:50,4:50,5:50,6:50}); R.endRing=await stim();
  // whole nerve: stimulus on every contact of the muscle-side stations, ring of 6 anodes at -8.3 mm (returns behind, at -10.3 mm)
@@ -50,6 +57,9 @@ const PAGE = `(async()=>{
   if(W&&VOL.style==='ap'){for(let q=0;q<40;q++){VOL.t=v.tStart+(v.tEnd-v.tStart)*q/39;drawVolleyFrame();
     W.fibres.forEach((f,a)=>{const o=M.fascicles[v.fibres.fascicle[f]-1].outline;for(let j=0;j<W.nS;j+=3){const k=3*(a*W.nS+j),x=W.pos.array[k],y=W.pos.array[k+1];checked++;if(Math.hypot(x-v.fibres.x[f],y-v.fibres.y[f])>1e-6)moved++;if(!inPoly(o,x,y))outside++}})}}
   R.apDraw={style:VOL.style,checked,moved,outside};}
+ // camera views and the equations window
+ {const ok=[];let cutEnd='',cutIso='';for(const v of ['iso','side','top','end','stim']){fitView(v,false);ok.push([camera.position.x,camera.position.y,camera.position.z].every(Number.isFinite));if(v==='end')cutEnd=state.cut;}
+  fitView('iso',false);cutIso=state.cut;toggleEq(true);R.views={ok:ok.every(Boolean),cutEnd,cutIso,eq:/model_equations\.pdf/.test(G('eqFrame').src)&&!G('eqBox').hidden};toggleEq(false);}
  await sleep(4000); R.streaks=JSON.parse(JSON.stringify(LIVE.streaks||null)); R.streakObj=!!STREAK.obj;
  return JSON.stringify(R)})()`;
 (async () => {
@@ -60,7 +70,7 @@ const PAGE = `(async()=>{
   await send('Runtime.enable'); await send('Page.navigate', { url });
   await sleep(3000);
   const r = await send('Runtime.evaluate', { expression: PAGE, awaitPromise: true, returnByValue: true });
-  ws.close(); p.kill(); setTimeout(() => { try { execSync('rm -rf ' + prof); } catch (e) {} }, 1500);
+  ws.close(); p.kill(); await sleep(1500); try { execSync('rm -rf ' + prof); } catch (e) {}   // the Chrome profile (~150 MB) is removed before any exit
   if (!r.result || !r.result.value) { console.log('FAIL: page error', JSON.stringify(r).slice(0, 400)); process.exit(1); }
   const R = JSON.parse(r.result.value); console.log(JSON.stringify(R));
   const T = [];
@@ -71,7 +81,9 @@ const PAGE = `(async()=>{
   chk('contact 2 fires a different set than contact 20', R.c2.fibres !== R.c20.fibres);
   chk('a lower current (20 uA) fires fewer fibres than 70 uA', R.c2low.fibres < R.c2.fibres);
   chk('weak anode (20 uA, local return) does not block F7', f7(R.weak).muscle && f7(R.weak).muscle.pass === f7(R.weak).muscle.n && f7(R.weak).brain.pass === f7(R.weak).brain.n);
-  chk('anode +80 uA at +6.3 mm (local return) blocks F7 toward the muscle', f7(R.muscleBlock).muscle && f7(R.muscleBlock).muscle.block === f7(R.muscleBlock).muscle.n);
+  // +80 uA blocks 3 of the 4 simulated F7 lines toward the muscle: the 4th AP crosses the anode zone with peaks below 0 mV and arrives
+  // 0.6 ms late, which counts as a pass since 2026-12-04 (before, the 1.2 ms window called it blocked); the brain side is untouched
+  chk('anode +80 uA at +6.3 mm (local return) blocks F7 toward the muscle (at least 3/4 lines), brain side passes', f7(R.muscleBlock).muscle && f7(R.muscleBlock).muscle.block >= 0.75 * f7(R.muscleBlock).muscle.n && f7(R.muscleBlock).brain.pass === f7(R.muscleBlock).brain.n);
   chk('... and lets F7 through toward the brain', f7(R.muscleBlock).brain && f7(R.muscleBlock).brain.pass === f7(R.muscleBlock).brain.n);
   chk('anode +160 uA at -6.3 mm (local return) blocks F7 toward the brain (antidromic side)', f7(R.brainBlock).brain && f7(R.brainBlock).brain.pass === 0);
   chk('... and lets F7 through toward the muscle', f7(R.brainBlock).muscle && f7(R.brainBlock).muscle.pass === f7(R.brainBlock).muscle.n);
@@ -79,14 +91,23 @@ const PAGE = `(async()=>{
   chk('two anodes on the same lead keep both anodes (returns beyond them)', /26:80/.test(R.twoOnLead.B) && /32:80/.test(R.twoOnLead.B));
   chk('24 contacts at once (all cathodes, -15 uA): every fascicle fires', Object.values(R.all24.fas).every((x) => x.fired > 0));
   chk('a 3-pulse train gives more APs than one pulse', R.t3.events > R.c2.events);
+  const pct = (t) => { const m = /carry on average (\d+) %/.exec(t || ''); return m ? +m[1] : -1; };
+  const kpk = (t) => { const m = /peak K⁺ around the node ([\d.]+) mM/.exec(t || ''); return m ? +m[1] : -1; };
+  console.log('train 10 x 500 Hz:', R.tr.box, '| with slow processes:', R.trS.box, R.trS.slow);
+  chk('train 10 x 500 Hz (MRG alone): reported in the panel, the fibres carry >= 90 % of the pulses', /Train 10 × 500 Hz/.test(R.tr.box) && pct(R.tr.box) >= 90);
+  chk('slow processes on: K+ accumulates around the nodes (> 5 mM) and fewer pulses are carried than without', kpk(R.trS.slow) > 5 && pct(R.trS.box) >= 0 && pct(R.trS.box) < pct(R.tr.box));
   chk('ring on the last station: no return put between the stimulus and the ring, panel warns', !/(^|,)(7|8|9|10|11|12):/.test(R.endRing.B) && (R.endRing.retNote.mono || []).length === 6 && R.endRing.monoWarn);
   chk('anodes that fire fibres on their own (ring without returns) are reported with a count, not hidden', R.endRing.bAlone.length === 2 && R.endRing.bAlone[0] > 50);
   chk('axons per fascicle: shared by area, total = 20 228 (literature), shown next to the fibre count', Math.abs(R.endRing.axons - 20228) <= 10 && R.endRing.axCell);
   chk('AP shape animation (default style): the pulse moves the fibre lines and never leaves their fascicle', R.apDraw.style === 'ap' && R.apDraw.moved > 1000 && R.apDraw.outside === 0);
   console.log('streaks (ring 320 uA, returns):', JSON.stringify(R.streaks));
   chk('current streaks outside the fascicles are built from the FEM field for the last stimulus (ring at 320 uA drives current out)', R.streaks && R.streaks.drawn > 0 && R.streakObj);
-  const brain = Object.values(R.ringBlock.all).reduce((a, x) => { a.n += x.brain.n; a.block += x.brain.block; a.pass += x.brain.pass; return a; }, { n: 0, block: 0, pass: 0 });
+  const brain = Object.values(R.ringBlock.all).reduce((a, x) => { a.n += x.brain.n; a.block += x.brain.block; a.pass += x.brain.pass; a.late += x.brain.late || 0; return a; }, { n: 0, block: 0, pass: 0, late: 0 });
   console.log('ring 7-12 +320 uA, whole nerve toward the brain:', JSON.stringify(brain), 'returns', R.ringBlock.B.split(',').filter((x) => +x.split(':')[0] <= 6).join(' '));
-  chk('ring of 6 anodes at -8.3 mm, +320 uA (returns behind): >= 95 % of the whole nerve blocked toward the brain', brain.n > 100 && brain.block >= 0.95 * brain.n);
+  // since 2026-12-04 arrivals after the 1.2 ms window count (they reach the brain): 21 of 131 fibres arrive 1.3-1.7 ms after the stimulus. Their
+  // AP dies under the ring and a new one starts about 12 mm beyond it, where the DC returns hold the membrane near threshold: 'late'. None
+  // crosses the ring at the normal latency.
+  chk('ring of 6 anodes at -8.3 mm, +320 uA (returns behind): >= 80 % of the whole nerve blocked toward the brain, every other fibre only late (re-excited beyond the ring)', brain.n > 100 && brain.block >= 0.8 * brain.n && brain.pass === brain.late);
+  chk('views fit / side / top / section / stimulus: camera valid, section cuts at the stimulus and fit removes the cut; equations window opens the PDF', R.views.ok && R.views.cutEnd === 'transverse' && R.views.cutIso === 'none' && R.views.eq);
   process.exit(T.every(Boolean) ? 0 : 1);
 })();

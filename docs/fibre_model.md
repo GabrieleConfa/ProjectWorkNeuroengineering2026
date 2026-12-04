@@ -1,7 +1,9 @@
 # From contact current to action potential: the equations of the model
 
 This page explains, with the equations, what the viewer computes when you press Stimulate, which part comes from the literature,
-which part was measured here, and which part is an assumption. Code: `src/` (MATLAB, FEM), `viewer/mrg_fibre.js` (fibre), `viewer/index.html`
+which part was measured here, and which part is an assumption. The complete version, with every rate function, the slow processes, the
+rules of the results and a user guide, is `docs/model_equations.pdf` (source `docs/model_equations.html`, made by
+`node scripts/make_equations_pdf.js`; also in the viewer: button *Σ equations* or key Q). Code: `src/` (MATLAB, FEM), `viewer/mrg_fibre.js` (fibre), `viewer/index.html`
 (patterns, returns, classification, drawing).
 
 ## 1. Extracellular field (FEM, MATLAB)
@@ -22,7 +24,8 @@ This is why the viewer can change patterns, currents and waveforms in real time 
 
 ## 2. From the field to the fibre: the extracellular potential and the activating function
 
-Along the axis of each fibre the field is sampled every 50 um: `Ve(z, t) = phi(x_fibre, y_fibre, z, t)`. To first order the fibre is
+Along the axis of each fibre the field is sampled (every 50 um in the NEURON scripts; in the viewer at 233 points, every 0.2875 mm = a quarter
+of an internode, linearly interpolated to the compartments): `Ve(z, t) = phi(x_fibre, y_fibre, z, t)`. To first order the fibre is
 excited where the second spatial derivative of `Ve` is positive (Rattay's activating function):
 
     AF(z) = d2 Ve / dz2        discrete:  AF_n = ( Ve[n-1] - 2 Ve[n] + Ve[n+1] ) / dz2   (dz = internode)
@@ -51,7 +54,9 @@ each gate x in {m, h, mp, s} follows the Hodgkin-Huxley form
     dx/dt = ( x_inf(v) - x ) / tau_x(v),      x_inf = alpha / (alpha + beta),   tau_x = 1 / (alpha + beta)
     alpha, beta = A (v + B) / (1 - exp(-(v + B)/C))   (constants of the paper), rates scaled by Q10 (2.2 m and mp, 2.9 h, 3.0 s) at 37 C
 
-Resting potential -80 mV. Paranodes and internodes are passive. This is a Hodgkin-Huxley-type conductance model with cable structure
+Resting potential -80 mV. Paranodes and internodes are passive. At rest the slow K+ gate `s` has tau about 29 ms: it is the nodal slow
+K+ current (Kv7/KCNQ family) and gives MRG a slow accommodation of its own (the threshold rises by about 7 % during a 100 ms subthreshold
+depolarisation, `scripts/test_slow_processes.js` check 4). This is a Hodgkin-Huxley-type conductance model with cable structure
 (NOT an integrate-and-fire model, which has no channels and therefore no anode-break and no anodal block).
 
 **Integration** (`viewer/mrg_fibre.js`): backward Euler, dt = 5 us (the default fixed step of NEURON); the block-tridiagonal system of the two
@@ -71,16 +76,46 @@ in about 0.5 ms, slow tail. At 50 m/s that is a front 2.5 mm long and a tail of 
   fascicle, 15-25 uA (small fascicles) or 50-80 uA (F1, F2) for the whole fascicle; whole nerve about 140 uA.
 * **Anode** (positive current): AF < 0 under it. The nodes are hyperpolarised and an AP arriving cannot reach the threshold of the next node: it stops
   (anodal block). The flanks are virtual cathodes: above some current they fire fibres themselves. Measured: ring of 6 anodes (+320 uA, returns behind)
-  blocks 131 of 131 fibres towards one side (`scripts/anode_whole_nerve.js`).
+  stops the stimulus AP in 131 of 131 fibres towards one side (`scripts/anode_whole_nerve.js`); counted at the far end of the nerve (viewer, rule of 5b),
+  110 of 131 receive nothing and 21 receive an AP 1.3-1.7 ms after the stimulus, started about 12 mm beyond the ring where its DC returns hold the
+  membrane near threshold (*late*).
 * **Return of an anode**: current must close. It is a DC cathode: placed between the stimulus and the anode it depolarises the stimulus site, so the
   viewer puts it *behind* the anode (rule in `docs/block.md` 6d).
 * **Anode break**: when a strong DC anode is switched off the hyperpolarised nodes rebound and fire. The viewer counts the fibres that the anodes fire on
   their own (message in the panel) and does not hide them silently.
 
+## 4b. Slow processes (optional: checkbox "slow processes")
+
+Off by default (then the model is exactly the validated MRG). Their form is standard, their values are assumptions; with no stimulus
+holding currents keep the resting state at -80 mV, so single-pulse thresholds do not change.
+
+    Ih (STIN):        I_h = g_h r (v - E_h),   dr/dt = (r_inf - r)/tau_r,  r_inf = 1/(1 + exp((v + 95)/8))      g_h 0.3 mS/cm2, tau_r 150 ms, E_h -30 mV
+    Na/K pump:        I_p = Ip [f(Na) - f(Na0)],  f = (Na/(Na + 10 mM))^3;   dNa/dt = (-(I_Na - I_Na,rest) - 3 I_p)/(F V_axon),  recovery 20 s
+    K+ accumulation:  d[K]s/dt = (I_K - I_K,rest)/(F A_node theta) - ([K]s - 4.83 mM)/tau_K,   E_K = 26.7 mV ln([K]s/140 mM),  tau_K 1 ms
+    extra Kv7 (off):  I_Q = g_Q q (v - E_K),   q_inf = 1/(1 + exp(-(v + 50)/7)),  tau_q 80 ms,  g_Q 20 mS/cm2
+
+`theta` (perinodal width) is calibrated, not measured: with the squid value (30 nm, Frankenhaeuser and Hodgkin 1956) the fibre stops conducting after
+3-4 APs at 200 Hz, which mammalian axons do not do; 100 nm (default) follows 300 Hz for 300 ms and 400 Hz, and fails within a few pulses at 500 Hz;
+from about 300 nm the accumulation has no effect. Results at 500 Hz and above therefore depend on an assumption. Tests: `node scripts/test_slow_processes.js` (8 checks).
+
 ## 5. Power and safety
 
 Charge per pulse `Q = I * width`; density `Q / area_contact`. The viewer compares them with the platinum charge-injection capacity (20 / 100 / 300 uC/cm2)
-and with the Shannon limit (`k = 1.5`); a DC block is flagged because platinum cannot deliver DC without irreversible reactions.
+and with the Shannon limit (`log D = k - log Q`, `k = 1.75`); a DC block is flagged because platinum cannot deliver DC without irreversible reactions.
+
+## 5b. How the results are scored
+
+An AP counts if the fibre crosses 0 mV at 4 or more nodes. Arrival = the node nearest to -29 mm (brain) or +29 mm (muscle). With a block B the viewer also
+runs B alone and A alone: an event within 0.4 ms and 2 nodes of an event of B alone is B's own (switch-on, anode-break) and is hidden unless asked.
+Per fibre and end, for the fibres that A alone sends there (arrival t1), with t2 the first arrival with A + B (B's own APs removed):
+*fired by anodes* (B alone sends an AP to that end between just before the stimulus and t2 + 0.4 ms), *pass* (t2 exists, at any time before the end of
+the run), *late* (a pass with t2 - t1 > 0.3 ms), *blocked* (no arrival, the fibre fired at 3 or more nodes near the cathode), *silent* (the stimulus no
+longer fires it).
+Why *late* (2026-12-04): the table showed F7 reaching the muscle while the classification, which looked only 1.2 ms after the stimulus, called it blocked.
+The membrane traces show what happens: the stimulus AP dies under the anode (peak -102 mV), its electrotonic tail crosses the zone of the DC return
+(held at -38 mV, Na+ inactivated) and a new AP starts 4-5 mm beyond, about 0.5 ms later, and reaches the muscle. With the ring at 320 uA a new AP starts
+about 12 mm beyond the ring, triggered by the far field of the monopolar stimulus in fibres that the DC returns hold near threshold. In both cases the end
+receives an AP caused by the stimulus, so the block fails for that fibre; *late* says it was not a normal crossing.
 
 ## 6. Fibres per fascicle and axons (what is computed and what is assumed)
 
@@ -98,6 +133,7 @@ and with the Shannon limit (`k = 1.5`); a DC block is flagged because platinum c
 | Laplace/FEM, activating function, MRG equations and parameters | literature; MRG validated against NEURON here |
 | Thresholds, blocks, returns of this report | computed with the model above (not measured on a patient) |
 | One fibre diameter (10 um), straight fibres, ideal current sources | assumption |
+| Slow processes: values (g_h, pump, tau_K, Kv7); perinodal width theta | assumed; theta calibrated on train following (300 Hz followed 1:1) |
 | Geometry of patient UA01 | generated from statistics, not from a scan |
 | Conductivities, sleeve, PDMS, gaps | partly assumed (`config/pw6_3d_params.m` marks each) |
 | Axons per fascicle (area-proportional) | assumption on literature totals |

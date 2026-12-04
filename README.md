@@ -33,7 +33,7 @@ that were never implemented; their header says so and points to the code that do
 
 | Folder | Content |
 |---|---|
-| `docs/` | brief, architecture, work plan, parameter table, decision log (`decisions.md`), 3D model walkthrough (`model_3d.md`), block study (`block.md`), the equations from contact current to action potential (`fibre_model.md`), status (`design.md`), patient file format (`patient_data.md`), one note per paper (papers themselves are not in the repo: download them from the DOIs in the notes) |
+| `docs/` | brief, architecture, work plan, parameter table, decision log (`decisions.md`), 3D model walkthrough (`model_3d.md`), block study (`block.md`), the equations from contact current to action potential (`fibre_model.md`; complete version with user guide: `model_equations.pdf`, from `model_equations.html`), status (`design.md`), patient file format (`patient_data.md`), one note per paper (papers themselves are not in the repo: download them from the DOIs in the notes) |
 | `src/geometry` | phase 1 — nerve cross-section generator (oval nerve, fascicle layout, cuff pad geometry) |
 | `src/patient` | virtual and measured patients (JSON files in `data/patients/personal/`, format in `docs/patient_data.md`) |
 | `src/insertion` | Monte Carlo of the lead insertion: where the bent intraneural lead ends up in each station |
@@ -174,6 +174,13 @@ current where it flows in the epineurium (direction -grad V of the FEM field of 
 is never drawn there, since the fibres exist only inside the fascicles. The fascicle table shows, next to the fibre lines, the **estimated axons**
 (20 228 shared by area, an assumption; docs/fibre_model.md 6) and the estimated number recruited. The panel also states how many fibres the anodes
 and returns fire on their own (also when hidden in the picture).
+
+**Trains, slow processes, navigation, equations.** *train … Hz × … pulses* sets the rate (1-2000 Hz) and the number of pulses (1-500); the panel shows
+the duration and the computing time, and after the run the share of the pulses that reach the muscle (first and last pulse). *slow processes* adds Ih,
+the Na+/K+ pump, perinodal K+ accumulation (width θ, calibrated: docs/fibre_model.md 4b) and an optional extra Kv7 to the MRG fibre (off = the validated
+MRG model; tests `node scripts/test_slow_processes.js`). Views: buttons or keys R (fit), S (side), T (top), E (section at the stimulus), G (close-up on
+the stimulus); the wheel zooms towards the mouse, double click centres there. *Σ equations* (key Q) opens `docs/model_equations.pdf`, made by
+`node scripts/make_equations_pdf.js` (needs internet for KaTeX).
 
 How it works: `viewer/mrg_fibre.js` is a port to JavaScript of the MRG fibre of NEURON (`src/block/mrg_fibre.py`: double cable,
 nodal channels of AXNODE.mod, backward Euler 5 µs). The FEM potential of the 48 contacts along ~400 fibres is in
