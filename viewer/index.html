@@ -25,7 +25,7 @@
     full=1                  whole 70 mm model instead of the electrode zone
     hide=nerve,fascicles,cuff,leads,contacts,labels                       layers hidden at start
     volley=<name>, vt=<ms>, vplay=1                                       volley run, time, autoplay
-    vstyle=ap|dots, vcol=cyan|magenta|lime|yellow|fascicle, vglow=1, vcore=9, vhalo=30
+    vstyle=ap|string|dots, vcol=cyan|magenta|lime|yellow|fascicle, vglow=1, vcore=9, vhalo=30
   Libraries: three.js r147 (MIT), vendored in viewer/vendor/ so the page also works offline.
   How it works: docs/model_3d.md, section 8.2; the README has the key list.
 
@@ -285,10 +285,11 @@
     <div class="hint">Action potentials simulated in NEURON (notebooks/block_volley.ipynb), replayed in slow motion.
       Every fibre that fires is drawn in its fascicle's colour: a dot lights at each node of Ranvier that an AP crosses and a small spike with the shape
       of the action potential runs along the fibre (its height and length are only a drawing, scaled down; where and when it passes is the simulation's).
-      <i>node dots only</i> hides the spike.</div>
+      <i>wave · string</i> is the older look: a glowing string per fibre with a bigger bump running along it (selecting it sets Height 1.12 mm, Glow 0.55, Core 6 px, as in the video of slide 13). <i>node dots only</i> hides the spike.</div>
     <label class="line">Run <select id="selVolley"></select><span></span></label>
-    <label class="line" title="AP spike: a small bump with the shape of the action potential runs along every fibre that fires, inside its fascicle, with a dot at each node it crosses. Nodes: only the dots">Style <select id="selVStyle">
+    <label class="line" title="AP spike: a small bump with the shape of the action potential runs along every fibre that fires, inside its fascicle, with a dot at each node it crosses. String: glowing strings with a bigger bump (older look). Dots: only the nodes">Style <select id="selVStyle">
       <option value="ap">AP spike + node dots</option>
+      <option value="string">wave · string (as in the slide-13 video)</option>
       <option value="dots">node dots only</option>
     </select><span></span></label>
     <label class="line" title="colour of the travelling APs (neon colours stand out at full length)">Colour <select id="selVColour">
@@ -2044,6 +2045,9 @@ function apLimit(outline, x, y) {
   }
   return { dx: ux, dy: uy, lim: Number.isFinite(hit) ? 0.8 * hit : 0.004, wall: best };
 }
+const WAVE_CREST = 0.04;    // [ms] crest after the crossing (string style)
+const WAVE_SIG_UP = 0.018;  // [ms] rise (Gaussian sigma before the crest)
+const WAVE_SIG_DN = 0.03;   // [ms] fall (after the crest)
 const AP_K = 4;             // the drawn spike is the AP waveform played AP_K times faster, so it is about 4 mm long instead of 25 mm (a small "jolt")
 const AP_LEAD = 0.4;        // [ms] a node counts as "about to be crossed" this long before the AP arrives (interpolates the front between nodes)
 const AP_REACH = 1.0;       // [ms] ... and as "behind the AP" up to this long after (= 4 ms of real AP waveform at AP_K = 4: back to rest)
@@ -2076,7 +2080,12 @@ async function initVolleys() {
   $('cbVTarget').addEventListener('change', () => {
     VOL.targetOnly = $('cbVTarget').checked; buildVolleyBase(); buildVolleyWave(); drawVolleyFrame();
   });
-  $('selVStyle').addEventListener('change', () => { VOL.style = $('selVStyle').value; buildVolleyWave(); drawVolleyFrame(); });
+  $('selVStyle').addEventListener('change', () => {
+    VOL.style = $('selVStyle').value;
+    const pre = VOL.style === 'string' ? { height: 0.6 * 1.12 / 0.6, glow: 0.55, corePx: 6 } : { height: 0.6, glow: 1, corePx: 9 };     // string: the settings of the slide-13 video
+    if (VOL.style !== 'dots') { Object.assign(VOL, pre); $('rVH').value = VOL.height; $('rVG').value = VOL.glow; $('rVC').value = VOL.corePx; applyGlowSizes(); }
+    buildVolleyWave(); drawVolleyFrame();
+  });
   $('rVH').addEventListener('input', () => { VOL.height = +$('rVH').value; drawVolleyFrame(); });
   $('selVColour').addEventListener('change', () => { VOL.colour = $('selVColour').value; drawVolleyFrame(); });
   const glowCtl = [['rVG', 'glow', 'vglow'], ['rVC', 'corePx', 'vcore'], ['rVHa', 'haloPx', 'vhalo']];
@@ -2084,7 +2093,7 @@ async function initVolleys() {
     if (urlParams.has(url) && Number.isFinite(+urlParams.get(url))) { VOL[key] = +urlParams.get(url); $(id).value = VOL[key]; }
     $(id).addEventListener('input', () => { VOL[key] = +$(id).value; applyGlowSizes(); drawVolleyFrame(); });
   }
-  if (['ap', 'dots'].includes(urlParams.get('vstyle'))) { VOL.style = urlParams.get('vstyle'); $('selVStyle').value = VOL.style; }
+  if (['ap', 'string', 'dots'].includes(urlParams.get('vstyle'))) { VOL.style = urlParams.get('vstyle'); $('selVStyle').value = VOL.style; }
   if ([...Object.keys(NEON), 'fascicle'].includes(urlParams.get('vcol'))) { VOL.colour = urlParams.get('vcol'); $('selVColour').value = VOL.colour; }
   $('rVT').addEventListener('input', () => {
     const v = VOL.cur;
@@ -2754,7 +2763,7 @@ function buildVolleyWave() {
     for (const o of [VOL.wave.line, VOL.wave.glow, VOL.wave.halo]) { VOL.group.remove(o); o.geometry.dispose(); }
     VOL.wave = null;
   }
-  if (VOL.points) VOL.points.visible = VOL.style === 'dots' || VOL.style === 'ap';
+  if (VOL.points) VOL.points.visible = VOL.style === 'dots' || VOL.style === 'ap';       // string: no dots
   if (VOL.style === 'dots') return;
   const P = v.prep, half = viewHalf(), zN = v.z_nodes;
   const fibres = [];
@@ -2829,9 +2838,50 @@ function apNodeTau(P, f, t, out) {
   }
 }
 
+// 'string' style (the look of the slide-13 video): a Gaussian bump at every node an AP has crossed, joined by Catmull-Rom weights, drawn as the
+// outward displacement of the fibre line (radial, only a drawing) with a bright crest.
+function drawVolleyString() {
+  const v = VOL.cur, W = VOL.wave, P = v.prep, t = VOL.t, H = waveHeight(), G = VOL.glow, neon = VOL.colour !== 'fascicle';
+  const pos = W.pos.array, col = W.col.array, colG = W.colG.array, colH = W.colH.array;
+  // like the spike: each fibre is dimmed by 1/sqrt(active fibres of its fascicle / 4) and by the screen size of the fibre pitch, otherwise the
+  // hundreds of additive strings of a live run pile up into a white blob ("energy wave") instead of one signal per fibre
+  if (!W.dens) { const nAct = {}; W.fibres.forEach((f) => { const k = v.fibres.fascicle[f]; nAct[k] = (nAct[k] || 0) + 1; });
+    W.dens = W.fibres.map((f) => 1 / Math.sqrt(Math.max(1, nAct[v.fibres.fascicle[f]] / 4))); }
+  const pxmm = renderer.domElement.clientHeight / (2 * camera.position.distanceTo(controls.target) * Math.tan(camera.fov * Math.PI / 360));
+  const zf = Math.min(1, Math.max(0.2, pxmm * 0.1 * (v.name === 'live' ? Math.max(1, +$('liveStride').value || 1) : 1) / 6));
+  // the sprites (core, halo) sit on every sample of the string: when the samples are closer on the screen than the sprite they pile up
+  // (additive) into a white blob, so their brightness is scaled by (sample spacing in px / sprite size)
+  const spPx = pxmm * Math.abs(W.zf[1] - W.zf[0]), gC = Math.min(1, spPx / Math.max(1, VOL.corePx || 9)), gH = Math.min(1, spPx / Math.max(1, VOL.haloPx || 30));
+  W.fibres.forEach((f, a) => {
+    for (let n = 0; n < P.nN; n++) {
+      const idx = f * P.nN + n; let d = 0, g = 0;
+      for (let j = P.cnt[idx]; j < P.cnt[idx + 1]; j++) {
+        const tau = t - P.times[j] - WAVE_CREST;
+        if (tau < -4 * WAVE_SIG_UP - WAVE_CREST) break;
+        if (tau > 8 * WAVE_SIG_DN) continue;
+        const sg = tau < 0 ? WAVE_SIG_UP : WAVE_SIG_DN, env = Math.exp(-0.5 * (tau / sg) * (tau / sg)); g += env; d += env;
+      }
+      W.nodeD[n] = d; W.nodeG[n] = Math.min(g, 1.5);
+    }
+    const x0 = v.fibres.x[f], y0 = v.fibres.y[f], [dx, dy] = W.dir[a], c = apColour(v, f);
+    for (let j = 0; j < W.nS; j++) {
+      let d = 0, g = 0;
+      for (let q = 0; q < 4; q++) { const n = W.ix[4 * j + q], wq = W.w[4 * j + q]; d += wq * W.nodeD[n]; g += wq * W.nodeG[n]; }
+      g = Math.max(g, 0);
+      const k = 3 * (a * W.nS + j);
+      pos[k] = x0 + dx * H * d; pos[k + 1] = y0 + dy * H * d; pos[k + 2] = W.zf[j];
+      const b = (neon ? 0.05 : 0.12) + 1.6 * g * Math.min(G, 1.5), hot = neon ? G * Math.max(0, g - 0.5) : 0;
+      const dn = W.dens[a] * zf;
+      for (let ch = 0; ch < 3; ch++) { col[k + ch] = (c[ch] * b + hot) * dn; colG[k + ch] = (G * (1.8 * c[ch] * g) + 1.2 * hot) * dn * gC; colH[k + ch] = G * 0.35 * c[ch] * g * dn * gH; }
+    }
+  });
+  W.pos.needsUpdate = true; W.col.needsUpdate = true; W.colG.needsUpdate = true; W.colH.needsUpdate = true;
+}
+
 function drawVolleyWave() {
   const v = VOL.cur, W = VOL.wave;
   if (!v || !W) return;
+  if (VOL.style === 'string') { drawVolleyString(); return; }
   const P = v.prep, t = VOL.t, H = waveHeight();
   const pos = W.pos.array, col = W.col.array, colG = W.colG.array, colH = W.colH.array;
   // at 50 m/s the AP of one fibre is long, so the fibres of a fascicle overlap on the screen and additive colours would turn white: each fibre is

@@ -200,7 +200,7 @@ Nothing is simulated in the browser: it replays the action-potential times recor
 - **Run**: one simulated scenario, e.g. the proximal pulse alone, proximal + anode, or the anode alone;
 - **Play** (or <kbd>V</kbd>): every fibre that fires is drawn in its fascicle's colour: a dot lights at each node of Ranvier that an AP
   crosses and a small spike with the shape of the action potential runs along the fibre, inside its fascicle (**Style** *AP spike + node dots*;
-  *node dots only* hides the spike; the *wave · string* and *wave · ripple* styles were removed on 2026-12-04). The spike
+  *wave · string* is the older look of the slide-13 video: a glowing string with a bigger bump; *node dots only* hides the spike; *wave · ripple* was removed on 2026-12-04). The spike
 follows the AP times recorded by NEURON (its length on screen is conduction velocity × AP duration, ~3–4 mm);
   its **Height** (outwards from the nerve axis) is only a drawing, not a physical quantity, and grows with the length
   shown so the bump stays visible at full length. **Colour**: neon cyan (default), magenta, lime or yellow, with a
@@ -219,7 +219,7 @@ follows the AP times recorded by NEURON (its length on screen is conduction velo
   10 % or more of the fascicle reached the muscle, criterion C1/C2 of D-16).
 
 Links: `viewer/index.html?volley=<name>&vt=0.3&full=1` opens a run at t = 0.3 ms; add `&vplay=1` to start playing,
-`&vstyle=ap|dots` to choose the style, `&vcol=cyan|magenta|lime|yellow|fascicle` the colour, `&vglow=1.5&vcore=9&vhalo=30` the glow, `&hide=nerve,fascicles,cuff,leads,contacts,labels` to hide parts.
+`&vstyle=ap|string|dots` to choose the style, `&vcol=cyan|magenta|lime|yellow|fascicle` the colour, `&vglow=1.5&vcore=9&vhalo=30` the glow, `&hide=nerve,fascicles,cuff,leads,contacts,labels` to hide parts.
 
 #### Tutorial: a first look in five steps
 

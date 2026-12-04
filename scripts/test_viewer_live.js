@@ -114,7 +114,7 @@ const PAGE = `(async()=>{
   chk('AP shape animation (default style): the pulse moves the fibre lines and never leaves their fascicle', R.apDraw.style === 'ap' && R.apDraw.moved > 1000 && R.apDraw.outside === 0);
   const heldN=(r)=>Object.values(r.all).reduce((a,x)=>a+['muscle','brain'].reduce((b,d)=>b+(x[d]?x[d].held||0:0),0),0);
   chk('anode ring +40 uA (grounded return) + 2 cathodes: some fibres are reported as held depolarised (not just silent)', heldN(R.held)>0, 'held '+heldN(R.held));
-  chk('chart: drag moves it, double-click puts it back; styles are AP spike and dots only', R.ui.moved&&Math.abs(R.ui.dx-250)<8&&Math.abs(R.ui.dy+200)<8&&R.ui.reset&&R.ui.styles.join()==='ap,dots', JSON.stringify(R.ui));
+  chk('chart: drag moves it, double-click puts it back; styles are AP spike, string and dots', R.ui.moved&&Math.abs(R.ui.dx-250)<8&&Math.abs(R.ui.dy+200)<8&&R.ui.reset&&R.ui.styles.join()==='ap,string,dots', JSON.stringify(R.ui));
   console.log('streaks (ring 320 uA, returns):', JSON.stringify(R.streaks));
   chk('current streaks outside the fascicles are built from the FEM field for the last stimulus (ring at 320 uA drives current out)', R.streaks && R.streaks.drawn > 0 && R.streakObj);
   const brain = Object.values(R.ringBlock.all).reduce((a, x) => { a.n += x.brain.n; a.block += x.brain.block; a.pass += x.brain.pass; a.late += x.brain.late || 0; return a; }, { n: 0, block: 0, pass: 0, late: 0 });
