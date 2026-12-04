@@ -174,6 +174,8 @@
     }
     const events = { f: [], n: [], t: [] };
     const trN = opts.traceNodes || [], trEvery = opts.traceEvery || 10; if (trN.length) events.trace = { t: [], v: trN.map(() => []) };
+    // opts.probe = { t_ms, nodes: [node numbers] }: the transmembrane voltage of those nodes of every fibre at the first step at or after t_ms (events.probe.{f,n,v})
+    const PR = opts.probe || null; if (PR) events.probe = { f: [], n: [], v: [] };
     const tmp = new Float64Array(8);
     // state
     const v = new Float64Array(N), w = new Float64Array(N);
@@ -196,6 +198,7 @@
     const Pc = new Float64Array(nZ * nC);                                // potential along the fibre, per channel, V
     const eNode = new Float64Array(nZ);
     for (const i of list) {
+      let prDone = false;
       // skip fibres that the field cannot excite (potential below 0.05 mV even at the largest scale)
       let big = 0; for (let c = 0; c < nC; c++) { let mx = 0; const p = chans[c].prof; for (let n = 0; n < nZ; n++) mx = Math.max(mx, Math.abs(p[i * nZ + n])); big += mx * (opts.maxAmps ? opts.maxAmps[c] : 1); }
       if (big < 5e-5) continue;
@@ -309,6 +312,7 @@
           if (SL) { if (!events.trace.K) { events.trace.K = trN.map(() => []); events.trace.Na = trN.map(() => []); events.trace.q = trN.map(() => []); }
             trN.forEach((q, a) => { events.trace.K[a].push(+Ks[q].toFixed(3)); events.trace.Na[a].push(+Na[q].toFixed(5)); events.trace.q[a].push(+qg[q].toFixed(4)); }); }
         }
+        if (PR && !prDone && t1 >= PR.t_ms) { prDone = true; for (const q of PR.nodes) { events.probe.f.push(i); events.probe.n.push(q); events.probe.v.push(+v[nodeIdx[q]].toFixed(1)); } }
         for (let q = 0; q < nN; q++) {
           const u = !mask[q] && v[nodeIdx[q]] >= vThr ? 1 : 0;
           if (u && !up[q]) { events.f.push(i); events.n.push(q); events.t.push(+t1.toFixed(4)); }

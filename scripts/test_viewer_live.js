@@ -39,6 +39,10 @@ const PAGE = `(async()=>{
  await pattern({20:-70,32:80}); R.muscleBlock=await stim();
  await pattern({20:-70,14:160}); R.brainBlock=await stim();
  await pattern({20:-70,14:160,32:100}); R.both=await stim();      // with the brain-side anode on, the muscle side needs 100 uA (80 alone)
+ // ring of 6 anodes (+40 uA) with the return on the grounded surface and 2 cathodes (-50 uA): the anodes hold fibres depolarised (held depolarised)
+ {const ret=G('liveRet');ret.value='far';ret.dispatchEvent(new Event('change',{bubbles:true}));
+  await pattern({20:-50,21:-50,31:40,32:40,33:40,34:40,35:40,36:40}); R.held=await stim();
+  ret.value='split';ret.dispatchEvent(new Event('change',{bubbles:true}));}
  await pattern({20:-70,26:80,32:80}); R.twoOnLead=await stim();
  await pattern(Object.fromEntries([...Array(24)].map((_,i)=>[i+1,-15]))); R.all24=await stim();
  await single(2,70); opts(3,500); R.t3=await stim(); opts(1);
@@ -57,6 +61,11 @@ const PAGE = `(async()=>{
   if(W&&VOL.style==='ap'){for(let q=0;q<40;q++){VOL.t=v.tStart+(v.tEnd-v.tStart)*q/39;drawVolleyFrame();
     W.fibres.forEach((f,a)=>{const o=M.fascicles[v.fibres.fascicle[f]-1].outline;for(let j=0;j<W.nS;j+=3){const k=3*(a*W.nS+j),x=W.pos.array[k],y=W.pos.array[k+1];checked++;if(Math.hypot(x-v.fibres.x[f],y-v.fibres.y[f])>1e-6)moved++;if(!inPoly(o,x,y))outside++}})}}
   R.apDraw={style:VOL.style,checked,moved,outside};}
+ // the live chart can be dragged and put back; the style list has only the AP spike and the dots
+ {const ch=document.getElementById('volleyChart'),b0=ch.getBoundingClientRect(),pe=(t,x,y)=>ch.dispatchEvent(new PointerEvent(t,{clientX:x,clientY:y,pointerId:1,button:0,bubbles:true}));
+  pe('pointerdown',b0.left+50,b0.top+50);pe('pointermove',b0.left+300,b0.top-200);pe('pointerup',b0.left+300,b0.top-200);const b1=ch.getBoundingClientRect();
+  R.ui={styles:[...G('selVStyle').options].map(o=>o.value),dx:Math.round(b1.left-b0.left),dy:Math.round(b1.top-b0.top),moved:!!ch.dataset.moved};
+  ch.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));R.ui.reset=!ch.dataset.moved;}
  // camera views and the equations window
  {const ok=[];let cutEnd='',cutIso='';for(const v of ['iso','side','top','end','stim']){fitView(v,false);ok.push([camera.position.x,camera.position.y,camera.position.z].every(Number.isFinite));if(v==='end')cutEnd=state.cut;}
   fitView('iso',false);cutIso=state.cut;toggleEq(true);R.views={ok:ok.every(Boolean),cutEnd,cutIso,eq:/model_equations\.pdf/.test(G('eqFrame').src)&&!G('eqBox').hidden};toggleEq(false);}
@@ -103,6 +112,9 @@ const PAGE = `(async()=>{
   chk('anodes that fire fibres on their own (ring without returns) are reported with a count, not hidden', R.endRing.bAlone.length === 2 && R.endRing.bAlone[0] > 50);
   chk('axons per fascicle: shared by area, total = 20 228 (literature), shown next to the fibre count', Math.abs(R.endRing.axons - 20228) <= 10 && R.endRing.axCell);
   chk('AP shape animation (default style): the pulse moves the fibre lines and never leaves their fascicle', R.apDraw.style === 'ap' && R.apDraw.moved > 1000 && R.apDraw.outside === 0);
+  const heldN=(r)=>Object.values(r.all).reduce((a,x)=>a+['muscle','brain'].reduce((b,d)=>b+(x[d]?x[d].held||0:0),0),0);
+  chk('anode ring +40 uA (grounded return) + 2 cathodes: some fibres are reported as held depolarised (not just silent)', heldN(R.held)>0, 'held '+heldN(R.held));
+  chk('chart: drag moves it, double-click puts it back; styles are AP spike and dots only', R.ui.moved&&Math.abs(R.ui.dx-250)<8&&Math.abs(R.ui.dy+200)<8&&R.ui.reset&&R.ui.styles.join()==='ap,dots', JSON.stringify(R.ui));
   console.log('streaks (ring 320 uA, returns):', JSON.stringify(R.streaks));
   chk('current streaks outside the fascicles are built from the FEM field for the last stimulus (ring at 320 uA drives current out)', R.streaks && R.streaks.drawn > 0 && R.streakObj);
   const brain = Object.values(R.ringBlock.all).reduce((a, x) => { a.n += x.brain.n; a.block += x.brain.block; a.pass += x.brain.pass; a.late += x.brain.late || 0; return a; }, { n: 0, block: 0, pass: 0, late: 0 });
