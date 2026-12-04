@@ -80,14 +80,17 @@ const PAGE = `(async()=>{
   chk('one contact: the APs of F7 run both ways (brain and muscle ends reached)', R.c20.fas[7] && R.c20.fas[7].brain > 0 && R.c20.fas[7].muscle > 0);
   chk('contact 2 fires a different set than contact 20', R.c2.fibres !== R.c20.fibres);
   chk('a lower current (20 uA) fires fewer fibres than 70 uA', R.c2low.fibres < R.c2.fibres);
-  chk('weak anode (20 uA, local return) does not block F7', f7(R.weak).muscle && f7(R.weak).muscle.pass === f7(R.weak).muscle.n && f7(R.weak).brain.pass === f7(R.weak).brain.n);
+  // a weak anode (20 uA) blocks no F7 line toward either end (with the split return its own return no longer re-fires the fibre, so some lines
+  // are now fired by the anode instead of passing: what matters is that nothing is blocked)
+  chk('weak anode (20 uA, split return) does not block F7 toward either end', f7(R.weak).muscle && f7(R.weak).brain && f7(R.weak).muscle.block === 0 && f7(R.weak).brain.block === 0);
   // +80 uA blocks 3 of the 4 simulated F7 lines toward the muscle: the 4th AP crosses the anode zone with peaks below 0 mV and arrives
   // 0.6 ms late, which counts as a pass since 2026-12-04 (before, the 1.2 ms window called it blocked); the brain side is untouched
-  chk('anode +80 uA at +6.3 mm (local return) blocks F7 toward the muscle (at least 3/4 lines), brain side passes', f7(R.muscleBlock).muscle && f7(R.muscleBlock).muscle.block >= 0.75 * f7(R.muscleBlock).muscle.n && f7(R.muscleBlock).brain.pass === f7(R.muscleBlock).brain.n);
+  chk('anode +80 uA at +6.3 mm (split return) blocks F7 toward the muscle (4/4 lines), brain side passes', f7(R.muscleBlock).muscle && f7(R.muscleBlock).muscle.block === f7(R.muscleBlock).muscle.n && f7(R.muscleBlock).brain.pass === f7(R.muscleBlock).brain.n);
   chk('... and lets F7 through toward the brain', f7(R.muscleBlock).brain && f7(R.muscleBlock).brain.pass === f7(R.muscleBlock).brain.n);
-  chk('anode +160 uA at -6.3 mm (local return) blocks F7 toward the brain (antidromic side)', f7(R.brainBlock).brain && f7(R.brainBlock).brain.pass === 0);
+  chk('anode +160 uA at -6.3 mm (split return) blocks F7 toward the brain (antidromic side)', f7(R.brainBlock).brain && f7(R.brainBlock).brain.pass === 0);
   chk('... and lets F7 through toward the muscle', f7(R.brainBlock).muscle && f7(R.brainBlock).muscle.pass === f7(R.brainBlock).muscle.n);
   chk('anodes on both sides (-6.3 mm +160, +6.3 mm +100 uA) stop F7 both ways', f7(R.both).muscle && f7(R.both).muscle.pass === 0 && f7(R.both).brain.pass === 0);
+  chk('default anode return is split: anode AS32 +80 uA returns -40 uA on AS38 and AS44 (net 0)', /32:80/.test(R.muscleBlock.B) && /38:-40/.test(R.muscleBlock.B) && /44:-40/.test(R.muscleBlock.B));
   chk('two anodes on the same lead keep both anodes (returns beyond them)', /26:80/.test(R.twoOnLead.B) && /32:80/.test(R.twoOnLead.B));
   chk('24 contacts at once (all cathodes, -15 uA): every fascicle fires', Object.values(R.all24.fas).every((x) => x.fired > 0));
   chk('a 3-pulse train gives more APs than one pulse', R.t3.events > R.c2.events);

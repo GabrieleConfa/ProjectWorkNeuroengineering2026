@@ -202,8 +202,10 @@ component for exploration only.</p>
 1.4 ms after the last pulse (the APs must leave the nerve before the block switches off, otherwise the switch-off excites the fibres):
 \(d\ge t_A+(n-1)T+w+1.4-t_B-r\). kHz mode: \(a_B(t)=\text{env}(t)\,\sin(2\pi f_B (t-t_B))\) with linear ramps.
 The simulation stops 2.5 ms after the last stimulus, the time an AP needs to reach the fibre ends.</p>
-<p><b>Anode returns</b> (<i>anode return: local</i>). A positive (anodic) current must come back somewhere. With <i>local</i>, every anode gets a return contact
-with the opposite current on the same lead at the next station <i>away from the stimulus</i>, so the net current is zero and closes locally (like a tripolar cuff).
+<p><b>Anode returns</b> (<i>anode return: split</i>, the default). A positive (anodic) current must come back somewhere. With <i>split</i>, the current of every anode returns half to the
+contact of the same lead one station behind it and half to the one two stations behind (<i>away from the stimulus</i>), so the net current is zero and closes locally (like a tripolar cuff).
+Each return carries only half of the anode current, so it fires the fibres beside it less. With <i>local</i> there is one full return; with <i>grounded surface</i> the anode is monopolar, and its
+current leaves through the ends of the 30 mm cuff (z = ±15 mm), where it depolarises the fibres: in the model every simulated fibre fires there from 10 µA per contact (ring of 6 anodes).
 A return is a DC cathode: between the stimulus and the anode it would depolarise the fibres and silence the stimulus, so it is never put there. If the lead
 has no free contact behind the anode, the return is shared by the free contacts at the same station or beyond; if there is none (anodes on the last station),
 the anode stays monopolar and the panel says so. <span class="tag ta">ASSUMED</span> design rule (<code>docs/block.md</code> §6d).</p>
@@ -289,7 +291,7 @@ anodes channel B.</li>
 <li><b>pulse … µs, at … ms</b>: width and start of the pulse. <b>train … Hz × … pulses</b>: rate (1–2000 Hz) and number (1–500) of pulses; the
 duration and an estimate of the computing time appear on the right.</li>
 <li><b>slow processes</b>: switches on §8. Ih, pump, K⁺ accumulation (with its \(\theta\)) and an extra Kv7 can be chosen one by one.</li>
-<li><b>anodes</b>: <i>DC block</i> (trapezoid, §9) or <i>kHz block</i> (sinusoid, with its frequency). <b>anode return</b>: local (net zero) or grounded surface.</li>
+<li><b>anodes</b>: <i>DC block</i> (trapezoid, §9) or <i>kHz block</i> (sinusoid, with its frequency). <b>anode return</b>: split (default, net zero), local (net zero) or grounded surface.</li>
 <li><b>▶ Stimulate</b> or <kbd>Space</kbd>: runs the simulation and plays it. With <i>re-run when I change something</i> it reruns by itself.</li>
 </ul>
 <h3>14.4 Advanced section (free A / B)</h3>
@@ -317,12 +319,8 @@ two rings, cathodic block, anode block towards the muscle, towards the brain, on
 <p>Single contact AS2, pulse 100 µs, raise <i>Current</i> from 10 to 150 µA in steps: the nearest fascicle is recruited first (tens of µA when the tip is inside it),
 then the neighbours; the axon column gives the estimated recruitment. (Measured thresholds: §16.)</p>
 <h3>15.2 Anode block towards the muscle</h3>
-<figure><img src="img_guide/4_anode_block.png"><figcaption>Figure 4. Preset <i>Anode → muscle</i>: stimulus AS20 (−70 µA), anode AS32 (+80 µA) with local return AS38. F7: 3 of its 4 simulated lines blocked towards the muscle (the 4th passes, 0.6 ms late: under the anode its AP stays below 0 mV for a few nodes and
-recovers beyond), all reach the brain. The warning in the panel counts the fibres that the anode and its return fire by themselves.</figcaption></figure>
-<p>Raise the anode current: at +100 µA all 4 lines of F7 are blocked towards the muscle, but the virtual cathodes on the flanks of the anode start to fire
-fibres by themselves (red "fired by anodes"); at +120 µA the stimulus no longer fires F7 (silent). Note the warning in the panel: in this preset the anode
-and its return (a DC cathode of −80 µA) fire 90 of the 131 simulated fibres by themselves, mostly when the block switches on, before the stimulus.
-These APs are real in the model and are hidden in the picture unless <i>show the switch-on of B</i> is ticked. Ramping the block more slowly reduces them.</p>
+<figure><img src="img_guide/4_anode_block.png"><figcaption>Figure 4. Preset <i>Anode → muscle</i>: stimulus AS20 (−70 µA), anode AS32 (+80 µA) with its return split over AS38 and AS44 (−40 µA each). F7: all 4 of its simulated lines are blocked towards the muscle and all reach the brain. The warning in the panel counts the fibres that the anode and its returns fire by themselves.</figcaption></figure>
+<p>Note the warning in the panel: in this preset the anode and its two returns fire 117 of the 131 simulated fibres by themselves, when the block switches on, before the stimulus (the <i>onset volley</i> that every DC block has). These APs are real in the model and are hidden in the picture unless <i>show the switch-on of B</i> is ticked; the block holds after them. With the return on the grounded surface (monopolar), the anodes fire every fibre from 10 µA per contact, all at the cuff end (+15 mm). With a single full return (<i>local</i>) the block is only partial: the return is itself a cathode and can re-fire the fibre beyond the anode.</p>
 <h3>15.3 High-frequency train and slow processes</h3>
 <figure><img src="img_guide/6_train_slow.png"><figcaption>Figure 5. Contact 14, −120 µA, 10 pulses at 500 Hz with the slow processes on: the first pulse reaches the muscle in 91 fibres, the last in 1; perinodal K⁺ rises to 6.7 mM
 (E<sub>K</sub> −81 mV). Without slow processes 95 % of the pulses are carried.</figcaption></figure>

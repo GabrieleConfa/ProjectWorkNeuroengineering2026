@@ -136,14 +136,14 @@ Data exported before 2026-11-26 still open (single contacts, circles), but patte
 
 **Since 2026-12-03 the big *Stimulate* button runs it** with the selection of the top panel: one contact (its current as a cathode)
 or a pattern (negative currents = cathodes = stimulus A, positive = anodes = block B). Pulse width, number of pulses and rate, and the
-kind of anode (DC, or kHz sinusoid) and the *anode return* are in the same panel. With *local* return (default) every anode gets a
-return contact on the same lead at the next station away from the cathode, with the opposite current (net 0, like a tripolar cuff;
-never between the stimulus and the anode: otherwise shared by the free contacts at the anode's station or beyond, or monopolar with a warning):
+kind of anode (DC, or kHz sinusoid) and the *anode return* are in the same panel. With the *split* return (default since 2026-12-04) the current of every anode comes back, half each, on the same lead at the next two stations
+away from the cathode (net 0; *local* = one full return; *grounded surface* = monopolar; never between the stimulus and the anode: otherwise shared
+by the free contacts at the anode's station or beyond, or monopolar with a warning):
 a monopolar anode inside the insulating sleeve sends its current along the whole nerve and depolarises the fibres far away, also under
 the cathode, so the stimulus no longer fires. The timing is set for you (DC: ramp 2 ms, the stimulus 4 ms into the plateau, after the
 fibres have recovered from the switch-on of the anodes; the anodes stay on until the APs have left the nerve; kHz: 2 ms ramp, stimulus
-at 16 ms). Example: stimulus AS20 −70 µA; anode AS32 +80 µA (local return AS38) blocks F7 toward the muscle and lets it reach the brain;
-anode AS14 +160 µA (return AS8) blocks it toward the brain. The panel also reports the **stimulation limits** of the most loaded contact
+at 16 ms). Example: stimulus AS20 −70 µA; anode AS32 +80 µA (returns AS38 and AS44, −40 µA each) blocks F7 toward the muscle and lets it reach the brain;
+anode AS14 +160 µA (returns AS8 and AS2) blocks it toward the brain. The panel also reports the **stimulation limits** of the most loaded contact
 (charge per phase and density vs the platinum charge-injection capacity 20 / 100 / 300 µC/cm² and Shannon k = 1.75; DC is never
 charge-balanced, so it is flagged). Under the button, per fascicle:
 fibres that fire, and with anodes what they do to the APs of the stimulus, with the rules of `scripts/anode_block_scan.js`: *pass*,

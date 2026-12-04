@@ -80,7 +80,17 @@ in about 0.5 ms, slow tail. At 50 m/s that is a front 2.5 mm long and a tail of 
   110 of 131 receive nothing and 21 receive an AP 1.3-1.7 ms after the stimulus, started about 12 mm beyond the ring where its DC returns hold the
   membrane near threshold (*late*).
 * **Return of an anode**: current must close. It is a DC cathode: placed between the stimulus and the anode it depolarises the stimulus site, so the
-  viewer puts it *behind* the anode (rule in `docs/block.md` 6d).
+  viewer puts it *behind* the anode (rule in `docs/block.md` 6d). Default since 2026-12-04, **split**: the return is shared, half to the contact of the
+  same lead one station behind the anode and half to the one two stations behind (net 0, each return carries half). The weaker a return, the less it
+  fires the fibres beside it and the less it re-excites the fibre beyond the anode.
+  Why: a monopolar anode inside the 30 mm insulating cuff (z -15 ... +15 mm) must send its current out of the cuff ends, and there the field depolarises
+  the fibres. Measured (bisection-free scan, stimulus AS20 -70 uA, ring of 6 anodes at +6.3 mm, 131 simulated fibres): with the return on the grounded
+  surface, from 10 uA per contact every one of the 131 fibres fires, and all of them first at z = 10 ... 20 mm, i.e. at the cuff end (+15 mm); with 5 uA none
+  does. With one full return behind the ring the stimulus AP of F-lines passes in 11 of 14 at 30 uA and still in 1 of 14 at 60 uA; with the split return
+  it passes in 4 of 14 at 30 uA and in 0 of 14 at 60 uA, all 14 blocked (not silent). Preset *Anode -> muscle* (AS32 +80 uA): F7 blocked 4 of 4 lines (3 of 4,
+  one *late*, with a single return).
+  Not solved by any return: in every configuration tried the anodes fire all fibres at their switch-on from about 10-20 uA per contact (the onset volley,
+  as in every DC block described in the literature); the block holds after it. The onset is shown separately in the panel ("fired by anodes").
 * **Anode break**: when a strong DC anode is switched off the hyperpolarised nodes rebound and fire. The viewer counts the fibres that the anodes fire on
   their own (message in the panel) and does not hide them silently.
 

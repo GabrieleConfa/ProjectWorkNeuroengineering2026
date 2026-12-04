@@ -224,7 +224,7 @@
         <span id="liveSlowOpts" hidden><label><input type="checkbox" id="slIh" checked> Ih</label> <label><input type="checkbox" id="slPump" checked> Na/K pump</label> <label><input type="checkbox" id="slK" checked> K⁺ accum.</label> <label title="effective thickness of the perinodal space where K+ accumulates (not measured: 100 nm lets the fibre follow 300-400 Hz and fail at 500 Hz; 30 nm, the squid value, blocks already at 200 Hz; from 300 nm it has no effect)">θ <input id="slTheta" type="number" min="10" max="1000" step="10" value="100" style="width:46px"> nm</label> <label><input type="checkbox" id="slQ"> + Kv7</label></span></div>
       <div class="lrow">anodes <select id="liveBmode" title="slow pulse: ramps and a plateau (DC); kHz: high-frequency sinusoid (KHFAC), the established conduction block"><option value="dc">DC block (hyperpolarise)</option><option value="hf">kHz block (sinusoid)</option></select>
       <span id="liveBfWrap" hidden><input id="liveBf" type="number" min="1" step="1" value="20"> kHz</span></div>
-      <div class="lrow" title="local: every anode gets a return contact on the same lead at the next station away from the cathode, with the opposite current (net current 0, like a tripolar cuff): the anode current closes locally instead of flowing along the whole nerve to the grounded surface, which depolarises the fibres far away (also under the cathode). The return is never put between the stimulus and the anode (there it would act as a cathode and silence the stimulus): if the lead has no free contact behind the anode, the return is shared by the free contacts at its station or beyond; if there is none (anodes on the last station), the anode stays monopolar and the panel says so">anode return <select id="liveRet"><option value="local">local, next contact on the lead (net 0)</option><option value="far">grounded surface (monopolar)</option></select></div>
+      <div class="lrow" title="split (default): the current of every anode returns half to the contact of the same lead one station behind it and half to the one two stations behind (net current 0 and each return carries only half: a return is a DC cathode and the weaker it is the less it fires the fibres next to it; in the model this blocks far better than one full return). local: every anode gets a return contact on the same lead at the next station away from the cathode, with the opposite current (net current 0, like a tripolar cuff): the anode current closes locally instead of flowing along the whole nerve to the grounded surface, which depolarises the fibres far away (also under the cathode). The return is never put between the stimulus and the anode (there it would act as a cathode and silence the stimulus): if the lead has no free contact behind the anode, the return is shared by the free contacts at its station or beyond; if there is none (anodes on the last station), the anode stays monopolar and the panel says so">anode return <select id="liveRet"><option value="split">split: half to each of the next 2 stations (net 0)</option><option value="local">local: next contact on the lead (net 0)</option><option value="far">grounded surface (monopolar)</option></select></div>
     </div>
     <div class="hint" id="stimInfo">Choose a contact (or a pattern: negative = cathode, positive = anode) and press Stimulate.</div>
     <button id="btnField" title="show the electric field of the selection (potential, field, activating function)">Field map <kbd>H</kbd></button>
@@ -250,7 +250,7 @@
       <code>scripts/validate_mrg_js.py</code>). Contacts as <code>id:µA</code>, negative = cathode, positive = anode.
       <b>A</b> = stimulus (rectangular pulse), <b>B</b> = block: a slow pulse with ramps (anodes raise the threshold of the fibres under them,
       cathodes lower it; a long, strong <b>cathodic</b> pulse blocks: the nodes under the cathode stay depolarised and inactivate, after an onset
-      volley when it switches on; <b>anodes block</b> too, by hyperpolarising the nodes under them, best with a local return next to each anode (top panel, <i>anode return</i>), and the stimulus a few ms after their switch-on volley: presets <i>Anode → muscle</i>, <i>Anode → brain</i>, <i>Anodes both sides</i>) or a <b>kHz sinusoid</b> (the
+      volley when it switches on; <b>anodes block</b> too, by hyperpolarising the nodes under them, best with the return split over the two stations behind each anode (top panel, <i>anode return</i>, the default), and the stimulus a few ms after their switch-on volley: presets <i>Anode → muscle</i>, <i>Anode → brain</i>, <i>Anodes both sides</i>) or a <b>kHz sinusoid</b> (the
       conduction block of the literature: the nodes under the field are held depolarised; it fires an onset volley first, so start it a few ms
       before A; APs are scored outside the field, at the far ends). Result: the volley panel
       below (APs travelling inside their fascicles, table per fascicle, chart).</div>
@@ -261,9 +261,9 @@
       <button id="btnPreHF2" title="kHz block, bipolar between the rings at +4.3 and +10.3 mm (300 µA, 20 kHz): F2 blocked, F1 mostly, brain side of F2 also blocked">HF 2 rings</button>
       <button id="btnPreCat1" title="CATHODIC block: contact 29 as a long cathode (−300 µA, 14 ms) against A on AS2: the AP of A is blocked toward the muscle (15 of 15 fibres), the brain side is kept; the nerve fires once when the block switches on (onset)">Cathode block</button>
       <button id="btnPreCat2" title="CATHODIC block with the whole ring at +4.3 mm (6 contacts, −300 µA each): no onset volley, A blocked toward the muscle, brain side partly blocked too">Cathode ring</button>
-      <button id="btnPreAn1" title="ANODE block toward the muscle: stimulus AS20 −70 µA; anode AS32 +80 µA at +6.3 mm with local return AS38. F7: 3 of its 4 simulated lines blocked toward the muscle (the 4th passes, 0.6 ms late: its AP crosses the anode zone below 0 mV and recovers), all reach the brain (scripts/test_viewer_live.js). At +100 µA all 4 are blocked but the anodes start to fire fibres themselves">Anode → muscle</button>
-      <button id="btnPreAn2" title="ANODE block toward the brain (antidromic side): stimulus AS20 −70 µA; anode AS14 +160 µA at −6.3 mm with local return AS8. F7: blocked toward the brain, reaches the muscle">Anode → brain</button>
-      <button id="btnPreAn3" title="ANODES on both sides: AS14 +160 µA and AS32 +100 µA (local returns AS8, AS38): F7 stopped both ways">Anodes both sides</button>
+      <button id="btnPreAn1" title="ANODE block toward the muscle: stimulus AS20 −70 µA; anode AS32 +80 µA at +6.3 mm with its return split over AS38 and AS44 (−40 µA each, net 0). F7: all 4 simulated lines blocked toward the muscle, all reach the brain (scripts/test_viewer_live.js). With a single full return (mode local) the block was only partial: the return is a DC cathode and re-fires the fibre beyond the anode">Anode → muscle</button>
+      <button id="btnPreAn2" title="ANODE block toward the brain (antidromic side): stimulus AS20 −70 µA; anode AS14 +160 µA at −6.3 mm with its return split over AS8 and AS2 (−80 µA each). F7: blocked toward the brain, reaches the muscle">Anode → brain</button>
+      <button id="btnPreAn3" title="ANODES on both sides: AS14 +160 µA and AS32 +100 µA (split returns AS8/AS2 and AS38/AS44): F7 stopped both ways">Anodes both sides</button>
       <button id="btnPreDC" title="anode as a selectivity filter: A alone, then A + anode">A only</button></div>
     <div class="lrow" title="simulate every n-th fibre only (1 = all ≈ 400 fibres, about 20 s; larger = faster)">fibres: every <input id="liveStride" type="number" min="1" step="1" value="1"> th &nbsp; target fascicle <input id="liveTarget" type="number" min="1" step="1" placeholder="–" title="fascicle marked with a star in the table (optional)"></div>
     <div class="seg">
@@ -2168,7 +2168,7 @@ function syncLive() {
   if (state.mode === 'pattern') { for (const [id, I] of patternEntries()) (I < 0 ? A : B)[id] = I; }
   else if (state.siteId != null) A[state.siteId] = -Math.abs(state.current_uA);
   LIVE.returns = {}; LIVE.retNote = { spread: [], mono: [] };
-  if (Object.keys(B).length && $('liveRet').value === 'local') {
+  if (Object.keys(B).length && $('liveRet').value !== 'far') {
     // Return of each anode (opposite current, net 0), never between the stimulus cathode and the anode: a return is a DC cathode,
     // and between them it would depolarise the fibres where the stimulus starts (Na inactivation: the stimulus no longer fires).
     // 1. same lead (position in the station), first free contact beyond the anode, away from the nearest cathode;
@@ -2178,9 +2178,10 @@ function syncLive() {
     const cz = Object.keys(A).map(zOf), free = (c) => B[c] === undefined && A[c] === undefined;
     for (const [id, I] of Object.entries(B)) {
       const z = zOf(id), zc = cz.length ? cz.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a)) : 0;
-      const dir = z >= zc ? 1 : -1; let r = null;
-      for (let s2 = st(+id) + dir; s2 >= 0 && s2 <= 7; s2 += dir) { const c = 6 * s2 + ix(+id) + 1; if (free(c)) { r = c; break; } }
-      if (r !== null) { LIVE.returns[r] = (LIVE.returns[r] || 0) - I; continue; }
+      const dir = z >= zc ? 1 : -1;
+      const want = $('liveRet').value === 'split' ? 2 : 1, rs = [];     // split: the return is shared by the next two free contacts of the same lead
+      for (let s2 = st(+id) + dir; s2 >= 0 && s2 <= 7 && rs.length < want; s2 += dir) { const c = 6 * s2 + ix(+id) + 1; if (free(c)) rs.push(c); }
+      if (rs.length) { for (const c of rs) LIVE.returns[c] = (LIVE.returns[c] || 0) - I / rs.length; continue; }
       const cand = []; for (let c = 1; c <= 48; c++) if (free(c) && (zOf(c) - z) * dir >= -1e-6) cand.push(c);
       if (cand.length) { for (const c of cand) LIVE.returns[c] = (LIVE.returns[c] || 0) - I / cand.length; LIVE.retNote.spread.push(+id); continue; }
       LIVE.retNote.mono.push(+id);
@@ -2244,7 +2245,7 @@ async function initLive() {
   $('btnPreCat2').addEventListener('click', () => preset('2:-70', '25:-300,26:-300,27:-300,28:-300,29:-300,30:-300', 'dc', 20, 1, 14, 7.2));
   const ringA = (c0, I) => [0, 1, 2, 3, 4, 5].map((k) => `${c0 + k}:${I}`).join(',');
   // anode presets: written into the pattern table of the top panel (DC anodes with local return), then simulated like Stimulate
-  const anodePreset = (cur) => { state.pattern = cur; writePatternInputs(); $('liveBmode').value = 'dc'; $('liveRet').value = 'local'; showBf();
+  const anodePreset = (cur) => { state.pattern = cur; writePatternInputs(); $('liveBmode').value = 'dc'; $('liveRet').value = 'split'; showBf();
     LIVE.lastSync = null; setMode('pattern').then(() => stimulateAPs()); };
   $('btnPreAn1').addEventListener('click', () => anodePreset({ 20: -70, 32: 80 }));
   $('btnPreAn2').addEventListener('click', () => anodePreset({ 20: -70, 14: 160 }));
@@ -2535,8 +2536,8 @@ async function runLive() {
       h += nAct ? '' : '<b>No fibre fires</b>: raise the current, add cathodes or move them closer to a fascicle.<br>';
       if (hasB) h += '<span class="leg"><span class="bl">blocked</span>: starts at the cathode, dies at the anode · <span class="la">late</span>: dies at the anode but a new AP starts beyond it and still arrives · <span class="si">silent</span>: the stimulus no longer fires it (threshold raised by the anodes, or refractory after their switch-on) · <span class="ex">fired by anodes</span>: virtual cathodes, too strong or too close</span><br>';
       const ret = Object.entries(LIVE.returns || {}).filter(([r]) => B[r] !== undefined);
-      if (hasB && ret.length && $('liveRet').value === 'local') {
-        h += `<div class="safety">Anode returns (local, net 0, behind the anodes): ${ret.map(([r, I]) => `AS${r} ${I} µA`).join(', ')}`;
+      if (hasB && ret.length && $('liveRet').value !== 'far') {
+        h += `<div class="safety">Anode returns (${$('liveRet').value}, net 0, behind the anodes): ${ret.map(([r, I]) => `AS${r} ${I} µA`).join(', ')}`;
         const big = ret.filter(([, I]) => Math.abs(I) >= 10);
         if (big.length) h += `<br><span class="warn">A return is a DC cathode: from about 10–30 µA (the threshold of a contact) it can fire the fibres next to it (shown as "fired by anodes").</span>`;
         h += '</div>';
