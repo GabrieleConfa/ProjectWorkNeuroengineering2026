@@ -61,7 +61,8 @@ depolarisation, `scripts/test_slow_processes.js` check 4). This is a Hodgkin-Hux
 
 **Integration** (`viewer/mrg_fibre.js`): backward Euler, dt = 5 us (the default fixed step of NEURON); the block-tridiagonal system of the two
 voltages is solved at every step; the gates are advanced exactly over the step (`x <- x_inf + (x - x_inf) exp(-dt/tau)`); rates are tabulated every
-0.05 mV between -140 and +100 mV. **AP** = upward crossing of 0 mV at a node. It is a line-by-line port of the Python/NEURON implementation
+0.05 mV between -140 and +100 mV. **AP** = upward crossing of a level at a node: 0 mV by default; the viewer and the Node studies use -20 mV
+with a rise of at least 100 mV/ms (see 5b). It is a line-by-line port of the Python/NEURON implementation
 (`src/block/mrg_fibre.py`, MRGaxon.hoc, ModelDB 3810) and was **validated** against NEURON on the FEM potentials of this nerve:
 conduction velocity 51.3 m/s, ratio of thresholds 1.000 over 240 fibre/contact pairs, same anodal block (`scripts/validate_mrg_js.py`).
 
@@ -105,7 +106,8 @@ holding currents keep the resting state at -80 mV, so single-pulse thresholds do
     extra Kv7 (off):  I_Q = g_Q q (v - E_K),   q_inf = 1/(1 + exp(-(v + 50)/7)),  tau_q 80 ms,  g_Q 20 mS/cm2
 
 `theta` (perinodal width) is calibrated, not measured: with the squid value (30 nm, Frankenhaeuser and Hodgkin 1956) the fibre stops conducting after
-3-4 APs at 200 Hz, which mammalian axons do not do; 100 nm (default) follows 300 Hz for 300 ms and 400 Hz, and fails within a few pulses at 500 Hz;
+3-4 APs at 200 Hz, which mammalian axons do not do; 100 nm (default) follows 300 Hz and 500 Hz 1:1 for 300 ms (at 500 Hz the AP peak drops
+from +29 to about -3 mV); above that the refractory period of MRG limits the rate anyway (700 Hz: 151/200 pulses without, 135/200 with the accumulation);
 from about 300 nm the accumulation has no effect. Results at 500 Hz and above therefore depend on an assumption. Tests: `node scripts/test_slow_processes.js` (8 checks).
 
 ## 5. Power and safety
@@ -115,7 +117,9 @@ and with the Shannon limit (`log D = k - log Q`, `k = 1.75`); a DC block is flag
 
 ## 5b. How the results are scored
 
-An AP counts if the fibre crosses 0 mV at 4 or more nodes. Arrival = the node nearest to -29 mm (brain) or +29 mm (muscle). With a block B the viewer also
+An AP is an upward crossing of -20 mV at a node rising at 100 mV/ms or faster (+20 mV with a kHz block, no rate condition). At 0 mV the APs whose
+peak stays below 0 mV (nodes held near -70 mV by a DC, fast trains with K+ accumulation) were missed; the rate condition rejects nodes that a DC
+pushes slowly above -20 mV (20-30 mV/ms, against 270-2400 mV/ms for an AP). An AP counts if the fibre fires at 4 or more nodes. Arrival = the node nearest to -29 mm (brain) or +29 mm (muscle). With a block B the viewer also
 runs B alone and A alone: an event within 0.4 ms and 2 nodes of an event of B alone is B's own (switch-on, anode-break) and is hidden unless asked.
 Per fibre and end, for the fibres that A alone sends there (arrival t1), with t2 the first arrival with A + B (B's own APs removed):
 *fired by anodes* (B alone sends an AP to that end between just before the stimulus and t2 + 0.4 ms), *pass* (t2 exists, at any time before the end of

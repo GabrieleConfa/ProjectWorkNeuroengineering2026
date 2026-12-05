@@ -159,6 +159,8 @@
   #patGrid input { padding: 2px 1px; font-size: 11px; text-align: center; min-width: 0; -moz-appearance: textfield; appearance: textfield; }
   #patGrid input::-webkit-inner-spin-button, #patGrid input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   #patGrid input.cath { border-color: #4cc9f0; background: rgba(76, 201, 240, 0.16); }
+  #patGrid input.ret { border: 1px dashed #4cc9f0; background: rgba(76, 201, 240, 0.07); }
+  #patGrid input.ret::placeholder { color: #4cc9f0; opacity: 1; }
   #patGrid input.anod { border-color: #ff6b4a; background: rgba(255, 107, 74, 0.16); }
   #patGrid input:disabled { opacity: 0.3; }
   /* volley playback: Play button, per-fascicle table (orange = 10 % or more reached the muscle) */
@@ -213,6 +215,7 @@
       <div class="hint">Current of each contact in µA: <b>negative = cathodic</b>, positive = anodic, empty = off.
         <kbd>Shift</kbd>+click a contact in the view to cycle −1 → +1 → off.</div>
       <div id="patGrid"></div>
+      <div id="retNote" class="hint" style="margin:-2px 0 6px;color:var(--muted)"></div>
       <div class="seg">
         <button id="btnPatApply" title="sum the fields of the active contacts">Apply</button>
         <button id="btnPatInvert" title="swap cathodes and anodes">Invert</button>
@@ -225,7 +228,7 @@
       <div class="lrow">pulse <input id="liveAw" type="number" min="5" step="5" value="100"> µs, at <input id="liveAt" type="number" min="0" step="0.1" value="1.2"> ms</div>
       <div class="lrow" title="stimulation train: firing rate of the stimulator and number of pulses (1 = a single pulse). Long trains take longer to compute: the estimate is shown on the right">train <input id="liveAr" type="number" min="1" max="2000" step="1" value="500"> Hz × <input id="liveAn" type="number" min="1" max="500" step="1" value="1"> pulses <span id="liveTrainInfo" class="dim"></span></div>
       <div class="lrow" title="processes slower than the MRG fibre (which already has a nodal slow K+, tau about 30 ms): Ih (HCN) on the internodes, Na+/K+ pump, K+ accumulation around the node; an extra Kv7 component can be added. Off = the validated MRG model. Their values are assumptions (docs/fibre_model.md)"><label><input type="checkbox" id="liveSlow"> slow processes</label>
-        <span id="liveSlowOpts" hidden><label><input type="checkbox" id="slIh" checked> Ih</label> <label><input type="checkbox" id="slPump" checked> Na/K pump</label> <label><input type="checkbox" id="slK" checked> K⁺ accum.</label> <label title="effective thickness of the perinodal space where K+ accumulates (not measured: 100 nm lets the fibre follow 300-400 Hz and fail at 500 Hz; 30 nm, the squid value, blocks already at 200 Hz; from 300 nm it has no effect)">θ <input id="slTheta" type="number" min="10" max="1000" step="10" value="100" style="width:46px"> nm</label> <label><input type="checkbox" id="slQ"> + Kv7</label></span></div>
+        <span id="liveSlowOpts" hidden><label><input type="checkbox" id="slIh" checked> Ih</label> <label><input type="checkbox" id="slPump" checked> Na/K pump</label> <label><input type="checkbox" id="slK" checked> K⁺ accum.</label> <label title="effective thickness of the perinodal space where K+ accumulates (not measured: with 100 nm the fibre follows 500 Hz with smaller APs, and above that MRG's refractory period limits it anyway; 30 nm, the squid value, fails already at 200 Hz; from 300 nm it has no effect)">θ <input id="slTheta" type="number" min="10" max="1000" step="10" value="100" style="width:46px"> nm</label> <label><input type="checkbox" id="slQ"> + Kv7</label></span></div>
       <div class="lrow">anodes <select id="liveBmode" title="slow pulse: ramps and a plateau (DC); kHz: high-frequency sinusoid (KHFAC), the established conduction block"><option value="dc">DC block (hyperpolarise)</option><option value="hf">kHz block (sinusoid)</option></select>
       <span id="liveBfWrap" hidden><input id="liveBf" type="number" min="1" step="1" value="20"> kHz</span></div>
       <div class="lrow" title="split (default): the current of every anode returns half to the contact of the same lead one station behind it and half to the one two stations behind (net current 0 and each return carries only half: a return is a DC cathode and the weaker it is the less it fires the fibres next to it; in the model this blocks far better than one full return). local: every anode gets a return contact on the same lead at the next station away from the cathode, with the opposite current (net current 0, like a tripolar cuff): the anode current closes locally instead of flowing along the whole nerve to the grounded surface, which depolarises the fibres far away (also under the cathode). The return is never put between the stimulus and the anode (there it would act as a cathode and silence the stimulus): if the lead has no free contact behind the anode, the return is shared by the free contacts at its station or beyond; if there is none (anodes on the last station), the anode stays monopolar and the panel says so">anode return <select id="liveRet"><option value="split">split: half to each of the next 2 stations (net 0)</option><option value="local">local: next contact on the lead (net 0)</option><option value="far">grounded surface (monopolar)</option></select></div>
@@ -274,22 +277,23 @@
       <button id="btnLiveFromPat" title="copy the pattern table into A (Shift: into B)">← pattern</button>
       <button id="btnLiveRun">▶ Simulate</button>
     </div>
-    <div class="checks"><label title="draw also the APs that the block B fires by itself when it switches on (the whole nerve lights up for a moment)"><input type="checkbox" id="cbLiveOnset"> show the switch-on of B</label><label title="small streaks along the current that flows in the epineurium, OUTSIDE the fascicles (J = -sigma grad V of the FEM field, drawn only where |E| is above 5 % of the endoneurial maximum). The nerve fibres exist only inside the fascicles, so APs are never drawn outside; the current can be."><input type="checkbox" id="cbStreaks" checked> current outside the fascicles</label></div>
+    <div class="checks"><label title="draw also the APs that the block B fires by itself when it switches on (the whole nerve lights up for a moment)"><input type="checkbox" id="cbLiveOnset"> show the switch-on of B</label><label title="small streaks along the current that flows in the epineurium, OUTSIDE the fascicles (J = -sigma grad V of the FEM field, drawn only where |E| is above 5 % of the endoneurial maximum, and only while a pulse of the stimulus is on). The nerve fibres exist only inside the fascicles, so APs are never drawn outside; the current can be."><input type="checkbox" id="cbStreaks"> current outside the fascicles</label></div>
     <div class="checks"><label title="re-run the simulation by itself whenever you change a contact, a current or a time (a few seconds)"><input type="checkbox" id="cbLiveAuto" checked> re-run when I change something</label></div>
     <div class="checks"><label title="also simulate A alone and report how many of its APs the block B stopped"><input type="checkbox" id="cbLiveRef" checked> block analysis (extra run without B)</label></div>
     <div class="hint" id="liveInfo"></div>
   </section>
   <!-- Volley playback of NEURON runs and of the live simulation (shown if either exists) -->
   <section id="volleySec" hidden>
-    <h3>Volley · NEURON playback</h3>
-    <div class="hint">Action potentials simulated in NEURON (notebooks/block_volley.ipynb), replayed in slow motion.
-      Every fibre that fires is drawn in its fascicle's colour: a dot lights at each node of Ranvier that an AP crosses and a small spike with the shape
-      of the action potential runs along the fibre (its height and length are only a drawing, scaled down; where and when it passes is the simulation's).
-      <i>wave · string</i> is the older look: a glowing string per fibre with a bigger bump running along it (selecting it sets Height 1.12 mm, Glow 0.55, Core 6 px, as in the video of slide 13). <i>node dots only</i> hides the spike.</div>
+    <h3>Volley · action potentials</h3>
+    <div class="hint">The action potentials of the simulation, replayed in slow motion (live run, or a NEURON run from notebooks/block_volley.ipynb).
+      Every fibre that fires is drawn in its fascicle's colour: a dot lights at each node of Ranvier that an AP crosses, and a spike runs along the
+      fibre, inside its fascicle (its height is only a drawing; where and when it passes is the simulation's: it starts where the AP starts and
+      stops where the AP stops). <i>wave · string</i> is the older look (slide-13 video): a bump displaced radially, away from the nerve axis
+      (Height 1.12 mm, Glow 0.55, Core 6 px). <i>node dots only</i> hides the spike.</div>
     <label class="line">Run <select id="selVolley"></select><span></span></label>
     <label class="line" title="AP spike: a small bump with the shape of the action potential runs along every fibre that fires, inside its fascicle, with a dot at each node it crosses. String: glowing strings with a bigger bump (older look). Dots: only the nodes">Style <select id="selVStyle">
-      <option value="ap">AP spike + node dots</option>
-      <option value="string">wave · string (as in the slide-13 video)</option>
+      <option value="ap">AP spikes in the fascicles + node dots</option>
+      <option value="string">wave · string (older look, radial)</option>
       <option value="dots">node dots only</option>
     </select><span></span></label>
     <label class="line" title="colour of the travelling APs (neon colours stand out at full length)">Colour <select id="selVColour">
@@ -301,7 +305,7 @@
     </select><span></span></label>
     <label class="line" title="height of the drawn wave (illustration only; scaled with the length shown)">Height <input id="rVH" type="range" min="0" max="1.5" step="0.01" value="0.6"><span class="val" id="vVH"></span></label>
     <label class="line" title="brightness of the AP glow (core + halo)">Glow <input id="rVG" type="range" min="0" max="3" step="0.05" value="1"><span class="val" id="vVG"></span></label>
-    <label class="line" title="size of the bright core around each AP crest [screen pixels]">Core <input id="rVC" type="range" min="0" max="30" step="1" value="9"><span class="val" id="vVC"></span></label>
+    <label class="line" title="size of the bright core around each AP crest [screen pixels]">Core <input id="rVC" type="range" min="0" max="30" step="1" value="7"><span class="val" id="vVC"></span></label>
     <label class="line" title="size of the soft halo around each AP crest [screen pixels]">Halo <input id="rVHa" type="range" min="0" max="100" step="1" value="30"><span class="val" id="vVHa"></span></label>
     <button id="btnVPlay">▶ Play <kbd>V</kbd></button>
     <label class="line">Time <input id="rVT" type="range" min="0" max="1000" step="1" value="0"><span class="val" id="vVT"></span></label>
@@ -2006,51 +2010,25 @@ const VOL = { list: [], cur: null, group: null, points: null, base: null, playin
   speed: 0.5, show: false, quiet: true, targetOnly: false, prof: null,
   style: 'ap', height: 0.6, wave: null,            // wave: the spike drawing of the active fibres ('ap' = spike + dots, 'dots' = dots only)
   colour: 'cyan',                                   // neon colour of the APs, or 'fascicle'
-  glow: 1, corePx: 9, haloPx: 30 };                 // glow brightness and sprite sizes (panel sliders)
+  glow: 1, corePx: 7, haloPx: 30 };                 // glow brightness and sprite sizes (panel sliders; the halo is used by the string style only)
 // Neon colours of the travelling APs: the crest goes towards white (a "hot" core) and has a halo in screen
 // pixels, so it stays visible when the whole nerve length is on screen.
 const NEON = { cyan: [0.0, 1.0, 1.0], magenta: [1.0, 0.1, 0.9], lime: [0.4, 1.0, 0.1], yellow: [1.0, 0.95, 0.1] };
-// The drawn pulse IS the action potential of the fibre model. AP_TMPL is the transmembrane voltage at a node of the 10 um MRG
-// fibre (viewer/mrg_fibre.js, 150 uA cathode, trace of the node 12 mm away), time [ms] from the 0 mV crossing -> v [mV]; rest -80 mV.
-// The pulse is drawn as the lateral displacement of the fibre line, (v + 80) / 108 times an amplitude that is clipped so that the line
-// never leaves its own fascicle (see apLimit). Fast upstroke (about 0.05 ms), peak +28 mV, repolarisation in about 0.5 ms and a slow
-// tail: at 50 m/s that is a front about 2.5 mm long followed by a tail of 25 mm.
-const AP_TMPL = [[-0.2, -80], [-0.1, -79], [-0.05, -66], [0, 5], [0.05, 28], [0.1, 23], [0.15, 12], [0.2, -1], [0.25, -15], [0.3, -27], [0.35, -38],
-  [0.4, -46], [0.45, -53], [0.5, -58], [0.55, -62], [0.6, -66], [0.65, -68], [0.7, -70], [0.75, -72], [0.8, -73], [0.85, -74], [0.9, -75], [1.0, -76],
-  [1.2, -76], [1.45, -77], [2.5, -78], [4, -80]];
-function apShape(tau) {                                  // 0..1 (rest..peak) at time tau from the crossing, linear between table rows
-  if (tau <= AP_TMPL[0][0] || tau >= AP_TMPL[AP_TMPL.length - 1][0]) return 0;
-  let i = 1; while (AP_TMPL[i][0] < tau) i++;
-  const [t0, v0] = AP_TMPL[i - 1], [t1, v1] = AP_TMPL[i], v = v0 + (v1 - v0) * (tau - t0) / (t1 - t0);
-  return Math.max(0, (v + 80) / 108);
-}
-// How far a fibre line at (x, y) can move, in the direction away from the nearest wall of its fascicle, before it reaches the other wall:
-// the pulse is drawn with an amplitude below 0.8 of this, so it stays inside the fascicle. The fibre lines exist only inside fascicles, so
-// an AP can never be drawn outside (current that leaves the fascicles is drawn apart, as streaks, because it carries no AP).
-function apLimit(outline, x, y) {
-  let best = Infinity, bx = 0, by = 0, n = outline.length;
+// Distance from (x, y) along the unit direction (ux, uy) to the wall of the fascicle outline (Infinity if no wall is hit).
+function rayToWall(outline, x, y, ux, uy) {
+  let hit = Infinity; const n = outline.length;
   for (let i = 0; i < n; i++) {
-    const [x1, y1] = outline[i], [x2, y2] = outline[(i + 1) % n], ex = x2 - x1, ey = y2 - y1, L2 = ex * ex + ey * ey || 1e-12;
-    const u = Math.max(0, Math.min(1, ((x - x1) * ex + (y - y1) * ey) / L2)), px = x1 + u * ex, py = y1 + u * ey, d = Math.hypot(x - px, y - py);
-    if (d < best) { best = d; bx = px; by = py; }
-  }
-  let ux = x - bx, uy = y - by, m = Math.hypot(ux, uy);
-  if (m < 1e-9) { ux = 0; uy = 1; } else { ux /= m; uy /= m; }
-  let hit = Infinity;
-  for (let i = 0; i < n; i++) {                           // ray (x, y) + t (ux, uy) against every wall
     const [x1, y1] = outline[i], [x2, y2] = outline[(i + 1) % n], ex = x2 - x1, ey = y2 - y1, den = ux * ey - uy * ex;
     if (Math.abs(den) < 1e-12) continue;
     const t = ((x1 - x) * ey - (y1 - y) * ex) / den, w = ((x1 - x) * uy - (y1 - y) * ux) / den;
     if (t > 1e-9 && w >= 0 && w <= 1 && t < hit) hit = t;
   }
-  return { dx: ux, dy: uy, lim: Number.isFinite(hit) ? 0.8 * hit : 0.004, wall: best };
+  return hit;
 }
-const WAVE_CREST = 0.04;    // [ms] crest after the crossing (string style)
+const WAVE_CREST = 0.04;    // [ms] crest of the drawn bump after the node crossing
 const WAVE_SIG_UP = 0.018;  // [ms] rise (Gaussian sigma before the crest)
 const WAVE_SIG_DN = 0.03;   // [ms] fall (after the crest)
-const AP_K = 4;             // the drawn spike is the AP waveform played AP_K times faster, so it is about 4 mm long instead of 25 mm (a small "jolt")
-const AP_LEAD = 0.4;        // [ms] a node counts as "about to be crossed" this long before the AP arrives (interpolates the front between nodes)
-const AP_REACH = 1.0;       // [ms] ... and as "behind the AP" up to this long after (= 4 ms of real AP waveform at AP_K = 4: back to rest)
+const SPIKE_SIG_UP = 0.010, SPIKE_SIG_DN = 0.018;   // [ms] the same for the 'ap' spike: at 50 m/s a bump about 3 mm long
 const WAVE_SUB = 6;         // drawn points per internode (Catmull-Rom between the nodes)
 const VOL_TAU = 0.08;       // [ms] fade of the glow after an AP crosses a node
 const VOL_WINDOW = 0.1;     // [ms] an AP counts as "at a node" for this long (VOLLEY_WINDOW_s of the notebook)
@@ -2082,7 +2060,7 @@ async function initVolleys() {
   });
   $('selVStyle').addEventListener('change', () => {
     VOL.style = $('selVStyle').value;
-    const pre = VOL.style === 'string' ? { height: 0.6 * 1.12 / 0.6, glow: 0.55, corePx: 6 } : { height: 0.6, glow: 1, corePx: 9 };     // string: the settings of the slide-13 video
+    const pre = VOL.style === 'string' ? { height: 1.12, glow: 0.55, corePx: 6 } : { height: 0.6, glow: 1, corePx: 7 };     // string: the settings of the slide-13 video
     if (VOL.style !== 'dots') { Object.assign(VOL, pre); $('rVH').value = VOL.height; $('rVG').value = VOL.glow; $('rVC').value = VOL.corePx; applyGlowSizes(); }
     buildVolleyWave(); drawVolleyFrame();
   });
@@ -2190,6 +2168,19 @@ async function stimulateAPs() {
   if (LIVE.busy) { LIVE.pending = true; $('stimInfo').textContent = 'A simulation is running: yours starts as soon as it ends…'; return; }
   await runLive();
 }
+// The returns of the anodes are contacts that really carry current in the simulation: show them in the pattern table too
+// (dashed cyan, value in the box as a placeholder "↩ -40") so that the table lists everything that is simulated.
+function markReturns() {
+  const ret = LIVE.returns || {};
+  document.querySelectorAll('#patGrid input[data-id]').forEach((inp) => {
+    const id = inp.dataset.id, r = ret[id], own = state.pattern[Number(id)];
+    inp.classList.toggle('ret', r !== undefined && !own);
+    inp.placeholder = r !== undefined && !own ? `↩${r}` : id;
+    if (r !== undefined && !own) inp.title = `AS ${id} · automatic RETURN of an anode: ${r} µA (a DC cathode, net current 0). Anode return: see the menu below.`;
+  });
+  const n = Object.keys(ret).length, el = $('retNote');
+  if (el) el.textContent = n ? `Also simulated: ${n} automatic return contact${n > 1 ? 's' : ''} (dashed, ↩): ${Object.entries(ret).map(([k, v]) => `AS${k} ${v} µA`).join(', ')}.` : '';
+}
 function syncLive() {
   if (!LIVE.data || !LIVE.ready) return;
   const A = {}, B = {};
@@ -2217,6 +2208,7 @@ function syncLive() {
     for (const r of Object.keys(LIVE.returns)) LIVE.returns[r] = Math.round(LIVE.returns[r] * 10) / 10;
     for (const [r, I] of Object.entries(LIVE.returns)) B[r] = (B[r] || 0) + I;
   }
+  markReturns();
   const fmt = (o) => Object.entries(o).map(([k, v]) => `${k}:${v}`).join(',');
   const a = fmt(A), b = fmt(B), key = a + '|' + b + '|' + $('liveRet').value;
   if (key === LIVE.lastSync) return;
@@ -2340,13 +2332,13 @@ self.onmessage = (ev) => {
   const m = ev.data;
   const channels = m.profs.map((p, i) => ({ prof: p, amp: shapeFn(m.shapes[i]), hf: m.shapes[i].type === 'sine' }));
   const r = MRG.run({ nFibres: m.nFibres, nNodes: m.nNodes, channels, tStop_ms: m.tStop, diam_um: m.diam, zProf_mm: m.zProf,
-                      zFirstNode_mm: m.zFirst, fibres: m.fibres, maxAmps: m.profs.map(() => 1), dt_ms: m.dt, vThr_mV: m.vThr, slow: m.slow, probe: m.probe });
+                      zFirstNode_mm: m.zFirst, fibres: m.fibres, maxAmps: m.profs.map(() => 1), dt_ms: m.dt, vThr_mV: m.vThr, dvdtMin_mV_ms: m.dvdtMin, slow: m.slow, probe: m.probe });
   self.postMessage({ events: r.events, n: m.fibres.length });
 };`;
 
 // Simulate the listed fibres with the given channels on a pool of Web Workers (or in this thread if workers are not available).
 async function simulateFibres(profs, shapes, tStop, fibres, label, probe) {      // probe: { t_ms, nodes } = also return the voltage of those nodes at t_ms (ev.probe)
-  const d = LIVE.data, ev = { f: [], n: [], t: [] }, hf = shapes.some((q) => q.type === 'sine'), base = { probe: probe || null, slow: slowOpts(), dt: hf ? 0.002 : undefined, vThr: hf ? 20 : 0, profs, shapes, tStop, diam: d.diam_um, nFibres: d.nFibres, nNodes: d.nNodes, zProf: d.zProf_mm, zFirst: d.zFirstNode_mm };
+  const d = LIVE.data, ev = { f: [], n: [], t: [] }, hf = shapes.some((q) => q.type === 'sine'), base = { probe: probe || null, slow: slowOpts(), dt: hf ? 0.002 : undefined, vThr: hf ? 20 : -20, dvdtMin: hf ? 0 : 100, profs, shapes, tStop, diam: d.diam_um, nFibres: d.nFibres, nNodes: d.nNodes, zProf: d.zProf_mm, zFirst: d.zFirstNode_mm };
   const queue = []; for (let i = 0; i < fibres.length; i += 4) queue.push(fibres.slice(i, i + 4));
   let done = 0; const total = fibres.length, add = (r) => { for (let k = 0; k < r.f.length; k++) { ev.f.push(r.f[k]); ev.n.push(r.n[k]); ev.t.push(r.t[k]); }
     if (r.probe) { const q = ev.probe || (ev.probe = { f: [], n: [], v: [] }); for (let k = 0; k < r.probe.f.length; k++) { q.f.push(r.probe.f[k]); q.n.push(r.probe.n[k]); q.v.push(r.probe.v[k]); } }
@@ -2373,7 +2365,7 @@ async function simulateFibres(profs, shapes, tStop, fibres, label, probe) {     
     const channels = profs.map((p, i) => ({ prof: p, amp: shapeFn(shapes[i]), hf: shapes[i].type === 'sine' }));
     while (queue.length) {
       const job = queue.shift();
-      add(MRGFibre.run({ nFibres: d.nFibres, nNodes: d.nNodes, channels, tStop_ms: tStop, diam_um: d.diam_um, zProf_mm: d.zProf_mm, zFirstNode_mm: d.zFirstNode_mm, fibres: job, maxAmps: profs.map(() => 1), dt_ms: base.dt, vThr_mV: base.vThr, slow: base.slow, probe: base.probe }).events);
+      add(MRGFibre.run({ nFibres: d.nFibres, nNodes: d.nNodes, channels, tStop_ms: tStop, diam_um: d.diam_um, zProf_mm: d.zProf_mm, zFirstNode_mm: d.zFirstNode_mm, fibres: job, maxAmps: profs.map(() => 1), dt_ms: base.dt, vThr_mV: base.vThr, dvdtMin_mV_ms: base.dvdtMin, slow: base.slow, probe: base.probe }).events);
       done += job.length; progress();
       await new Promise((r2) => setTimeout(r2, 0));
     }
@@ -2501,7 +2493,7 @@ async function runLive() {
           // excite: B alone sends an AP to this end between just before the stimulus and the arrival with A + B (or tHi if none): the
           //   arrival cannot be told apart from the anodes' own firing. Later APs of B alone (its switch-off) do not count.
           // pass: an AP arrives with A + B at any time; late (a kind of pass): more than 0.3 ms after t1. The traces show that a late AP is
-          //   not the stimulus AP crossing the anode: that one dies under the anode, and a new AP starts beyond it where the DC returns
+          //   not the stimulus AP crossing the anode: that one dies under the anode or under the returns (Na+ inactivated), and a new AP starts beyond where the DC returns
           //   hold the membrane near threshold (triggered by the electrotonic tail of the dying AP, or by the far field of a monopolar
           //   stimulus). Found on 2026-12-04: F7 of the preset Anode -> muscle (0.6 ms late), the ring at 320 uA (1.3-1.7 ms after A).
           const arr = (m) => (m.get(f) || []).filter(([nn, t]) => nn === n && t >= tA - 0.5).map(([, t]) => t);
@@ -2552,7 +2544,7 @@ async function runLive() {
       }
       const hue = (k) => `hsl(${(((k - 1) * 0.1 + 0.02) % 1) * 360}, 100%, 60%)`;
       const ms = (t) => (t === undefined ? '' : `<small>${(t - tA).toFixed(2)} ms</small>`);
-      const eff = (c) => (!c ? '' : [c.block ? `<span class="bl">■ ${c.block} blocked</span>` : '', c.late ? `<span class="la" title="the AP dies under the anode and a new one starts beyond it (where the DC returns keep the membrane near threshold): it reaches the end ${c.late > 1 ? 'about ' : ''}0.3 ms or more late">${c.late} late</span>` : '', c.silent ? `<span class="si">${c.silent} silent</span>` : '', c.held ? `<span class="si" title="depolarised above −55 mV by the anodes just before the stimulus, so the stimulus cannot fire it">${c.held} held depolarised</span>` : '',
+      const eff = (c) => (!c ? '' : [c.block ? `<span class="bl">■ ${c.block} blocked</span>` : '', c.late ? `<span class="la" title="the AP dies under the anode or under its returns (DC cathodes: Na+ inactivated there) and a new one starts beyond them, where the membrane is held near threshold: it reaches the end ${c.late > 1 ? 'about ' : ''}0.3 ms or more late">${c.late} late</span>` : '', c.silent ? `<span class="si">${c.silent} silent</span>` : '', c.held ? `<span class="si" title="depolarised above −55 mV by the anodes just before the stimulus, so the stimulus cannot fire it">${c.held} held depolarised</span>` : '',
         c.excite ? `<span class="ex">${c.excite} fired by anodes</span>` : ''].filter(Boolean).join(' '));
       let nAct = 0; LIVE.fas = {}; const AX = fascicleAxons();
       const rows = fas.map((k) => {
@@ -2588,6 +2580,13 @@ async function runLive() {
           `${offOnly ? ` (${offOnly} of them only at the switch-off of the block, at ${(tB + rB + dB).toFixed(1)} ms: anode-break)` : ''}. ` +
           `Hidden in the picture (tick "show the switch-on of B" to see them); lower the anode current or ramp it down more slowly.</span></div>`;
       }
+      // net anodic current of B (anodes plus the returns actually simulated): it has to leave the insulating cuff through its openings
+      // (z = +-15 mm) to reach the grounded boundary, and there it acts as a virtual cathode. Thresholds from scripts/anode_ratio_scan.js
+      // (median over the simulated fibres, this patient): docs/anode_ratio_analysis.md
+      const netB = Object.values(B).reduce((s, I) => s + I, 0);
+      if (hasB && netB > 1e-6) h += `<div class="safety"><span class="warn">Net anodic current of the block: +${+netB.toFixed(1)} µA leaves through the cuff openings (z ≈ ±15 mm) to the grounded boundary. ` +
+        `In this model a net anodic current fires fibres at the openings from about 45 µA as DC, about 50 µA with 0.5 ms pulses and about 140 µA with 0.1 ms pulses: ` +
+        `this is the AP that appears beyond the anode when the anode is stronger than the cathode. A return contact inside the cuff (net 0) removes it.</span></div>`;
       const rn = LIVE.retNote || { spread: [], mono: [] };
       if (hasB && rn.spread.length) h += `<div class="safety"><span class="warn">${rn.spread.map((c) => 'AS' + c).join(', ')}: no free contact behind on the same lead, so the return is shared by the free contacts at the same station or beyond.</span></div>`;
       if (hasB && rn.mono.length) h += `<div class="safety"><span class="bad">${rn.mono.map((c) => 'AS' + c).join(', ')}: no free contact behind ${rn.mono.length > 1 ? 'these anodes' : 'this anode'} (last station toward that end). ` +
@@ -2754,8 +2753,8 @@ function selectVolley(name) {
   drawVolleyFrame();
 }
 
-// Spike drawing: one line per fibre that fires, sampled WAVE_SUB times per internode over the length shown. Its displacement comes from the AP
-// crossing times of the two nodes around each sample (see apNodeTau / drawVolleyWave), so the spike front moves smoothly between the nodes.
+// Spike drawing: one line per fibre that fires, sampled WAVE_SUB times per internode over the length shown; its displacement is a bump at the
+// nodes the AP has just crossed, joined by Catmull-Rom weights (drawVolleySpike, drawVolleyString).
 function buildVolleyWave() {
   const v = VOL.cur;
   if (!v) return;
@@ -2777,29 +2776,35 @@ function buildVolleyWave() {
   while (n1 > n0 && zN[n1] > half) n1--;
   if (n1 - n0 < 2 || !fibres.length) return;                 // nothing to draw
   const nS = (n1 - n0) * WAVE_SUB + 1;                        // samples per fibre
-  const ix = new Int32Array(4 * nS), w = new Float32Array(4 * nS), zf = new Float32Array(nS), si = new Int32Array(nS), su = new Float32Array(nS);
+  const ix = new Int32Array(4 * nS), w = new Float32Array(4 * nS), zf = new Float32Array(nS);
   for (let j = 0; j < nS; j++) {
     const i = Math.min(n0 + Math.floor(j / WAVE_SUB), n1 - 1), u = j === nS - 1 ? 1 : (j % WAVE_SUB) / WAVE_SUB;
     const ids = [i - 1, i, i + 1, i + 2].map((k) => Math.min(Math.max(k, n0), n1));
     const u2 = u * u, u3 = u2 * u;                            // Catmull-Rom basis
     const ws = [(-u3 + 2 * u2 - u) / 2, (3 * u3 - 5 * u2 + 2) / 2, (-3 * u3 + 4 * u2 + u) / 2, (u3 - u2) / 2];
     for (let q = 0; q < 4; q++) { ix[4 * j + q] = ids[q]; w[4 * j + q] = ws[q]; }
-    zf[j] = zN[i] + u * (zN[i + 1] - zN[i]); si[j] = i; su[j] = u;
+    zf[j] = zN[i] + u * (zN[i + 1] - zN[i]);
   }
-  const nV = fibres.length * nS;
+  const nV = fibres.length * nS, ap = VOL.style === 'ap', nc = ap ? 4 : 3;    // 'ap': RGBA (normal blending, the alpha carries the spike)
   const pos = new THREE.BufferAttribute(new Float32Array(3 * nV), 3).setUsage(THREE.DynamicDrawUsage);
-  const col = new THREE.BufferAttribute(new Float32Array(3 * nV), 3).setUsage(THREE.DynamicDrawUsage);
-  const colG = new THREE.BufferAttribute(new Float32Array(3 * nV), 3).setUsage(THREE.DynamicDrawUsage);
+  const col = new THREE.BufferAttribute(new Float32Array(nc * nV), nc).setUsage(THREE.DynamicDrawUsage);
+  const colG = new THREE.BufferAttribute(new Float32Array(nc * nV), nc).setUsage(THREE.DynamicDrawUsage);
   const colH = new THREE.BufferAttribute(new Float32Array(3 * nV), 3).setUsage(THREE.DynamicDrawUsage);
   const index = [];
   fibres.forEach((f, a) => { for (let j = 0; j < nS - 1; j++) index.push(a * nS + j, a * nS + j + 1); });
-  // displacement direction: away from the nerve axis (radial), so the fibres swell outwards like plucked strings
-  const ap = VOL.style === 'ap', lim = new Float32Array(fibres.length).fill(Infinity);
+  // displacement direction: 'string' away from the nerve axis (radial), so the fibres swell outwards like plucked strings; 'ap' inside the fascicle
+  const lim = new Float32Array(fibres.length).fill(Infinity);
   const dir = fibres.map((f, a) => {
     const x = v.fibres.x[f], y = v.fibres.y[f], r = Math.hypot(x, y);
-    if (ap) {                                                // inside the own fascicle: away from the nearest wall, clipped before the far wall
-      const fo = M.fascicles[v.fibres.fascicle[f] - 1], o = fo && fo.outline;
-      if (o) { const q = apLimit(o, x, y); lim[a] = q.lim; return [q.dx, q.dy]; }
+    if (ap) {                    // inside the own fascicle: all fibres of a fascicle bulge along one axis (nerve axis -> fascicle centre), each
+      const fo = M.fascicles[v.fibres.fascicle[f] - 1], o = fo && fo.outline;    // towards the side with more room, up to 0.8 of the way to the wall
+      if (o) {
+        let cx = 0, cy = 0; o.forEach(([px, py]) => { cx += px; cy += py; }); cx /= o.length; cy /= o.length;
+        const m = Math.hypot(cx, cy), ux = m > 0.05 ? cx / m : 0, uy = m > 0.05 ? cy / m : 1;
+        const hOut = rayToWall(o, x, y, ux, uy), hIn = rayToWall(o, x, y, -ux, -uy);
+        const out = !(Number.isFinite(hIn) && (!Number.isFinite(hOut) || hIn > hOut)), h = out ? hOut : hIn;
+        lim[a] = Number.isFinite(h) ? 0.8 * h : 0.004; return out ? [ux, uy] : [-ux, -uy];
+      }
       lim[a] = 0.004;
     }
     return r > 0.05 ? [x / r, y / r] : [0, 1];
@@ -2808,34 +2813,22 @@ function buildVolleyWave() {
   gl.setAttribute('position', pos); gl.setAttribute('color', col); gl.setIndex(index);
   const gg = new THREE.BufferGeometry();
   gg.setAttribute('position', pos); gg.setAttribute('color', colG);
-  // drawn on top of the glass shells (no depth test): it is an overlay for the eye, not a solid object
+  // drawn on top of the glass shells (no depth test): it is an overlay for the eye, not a solid object. 'string': additive (glow);
+  // 'ap': normal blending with the spike in the alpha channel, so hundreds of overlapping fibres keep their fascicle's colour instead of adding up to white
+  const blend = ap ? THREE.NormalBlending : THREE.AdditiveBlending;
   const line = new THREE.LineSegments(gl, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true,
-    blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+    blending: blend, depthWrite: false, depthTest: false }));
   const gh = new THREE.BufferGeometry();
   gh.setAttribute('position', pos); gh.setAttribute('color', colH);
   const glow = new THREE.Points(gg, glowMaterial(VOL.corePx));      // bright core of the crest
+  glow.material.blending = blend;
   const halo = new THREE.Points(gh, glowMaterial(VOL.haloPx));      // wide soft neon halo around it
   line.renderOrder = 10; halo.renderOrder = 11; glow.renderOrder = 12;
   line.frustumCulled = glow.frustumCulled = halo.frustumCulled = false;
   VOL.group.add(line); VOL.group.add(halo); VOL.group.add(glow);
-  VOL.wave = { fibres, n0, n1, nS, ix, w, zf, si, su, dir, lim, pos, col, colG, colH, line, glow, halo,
+  VOL.wave = { fibres, n0, n1, nS, ix, w, zf, dir, lim, pos, col, colG, colH, line, glow, halo,
     nodeD: new Float32Array(P.nN), nodeG: new Float32Array(P.nN) };
   applyVolClip();
-}
-
-// Time [ms] since the freshest AP crossed each node of fibre f, kept to the window [-AP_LEAD, AP_REACH] (NaN: no AP here now). The drawn spike
-// is a function of this time interpolated between two neighbouring nodes, so its front sits exactly where the AP is between the nodes (it does
-// not jump from node to node) and it stops where the AP stops: a blocked AP is a spike that ends at the last node it reached.
-function apNodeTau(P, f, t, out) {
-  for (let n = 0; n < P.nN; n++) {
-    const idx = f * P.nN + n; let best = NaN;
-    for (let j = P.cnt[idx]; j < P.cnt[idx + 1]; j++) {
-      const tau = t - P.times[j];
-      if (tau < -AP_LEAD) break;                              // times are sorted: later APs have not come near yet
-      if (tau <= AP_REACH) best = tau;                        // the last valid crossing is the freshest
-    }
-    out[n] = best;
-  }
 }
 
 // 'string' style (the look of the slide-13 video): a Gaussian bump at every node an AP has crossed, joined by Catmull-Rom weights, drawn as the
@@ -2878,39 +2871,47 @@ function drawVolleyString() {
   W.pos.needsUpdate = true; W.col.needsUpdate = true; W.colG.needsUpdate = true; W.colH.needsUpdate = true;
 }
 
-function drawVolleyWave() {
-  const v = VOL.cur, W = VOL.wave;
-  if (!v || !W) return;
-  if (VOL.style === 'string') { drawVolleyString(); return; }
-  const P = v.prep, t = VOL.t, H = waveHeight();
+// 'ap' style: the crest of the slide-13 video (a Gaussian bump at every node the AP has just crossed, joined by Catmull-Rom weights) drawn for
+// each fibre INSIDE its own fascicle: the fibre line bulges along the axis nerve centre -> fascicle centre, towards the side with more room, at
+// most 0.8 of the distance to the wall (rayToWall), so the spikes travel within the fascicles and never cover the whole bundle. No halo; a
+// small core on the crest. Normal blending
+// with the spike in the alpha channel: a fibre at rest is invisible, the spike has its fascicle's colour (towards white at the crest), and
+// however many fibres overlap on the screen the colour does not saturate to white.
+function drawVolleySpike() {
+  const v = VOL.cur, W = VOL.wave, P = v.prep, t = VOL.t, H = waveHeight(), G = VOL.glow;
   const pos = W.pos.array, col = W.col.array, colG = W.colG.array, colH = W.colH.array;
-  // at 50 m/s the AP of one fibre is long, so the fibres of a fascicle overlap on the screen and additive colours would turn white: each fibre is
-  // dimmed by 1/sqrt(active fibres of its fascicle / 4), so a fascicle keeps its colour however many fire
-  if (!W.dens) { const nAct = {}; W.fibres.forEach((f) => { const k = v.fibres.fascicle[f]; nAct[k] = (nAct[k] || 0) + 1; });
-    W.dens = W.fibres.map((f) => 1 / Math.sqrt(Math.max(1, nAct[v.fibres.fascicle[f]] / 4))); }
-  // and when the camera is far the fibres (0.1 mm apart, x stride) fall on the same pixels: dim with the screen size of the fibre pitch
   const pxmm = renderer.domElement.clientHeight / (2 * camera.position.distanceTo(controls.target) * Math.tan(camera.fov * Math.PI / 360));
-  const zf = Math.min(1, Math.max(0.2, pxmm * 0.1 * (v.name === 'live' ? Math.max(1, +$('liveStride').value || 1) : 1) / 6)); W.zf0 = zf;
-  // the core sprites sit on every sample of the fibre: scale their brightness by (sample spacing in px / sprite size)
-  const glowF = Math.min(1, pxmm * Math.abs(W.zf[1] - W.zf[0]) / Math.max(1, VOL.core || 9)); W.glowF = glowF;
-  const coreOn = pxmm > 120;          // the crest sprite only when the camera is close (> 120 px/mm); from far it would pile up into white
-  const G = VOL.glow, nN = P.nN;
+  const gC = Math.min(1, pxmm * Math.abs(W.zf[1] - W.zf[0]) / Math.max(1, VOL.corePx || 5));   // core sprites closer than their size: fainter
   W.fibres.forEach((f, a) => {
-    apNodeTau(P, f, t, W.nodeD);
-    const x0 = v.fibres.x[f], y0 = v.fibres.y[f], [dx, dy] = W.dir[a], c = apColour(v, f), Hf = Math.min(0.2 * H, W.lim[a]);   // at most 0.8 of the way to the far wall
+    for (let n = 0; n < P.nN; n++) {
+      const idx = f * P.nN + n; let d = 0;
+      for (let j = P.cnt[idx]; j < P.cnt[idx + 1]; j++) {
+        const tau = t - P.times[j] - WAVE_CREST;
+        if (tau < -4 * SPIKE_SIG_UP - WAVE_CREST) break;     // times are sorted
+        if (tau > 6 * SPIKE_SIG_DN) continue;
+        const sg = tau < 0 ? SPIKE_SIG_UP : SPIKE_SIG_DN; d += Math.exp(-0.5 * (tau / sg) * (tau / sg));
+      }
+      W.nodeD[n] = Math.min(d, 1);
+    }
+    const x0 = v.fibres.x[f], y0 = v.fibres.y[f], [dx, dy] = W.dir[a], c = apColour(v, f), lim = W.lim[a];
     for (let j = 0; j < W.nS; j++) {
-      const i = W.si[j], u = W.su[j], ta = W.nodeD[i], tb = W.nodeD[Math.min(i + 1, nN - 1)];
-      let tau = NaN;
-      if (ta === ta && tb === tb) tau = ta + u * (tb - ta);
-      else if (ta === ta && u < 0.5) tau = ta;
-      else if (tb === tb && u >= 0.5) tau = tb;
-      const g = tau === tau ? apShape(tau * AP_K) : 0;       // 0..1: rest..peak of the AP waveform, played AP_K times faster
-      const k = 3 * (a * W.nS + j), dn = W.dens[a] * zf, b2 = 0.03 + 0.9 * g * g * Math.min(G, 1.5) * dn;   // g^2: the spike bright, its tail faint
-      pos[k] = x0 + dx * Hf * g; pos[k + 1] = y0 + dy * Hf * g; pos[k + 2] = W.zf[j];
-      for (let ch = 0; ch < 3; ch++) { col[k + ch] = c[ch] * b2; colG[k + ch] = coreOn ? 0.3 * G * dn * glowF * c[ch] * Math.max(0, (g - 0.8) / 0.2) : 0; colH[k + ch] = 0; }
+      let d = 0;
+      for (let q = 0; q < 4; q++) d += W.w[4 * j + q] * W.nodeD[W.ix[4 * j + q]];
+      const g = Math.min(1, Math.max(0, d)), disp = Math.min(H, lim) * g, k = 3 * (a * W.nS + j), q = 4 * (a * W.nS + j);
+      pos[k] = x0 + dx * disp; pos[k + 1] = y0 + dy * disp; pos[k + 2] = W.zf[j];
+      const hot = 0.45 * g * g;                                // the crest goes towards white
+      for (let ch = 0; ch < 3; ch++) { col[q + ch] = c[ch] + (1 - c[ch]) * hot; colG[q + ch] = c[ch] + (1 - c[ch]) * 0.6; colH[k + ch] = 0; }
+      col[q + 3] = Math.min(1, 1.3 * g * G);              // invisible at rest, opaque on the spike
+      colG[q + 3] = Math.min(1, G * g * g * Math.max(gC, 0.35));
     }
   });
   W.pos.needsUpdate = true; W.col.needsUpdate = true; W.colG.needsUpdate = true; W.colH.needsUpdate = true;
+}
+
+function drawVolleyWave() {
+  const v = VOL.cur, W = VOL.wave;
+  if (!v || !W) return;
+  if (VOL.style === 'string') drawVolleyString(); else drawVolleySpike();
 }
 
 // faint straight line for every fibre (over the length shown), brighter for the fibres that fire
@@ -2926,7 +2927,7 @@ function buildVolleyBase() {
     const k = v.fibres.fascicle[f];
     if (VOL.targetOnly && v.target != null && k !== v.target) continue;
     if (live && !P.active[f]) continue;
-    const c = P.rgb[k], w = P.active[f] ? (live ? (VOL.style === 'ap' ? 0.18 : 0.35) : 0.06) : 0.012;     // additive: hundreds of lines overlap in the view
+    const c = P.rgb[k], w = P.active[f] ? (live ? (VOL.style === 'ap' ? 0.07 : 0.35) : 0.06) : 0.012;     // additive: hundreds of lines overlap in the view
     pos.push(v.fibres.x[f], v.fibres.y[f], z0, v.fibres.x[f], v.fibres.y[f], z1);
     col.push(c[0] * w, c[1] * w, c[2] * w, c[0] * w, c[1] * w, c[2] * w);
   }
@@ -2945,6 +2946,8 @@ function showVolley(on) {
   VOL.show = on;
   $('cbVShow').checked = on;
   VOL.group.visible = on;
+  // the fascicle shells add up where they are seen edge-on (oblique views): dimmed while the APs are shown, so the spikes stand out
+  shellMeshes.fascicles.forEach((m) => { m.material.uniforms.uOpacity.value = on ? 0.3 : 1; });
   $('volleyChart').style.display = on ? 'block' : 'none';
   layoutOverlays();
   if (on) drawVolleyFrame();
@@ -3202,7 +3205,8 @@ function updateStreaks(dt) {
   const S = STREAK.S, o = STREAK.obj;
   if (!S || !o || !o.visible) return;
   const pos = o.geometry.attributes.position.array, col = o.geometry.attributes.color.array, v = VOL.cur;
-  let on = 0.25;                                              // faint between pulses, full while a channel of the stimulus is on
+  // current flows only while a channel of the stimulus is on: between pulses the streaks are not drawn (they would hide the APs)
+  let on = v && v.channels ? 0 : 0.25;
   if (v && v.channels) v.channels.forEach((c) => c.pulses.forEach(([a, b]) => { if (VOL.t >= a && VOL.t <= b) on = 1; }));
   for (let i = 0; i < STREAK_N; i++) {
     const q = streakAt(S, S.P[3 * i], S.P[3 * i + 1], S.P[3 * i + 2]);

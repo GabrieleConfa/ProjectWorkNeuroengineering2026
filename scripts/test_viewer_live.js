@@ -26,7 +26,7 @@ const PAGE = `(async()=>{
   const rows=[...document.querySelectorAll('#volleyInfo tr')].map(r=>r.textContent.replace(/\\s+/g,' '));
   const blk=(f)=>{const r=rows.find(t=>t.startsWith('F'+f+'A alone'));if(!r)return null;const m=r.match(/muscle (\\d+)with B (\\d+)blocked (\\d+)%.*brain (\\d+)→(\\d+)/);return m?{mus:+m[1],musB:+m[2],brain:+m[4],brainB:+m[5]}:null};
   const all=JSON.parse(JSON.stringify(LIVE.cls||{})), fas=JSON.parse(JSON.stringify(LIVE.fas||{}));
-  return {all,fas,A:G('liveA').value,B:G('liveB').value,tA:G('liveAt').value,fibres:new Set(VOL.cur.events.f).size,events:VOL.cur.events.f.length,playing:VOL.playing,info:G('stimInfo').textContent.slice(0,160),retNote:JSON.parse(JSON.stringify(LIVE.retNote||{})),monoWarn:/stays? monopolar/.test(G('stimInfo').textContent),axons:Object.values(fascicleAxons()).reduce((a,x)=>a+x.axons,0),axCell:/≈ [\\d,]+ \\/ [\\d,]+ axons/.test(G('stimInfo').textContent),bAlone:(G('stimInfo').textContent.match(/alone fire (\\d+) of (\\d+)/)||[]).slice(1).map(Number),f7:blk(7)}};
+  return {all,fas,A:G('liveA').value,B:G('liveB').value,tA:G('liveAt').value,fibres:new Set(VOL.cur.events.f).size,events:VOL.cur.events.f.length,playing:VOL.playing,info:G('stimInfo').textContent.slice(0,160),retNote:JSON.parse(JSON.stringify(LIVE.retNote||{})),monoWarn:/stays? monopolar/.test(G('stimInfo').textContent),axons:Object.values(fascicleAxons()).reduce((a,x)=>a+x.axons,0),axCell:/≈ [\\d,]+ \\/ [\\d,]+ axons/.test(G('stimInfo').textContent),netNote:/Net anodic current of the block/.test(G('stimInfo').textContent),bAlone:(G('stimInfo').textContent.match(/alone fire (\\d+) of (\\d+)/)||[]).slice(1).map(Number),f7:blk(7)}};
  for(let i=0;i<200&&!LIVE.ready;i++)await sleep(1000);
  await done();
  const R={};
@@ -107,13 +107,15 @@ const PAGE = `(async()=>{
   const kpk = (t) => { const m = /peak K⁺ around the node ([\d.]+) mM/.exec(t || ''); return m ? +m[1] : -1; };
   console.log('train 10 x 500 Hz:', R.tr.box, '| with slow processes:', R.trS.box, R.trS.slow);
   chk('train 10 x 500 Hz (MRG alone): reported in the panel, the fibres carry >= 90 % of the pulses', /Train 10 × 500 Hz/.test(R.tr.box) && pct(R.tr.box) >= 90);
-  chk('slow processes on: K+ accumulates around the nodes (> 5 mM) and fewer pulses are carried than without', kpk(R.trS.slow) > 5 && pct(R.trS.box) >= 0 && pct(R.trS.box) < pct(R.tr.box));
+  // at 500 Hz the accumulated K+ makes the AP smaller (peak from +29 to about -5 mV at the muscle end), it does not stop it
+  chk('slow processes on: K+ accumulates around the nodes (> 5 mM); at 500 Hz the fibres still carry >= 90 % of the pulses', kpk(R.trS.slow) > 5 && pct(R.trS.box) >= 90);
   chk('ring on the last station: no return put between the stimulus and the ring, panel warns', !/(^|,)(7|8|9|10|11|12):/.test(R.endRing.B) && (R.endRing.retNote.mono || []).length === 6 && R.endRing.monoWarn);
   chk('anodes that fire fibres on their own (ring without returns) are reported with a count, not hidden', R.endRing.bAlone.length === 2 && R.endRing.bAlone[0] > 50);
   chk('axons per fascicle: shared by area, total = 20 228 (literature), shown next to the fibre count', Math.abs(R.endRing.axons - 20228) <= 10 && R.endRing.axCell);
   chk('AP shape animation (default style): the pulse moves the fibre lines and never leaves their fascicle', R.apDraw.style === 'ap' && R.apDraw.moved > 1000 && R.apDraw.outside === 0);
   const heldN=(r)=>Object.values(r.all).reduce((a,x)=>a+['muscle','brain'].reduce((b,d)=>b+(x[d]?x[d].held||0:0),0),0);
   chk('anode ring +40 uA (grounded return) + 2 cathodes: some fibres are reported as held depolarised (not just silent)', heldN(R.held)>0, 'held '+heldN(R.held));
+  chk('net anodic current: reported for the grounded ring (+240 uA leaves through the cuff openings), not for the split return (net 0)', R.held.netNote && !R.muscleBlock.netNote);
   chk('chart: drag moves it, double-click puts it back; styles are AP spike, string and dots', R.ui.moved&&Math.abs(R.ui.dx-250)<8&&Math.abs(R.ui.dy+200)<8&&R.ui.reset&&R.ui.styles.join()==='ap,string,dots', JSON.stringify(R.ui));
   console.log('streaks (ring 320 uA, returns):', JSON.stringify(R.streaks));
   chk('current streaks outside the fascicles are built from the FEM field for the last stimulus (ring at 320 uA drives current out)', R.streaks && R.streaks.drawn > 0 && R.streakObj);

@@ -1,0 +1,3 @@
+{ "pattern": {"20": -70, "32": 80}, "ret": "split", "view": "iso", "zoom": 0.4, "centre_z": 1, "t": [-0.05, 1.0], "frames": 150, "hold": 30,
+  "focus": {"z": 6.3, "r": [110, 85], "from": "upper-right"},
+  "caption": "Cathode AS20 −70 µA, DC anode AS32 +80 µA (returns AS38, AS44): the APs of F7 (orange) die under the anode toward the muscle and pass toward the brain" }

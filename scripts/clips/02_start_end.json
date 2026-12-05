@@ -1,0 +1,3 @@
+{ "single": [2, 70], "view": "iso", "zoom": 0.45, "centre_z": -7, "t": [-0.05, 0.9], "frames": 150, "hold": 30,
+  "focus": {"z": -10.3, "r": [120, 85], "from": "upper-right"},
+  "caption": "Cathode AS2 (station −4, z = −10.3 mm), 70 µA: here the APs start at the brain-side end of the device" }

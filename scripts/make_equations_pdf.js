@@ -29,7 +29,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     if (bad.result.value) throw new Error(bad.result.value + ' formulas failed to render');
     const pdf = await send('Page.printToPDF', { printBackground: true, preferCSSPageSize: true, displayHeaderFooter: true,
       headerTemplate: '<span></span>',
-      footerTemplate: '<div style="font:8px Helvetica,Arial;color:#667;width:100%;text-align:center">Median nerve model: equations and user guide · <span class="pageNumber"></span> / <span class="totalPages"></span></div>' });
+      footerTemplate: '<div style="font:8px Helvetica,Arial;color:#667;width:100%;text-align:center">Median nerve model: equations · <span class="pageNumber"></span> / <span class="totalPages"></span></div>' });
     fs.writeFileSync(out, Buffer.from(pdf.data, 'base64'));
     console.log('written', out, (fs.statSync(out).size / 1024).toFixed(0) + ' kB');
     ws.close(); code = 0;

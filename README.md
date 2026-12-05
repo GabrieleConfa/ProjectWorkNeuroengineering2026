@@ -33,7 +33,7 @@ that were never implemented; their header says so and points to the code that do
 
 | Folder | Content |
 |---|---|
-| `docs/` | brief, architecture, work plan, parameter table, decision log (`decisions.md`), 3D model walkthrough (`model_3d.md`), block study (`block.md`), the equations from contact current to action potential (`fibre_model.md`; complete version with user guide: `model_equations.pdf`, from `model_equations.html`), status (`design.md`), patient file format (`patient_data.md`), one note per paper (papers themselves are not in the repo: download them from the DOIs in the notes) |
+| `docs/` | brief, architecture, work plan, parameter table, decision log (`decisions.md`), 3D model walkthrough (`model_3d.md`), block study (`block.md`), the equations from contact current to action potential (`fibre_model.md`; complete version with a short guide to the viewer: `model_equations.pdf`, from `model_equations.html`), status (`design.md`), patient file format (`patient_data.md`), one note per paper (papers themselves are not in the repo: download them from the DOIs in the notes) |
 | `src/geometry` | phase 1 — nerve cross-section generator (oval nerve, fascicle layout, cuff pad geometry) |
 | `src/patient` | virtual and measured patients (JSON files in `data/patients/personal/`, format in `docs/patient_data.md`) |
 | `src/insertion` | Monte Carlo of the lead insertion: where the bent intraneural lead ends up in each station |
@@ -154,6 +154,28 @@ and the presets. `node scripts/test_viewer_live.js` drives the page like a user 
 Chrome and checks the results. Where a DC anode blocks, and where it fires the fibres instead: `scripts/anode_block_scan.js` and
 `scripts/plot_anode_scan.py` (figures in the figure page, section 4).
 
+**One cathode, one anode: the anode/cathode ratio** (`docs/anode_ratio_analysis.md`). Why an AP appears beyond the anode once the anode is
+about 1.5-2 times the cathode: the net current (anode - cathode) leaves the insulating cuff through its openings and fires the fibres there; the
+critical ratio is about 1 + I_opening / I_cathode. `node scripts/anode_ratio_scan.js` (about 25 min), `anode_ratio_controls.js`,
+`anode_ratio_profiles.js`, then `python scripts/plot_anode_ratio.py`; results in `results/anode_ratio/`. When the block channel has a net anodic
+current the viewer panel says so.
+
+**Which patterns work best** (`docs/pattern_study.md`): selective stimulation of each fascicle (single cathode against steering anodes, two
+cathodes, the lab's cathode + anode pair, tripolar) and DC block toward one end (one anode against rings of anodes, with or without returns).
+`node scripts/pattern_study.js` (1–3 h on a laptop; `PART=stim` runs only the stimulation part, `PART=block` only the block part), then `python scripts/plot_pattern_study.py`; results in `results/patterns/`.
+`scripts/fibre_sim.js` is the loader shared by these Node studies.
+Where the AP stops with a DC anode on: `node scripts/anode_block_mechanism.js` (about 2 min), then `python scripts/plot_anode_block.py`;
+results in `results/anode_block/`. In these runs it stops mostly under the return contacts (DC cathodes, Na⁺ inactivated), not under the
+anode. `node scripts/test_patterns.js` checks the main claims of both studies by direct runs (10 checks, about 1 min). `node scripts/anode_count_study.js` (about 10–20 min) runs one fixed cathode (AS20)
+against 1–6 DC anodes at 20–640 µA; figure with `python scripts/plot_anode_count.py`, results in `results/anode_count/`.
+
+**Clips for the presentation:** `node scripts/record_clip.js clip.json` plays one stimulation frame by frame in headless Chrome, optionally
+darkens the picture outside a point of interest and adds an arrow and a caption (options at the top of the script); mp4 by ffmpeg in
+`results/clips/`.
+
+**Textbook check of the fibre model:** `node scripts/test_block_textbook.js` repeats the DC-block test of Bhadra & Kilgore (2004)
+(`notebooks/block_model_check.ipynb`, part A, NEURON) on the fibre of the viewer; the values agree with NEURON within one step of the current grid.
+
 
 The **Fibre simulation · live** section simulates the fibres of the nerve in the browser, for any contacts and currents you type:
 `A stimulus` (rectangular pulse, e.g. `2:-100` = AS 2 as a 100 µA cathode) and `B block` (long pulse with ramps, e.g. `38:50,44:50`
@@ -167,11 +189,13 @@ volley, so start it a few ms before A). The buttons *HF 1 contact* / *HF 2 rings
 a run takes about 10 times longer (dt 2 µs): use *every n-th fibre*. `scripts/check_viewer_live.js` repeats the same analysis in Node
 (`node scripts/check_viewer_live.js "2:-70" "29:500" hf 20 0.2 2 18 16 100 3`).
 
-**Drawing of the live run (style *AP shape*, default).** Each AP is drawn as the waveform of the fibre model itself (rest -80 mV, fast upstroke, peak
-+28 mV, repolarisation, tail), as a small lateral displacement of its fibre line, clipped to 0.8 of the way to the far wall of its fascicle: it never
-leaves the fascicle (checked in `scripts/test_viewer_live.js`). The fibre dots stay. *current outside the fascicles* draws small streaks of the stimulation
-current where it flows in the epineurium (direction -grad V of the FEM field of the stimulus, only where |E| is above 5 % of the endoneurial maximum): an AP
-is never drawn there, since the fibres exist only inside the fascicles. The fascicle table shows, next to the fibre lines, the **estimated axons**
+**Drawing of the live run (style *AP spikes*, default).** Each AP is a short bump of its fibre line that follows the node crossings of the
+simulation (it starts where the AP starts and stops where it is blocked), displaced inside the fascicle, at most 0.8 of the way to its wall: it
+never leaves the fascicle (checked in `scripts/test_viewer_live.js`). The node dots stay; the fascicle surfaces are dimmed while the APs play.
+The automatic returns of the anodes are shown in the pattern table (dashed, ↩) and listed under it, so the table shows every contact that is
+simulated. *current outside the fascicles* (off by default) draws small streaks of the stimulation current where it flows in the epineurium, while a
+pulse is on (direction -grad V of the FEM field, only where |E| is above 5 % of the endoneurial maximum): an AP is never drawn there, since the fibres
+exist only inside the fascicles. The fascicle table shows, next to the fibre lines, the **estimated axons**
 (20 228 shared by area, an assumption; docs/fibre_model.md 6) and the estimated number recruited. The panel also states how many fibres the anodes
 and returns fire on their own (also when hidden in the picture).
 

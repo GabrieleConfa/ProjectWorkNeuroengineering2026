@@ -535,7 +535,7 @@ If B is switched off while they still travel, the anode-break excitation launche
 - *block*: A + B fires at least 3 nodes within 4 mm of the cathode in [tA, tA + 0.4 ms] and does not arrive;
 - *silent*: none of the above.
 
-APs are scored at the nodes at ±29 mm. Under an anode the spike may not reach 0 mV and still conduct, so nodes near the anode
+APs are scored at the nodes at ±29 mm. Under an anode the spike may be smaller and still conduct, so nodes near the anode
 are not used.
 
 **Measured** (A = contact 20 at -70 uA, 100 us; F7, 4 fibres, every third fibre simulated; `scripts/test_viewer_live.js`, 13/13 checks pass):

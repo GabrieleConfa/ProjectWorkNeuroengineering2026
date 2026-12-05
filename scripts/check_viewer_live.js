@@ -18,7 +18,7 @@ const shA = { type: 'rect', t0: +tA, w: +wA / 1000 }, shB = hf ? { type: 'sine',
 const end = Math.max(+tA + +wA / 1000, +tB + 2 * +rB + +hold), tStop = end + 2.5;
 const fibres = []; for (let i = 0; i < d.nFibres; i += stride) fibres.push(i);
 const sim = (profs, shapes) => MRG.run({ nFibres: d.nFibres, nNodes: d.nNodes, channels: profs.map((p, i) => ({ prof: p, amp: shapeFn(shapes[i]), hf: shapes[i].type === 'sine' })),
-  tStop_ms: tStop, diam_um: d.diam_um, zProf_mm: d.zProf_mm, zFirstNode_mm: d.zFirstNode_mm, fibres, maxAmps: profs.map(() => 1), dt_ms: hf ? 0.002 : undefined, vThr_mV: hf ? 20 : 0 }).events;
+  tStop_ms: tStop, diam_um: d.diam_um, zProf_mm: d.zProf_mm, zFirstNode_mm: d.zFirstNode_mm, fibres, maxAmps: profs.map(() => 1), dt_ms: hf ? 0.002 : undefined, vThr_mV: hf ? 20 : -20, dvdtMin_mV_ms: hf ? 0 : 100 }).events;
 const nodeAt = (z) => d.z_nodes_mm.reduce((b, zz, i) => (Math.abs(zz - z) < Math.abs(d.z_nodes_mm[b] - z) ? i : b), 0);
 const nM = nodeAt(29), nBr = nodeAt(-29);
 const tMin = Object.keys(B).length ? +tA : -Infinity;

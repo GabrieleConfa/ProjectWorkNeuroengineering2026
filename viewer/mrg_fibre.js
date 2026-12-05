@@ -29,7 +29,11 @@
                       the potential at every compartment centre is interpolated linearly between the samples (as
                       src/block/mrg_fibre.py does with the 50 um FEM profile)
      opts.tStop_ms, opts.dt_ms (default 0.005)
-   Output: { events: {f, n, t} }   AP events (upward crossing of 0 mV at a node): fibre, node, time [ms]
+     opts.vThr_mV, opts.dvdtMin_mV_ms   AP detection: upward crossing of vThr_mV (default 0) at a node, rising at dvdtMin_mV_ms or
+                      faster (default 0: no condition). The viewer uses -20 mV and 100 mV/ms: an AP whose peak stays below 0 mV
+                      where a DC holds the nodes partly inactivated is still seen (its upstroke at -20 mV: 270-2400 mV/ms), and a
+                      node pushed slowly above -20 mV by a DC is not (20-30 mV/ms)
+   Output: { events: {f, n, t} }   AP events: fibre, node, time [ms]
 */
 (function (root, factory) {
   const api = factory();
@@ -141,8 +145,9 @@
     // theta_nm is the effective thickness of the perinodal space (its volume = node area x theta). It is not measured: with the
     // Frankenhaeuser-Hodgkin squid value (30 nm) the fibre stops conducting after 3-4 APs at 200 Hz, which mammalian myelinated axons
     // do not do (human tactile afferents of the median nerve follow vibration 1:1 at a few hundred Hz). 100 nm is the round value
-    // for which a 300 Hz train is followed 1:1 for 300 ms (test 8 of scripts/test_slow_processes.js); the fibre then follows 400 Hz
-    // and fails within a few pulses at 500 Hz. From 300 nm up the accumulation has no effect on conduction. The panel lets you change it.
+    // for which 300 Hz and 500 Hz trains are followed 1:1 for 300 ms (test 8 of scripts/test_slow_processes.js; at 500 Hz the AP peak
+    // drops to about -3 mV, so it is seen only with the -20 mV detection level). Above that the refractory period of MRG limits the rate
+    // anyway. From 300 nm up the accumulation has no effect on conduction. The panel lets you change it.
   };
   const F_C = 96485, RT_F = 26.73;                                      // C/mol; mV at 37 C
 
@@ -187,6 +192,7 @@
     const amps = new Float64Array(nC), ampPrev = new Float64Array(nC);
     const mask = new Uint8Array(nN), hfMask_mV = opts.hfMask_mV === undefined ? 100 : opts.hfMask_mV;   // nodes under a strong kHz field: not scored
     const up = new Uint8Array(nN), vThr = opts.vThr_mV === undefined ? 0 : opts.vThr_mV;   // spike detection level [mV]
+    const dvMin = (opts.dvdtMin_mV_ms || 0) * dt, vLast = new Float64Array(nN);          // smallest rise per step [mV] at the crossing
     // linear interpolation weights from the profile samples to the compartment centres
     const zP = opts.zProf_mm, nZ = zP.length, seg = new Int32Array(N), frac = new Float64Array(N);
     for (let k = 0; k < N; k++) {
@@ -211,7 +217,7 @@
         const k = nodeIdx[q], j = seg[k], a = Pc[c * nZ + j] * (1 - frac[k]) + Pc[c * nZ + j + 1] * frac[k];
         if (Math.abs(a) * 1e3 > hfMask_mV) mask[q] = 1;
       }
-      v.fill(-80); w.fill(0); e.fill(0); ePrev.fill(0); ampPrev.fill(0); up.fill(0);
+      v.fill(-80); w.fill(0); e.fill(0); ePrev.fill(0); ampPrev.fill(0); up.fill(0); vLast.fill(-80);
       lookup(-80, tmp); mp.fill(tmp[0]); m.fill(tmp[2]); h.fill(tmp[4]); s.fill(tmp[6]);
       if (SL) { qg.fill(SL.qInf(-80)); rg.fill(SL.rInf(-80)); Na.fill(SL.Na0); Ks.fill(Ko0); }
       for (let step = 0; step < nSteps; step++) {
@@ -314,9 +320,9 @@
         }
         if (PR && !prDone && t1 >= PR.t_ms) { prDone = true; for (const q of PR.nodes) { events.probe.f.push(i); events.probe.n.push(q); events.probe.v.push(+v[nodeIdx[q]].toFixed(1)); } }
         for (let q = 0; q < nN; q++) {
-          const u = !mask[q] && v[nodeIdx[q]] >= vThr ? 1 : 0;
-          if (u && !up[q]) { events.f.push(i); events.n.push(q); events.t.push(+t1.toFixed(4)); }
-          up[q] = u;
+          const vq = v[nodeIdx[q]], u = !mask[q] && vq >= vThr ? 1 : 0;
+          if (u && !up[q] && vq - vLast[q] >= dvMin) { events.f.push(i); events.n.push(q); events.t.push(+t1.toFixed(4)); }
+          up[q] = u; vLast[q] = vq;
         }
       }
     }

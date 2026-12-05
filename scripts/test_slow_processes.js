@@ -10,8 +10,10 @@
 //     hyperpolarising threshold electrotonus, small with the assumed conductance)
 //  6. K+ accumulation: a 500 Hz train raises [K+] of the perinodal space by more than 0.5 mM
 //  7. pump: over 1 s of 100 Hz firing the axonal [Na+] rises by less than 0.1 mM (the pump matters over seconds to minutes)
-//  8. calibration of the perinodal space (theta_nm): with the defaults a 300 Hz train is followed 1:1 for 300 ms (mammalian myelinated
-//     axons do so), while the squid value (30 nm) fails within a few APs at 200 Hz - why the default is not the squid value
+//  8. calibration of the perinodal space (theta_nm): with the defaults a 300 Hz train is followed 1:1 for 300 ms and a 500 Hz train
+//     for 300 ms (mammalian myelinated axons do so), while with the squid value (30 nm) a 200 Hz train is not followed - why the default
+//     is not the squid value. APs scored as in the viewer: upward crossing of -20 mV at 100 mV/ms or faster (at 500 Hz the peak drops
+//     to about -3 mV: a 0 mV level would miss them and report a failure that is not there)
 // Run: node scripts/test_slow_processes.js   (about 1-2 min; exit code 1 if a check fails)
 const path = require('path'), { execSync } = require('child_process');
 const MRG = require(path.join(__dirname, '..', 'viewer', 'mrg_fibre.js'));
@@ -24,8 +26,8 @@ try {                                                   // the version before th
 const nNodes = 41, dNode = 1.15, z0 = -(nNodes - 1) / 2 * dNode, zP = [], prof = [];
 for (let z = z0 - 0.5; z <= -z0 + 0.5 + 1e-9; z += 0.05) { zP.push(+z.toFixed(4)); prof.push(1e-6 / (4 * Math.PI * 0.3 * Math.hypot(z * 1e-3, 1e-3))); }   // V per uA
 const P = Float32Array.from(prof), mid = (nNodes - 1) / 2, far = 3;           // node under the source, node used to score a propagated AP
-const run = (amp, tStop, slow, lib = MRG, trace) => lib.run({ nFibres: 1, nNodes, tStop_ms: tStop, diam_um: 10, zProf_mm: zP, zFirstNode_mm: z0,
-  fibres: [0], maxAmps: [1e3], channels: [{ prof: P, amp, hf: false }], slow, traceNodes: trace ? [mid] : undefined, traceEvery: trace || 10 }).events;
+const run = (amp, tStop, slow, lib = MRG, trace, det = {}) => lib.run(Object.assign({ nFibres: 1, nNodes, tStop_ms: tStop, diam_um: 10, zProf_mm: zP, zFirstNode_mm: z0,
+  fibres: [0], maxAmps: [1e3], channels: [{ prof: P, amp, hf: false }], slow, traceNodes: trace ? [mid] : undefined, traceEvery: trace || 10 }, det)).events;
 const pulse = (t0, w, I) => (t) => (t > t0 && t <= t0 + w ? I : 0);
 const fires = (ev, tMin) => ev.f.some((f, k) => ev.n[k] === far && ev.t[k] >= tMin);
 function threshold(cond, tTest, tStop, slow) {          // test pulse (100 us cathodic) on top of a conditioning current cond(t) [uA]
@@ -71,6 +73,8 @@ chk('depolarising conditioning (100 ms): the threshold rises (accommodation, MRG
 // 8
 { const tr = (rate, n) => (t) => { const per = 1000 / rate, k = Math.floor((t - 1) / per); return t > 1 && k < n && t - 1 - k * per < 0.1 ? -1.5 * th0 : 0; };
   const cnt = (e) => e.f.filter((f, k) => e.n[k] === far).length;
-  const a = cnt(run(tr(300, 90), 304, ON)), b = cnt(run(tr(200, 40), 204, { theta_nm: 30 }));
-  chk('perinodal space: defaults follow 300 Hz x 90 pulses 1:1; the squid value (30 nm) fails at 200 Hz', a === 90 && b < 20, `default ${a}/90 at 300 Hz, theta 30 nm ${b}/40 at 200 Hz`); }
+  const det = { vThr_mV: -20, dvdtMin_mV_ms: 100 };
+  const a = cnt(run(tr(300, 90), 304, ON, MRG, 0, det)), a5 = cnt(run(tr(500, 150), 304, ON, MRG, 0, det)), b = cnt(run(tr(200, 40), 204, { theta_nm: 30 }, MRG, 0, det));
+  chk('perinodal space: defaults follow 300 Hz x 90 and 500 Hz x 150 pulses 1:1; the squid value (30 nm) does not follow 200 Hz', a === 90 && a5 === 150 && b < 20,
+    `default ${a}/90 at 300 Hz, ${a5}/150 at 500 Hz; theta 30 nm ${b}/40 at 200 Hz`); }
 process.exit(T.every(Boolean) ? 0 : 1);
